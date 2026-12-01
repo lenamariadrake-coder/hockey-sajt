@@ -3216,6 +3216,22 @@
         let teamSeasonIndex = {};     // key: `${team}::${seasonId}`
         let allTeamSeasonKeys = [];   // sorterad lista med alla nycklar
 
+        let deluxeSegmentRows = null;
+        let deluxeSegmentHistories = new Map();
+        function deluxeSegmentHistory(item) {
+            const source = TEAM_SEASON_HISTORY[item.key] || [];
+            const fields = ['points','goalDiff','goalsFor','goalsAgainst'];
+            const history = [{games:0,points:0,goalDiff:0,goalsFor:0,goalsAgainst:0}];
+            for (const n of [...parseMatchNumberText(item.interval, source.length-1)].sort((a,b)=>a-b)) {
+                const prev=history[history.length-1], a=source[n], b=source[n-1];
+                if(!a || !b) continue;
+                const next={games:prev.games+1};
+                for(const f of fields) next[f]=prev[f]+(a[f]||0)-(b[f]||0);
+                history.push(next);
+            }
+            return history;
+        }
+        function deluxeChartHistory(key) { return deluxeSegmentHistories.get(key) || TEAM_SEASON_HISTORY[key]; }
         let TEAM_SEASON_HISTORY = {}; // NYTT: historik per lag+säsong (för match-läget)
 
         // NYTT: poäng per lag+säsong och kalenderdatum (utan år)
@@ -3565,7 +3581,7 @@
 
             if (reference.mode === 'matches') {
                 const history = (typeof TEAM_SEASON_HISTORY === 'object' && TEAM_SEASON_HISTORY)
-                    ? TEAM_SEASON_HISTORY[key]
+                    ? deluxeChartHistory(key)
                     : null;
 
                 if (!Array.isArray(history) || history.length === 0) {
@@ -5961,6 +5977,7 @@
 
         // Hjälpfunktion: välj stapelfärg baserat på lag+säsong om möjligt
         function getBarColorForTeamSeason(d) {
+            if(d.segmentColor) return d.segmentColor;
             const teamName = d.team;   // t.ex. "Almtuna"
             const labelText = d.label; // t.ex. "Almtuna 2024-2025"
 
@@ -6169,8 +6186,12 @@
             // Anpassa matchreglagets slutpunkt efter valda lag/säsonger.
             // En pågående säsong kan därför ha färre registrerade matcher.
             if (mode === 'matches') {
-                const selectedHistories = Array.from(mainViewSelectedKeys || [])
-                    .map(key => TEAM_SEASON_HISTORY[key])
+                deluxeSegmentHistories = new Map();
+                if(deluxeSegmentRows) for(const item of deluxeSegmentRows) {
+                    if(item.interval && mainViewSelectedKeys.has(item.key)) deluxeSegmentHistories.set(item.barKey, deluxeSegmentHistory(item));
+                }
+                const selectedHistories = (deluxeSegmentRows ? deluxeSegmentRows.filter(item=>mainViewSelectedKeys.has(item.key)).map(item=>item.barKey).concat([...mainViewSelectedKeys].filter(key=>!deluxeSegmentRows.some(item=>item.key===key))) : Array.from(mainViewSelectedKeys || []))
+                    .map(key => deluxeChartHistory(key))
                     .filter(history => Array.isArray(history));
                 const histories = selectedHistories.length
                     ? selectedHistories
@@ -6440,6 +6461,21 @@
             //    }))
             //);
 
+            if (deluxeSegmentRows && mode === 'matches') {
+                const originals = new Map(chartDataByKey.map(d=>[d.key,d]));
+                const expanded = [];
+                for(const item of deluxeSegmentRows) {
+                    const base=originals.get(item.key);
+                    if(!base) continue;
+                    if(!item.interval) { expanded.push(base); continue; }
+                    const history=deluxeSegmentHistories.get(item.barKey);
+                    if(!history) continue;
+                    const snap=history[Math.min(step,history.length-1)], last=history[history.length-1];
+                    expanded.push({...base,...snap,key:item.barKey,label:`${base.label} (${item.interval})`,segmentColor:item.color ? (deluxePalette.validHex(item.color)?item.color:PALETTE_COLORS[deluxePalette.names.indexOf(item.color)]) : DEFAULT_BAR_COLOR,summaryPoints:last.points,summaryGames:last.games});
+                }
+                for(const base of originals.values()) if(!deluxeSegmentRows.some(item=>item.key===base.key)) expanded.push(base);
+                chartDataByKey=expanded;
+            }
             // === STEG TL1: Förbered tidslinjedata per key (placeholder) ===
             let currentDataByKey = {};
 
@@ -6490,7 +6526,7 @@
                 chartDataByKey.forEach(d => {
                     const key = d.key;
                     const history = (typeof TEAM_SEASON_HISTORY === 'object' && TEAM_SEASON_HISTORY)
-                        ? TEAM_SEASON_HISTORY[key]
+                        ? deluxeChartHistory(key)
                         : null;
                     const lastFromHistory = (history && history.length)
                         ? history[history.length - 1]
@@ -6620,7 +6656,7 @@
             let baseSortedChartDataByKey = [];
 
             if (sortOrder === 'manual') {
-                baseSortedChartDataByKey = sortChartDataByManualOrder(chartDataByKey, manualOrderKeys);
+                baseSortedChartDataByKey = sortChartDataByManualOrder(chartDataByKey, deluxeSegmentRows ? deluxeSegmentRows.map(item=>item.barKey) : manualOrderKeys);
             } else {
                 // Starta från nuvarande chartDataByKey och sortera en KOPIA
                 baseSortedChartDataByKey = chartDataByKey.slice();
@@ -14787,17 +14823,23 @@
         }
         return;
       }
-      const match=line.match(/^(?:(HA|SHL)\s*:\s*)?(.+?)\s+(\d{4})[\/-](\d{4})\s*(?:\[([^\]]+)\])?\s*;?\s*$/i);
+      const match=line.match(/^(?:(HA|SHL)\s*:\s*)?(.+?)\s+(\d{4})[\/-](\d{4})\s*(?:\(([^()]*)\))?\s*(?:\[([^\]]+)\])?\s*;?\s*$/i);
       if(!match){errors.push(`Rad ${index+1}: Felaktigt format: ${line}`);return;}
-      const [,league,team,start,end,colorRaw]=match;
+      const [,league,team,start,end,intervalRaw,colorRaw]=match;
       const color=colorRaw ? normalize(colorRaw) : null;
       if(color && !(color in paletteIndex) && !deluxePalette.validHex(color)){errors.push(`Rad ${index+1}: Okänd färg ”${colorRaw}”. Använd ett färgnamn eller #RRGGBB.`);return;}
       const candidates=(byName.get(normalize(`${team} ${start}/${end}`))||[]).filter(r=>!league||r.dataset.league.toUpperCase()===league.toUpperCase());
       if(!candidates.length){errors.push(`Rad ${index+1}: Hittar inte ${team} ${start}/${end}${league?' i '+league:''}.`);return;}
       if(candidates.length>1){errors.push(`Rad ${index+1}: Flera träffar för ${team} ${start}/${end}. Ange HA: eller SHL:.`);return;}
       const key=candidates[0].dataset.teamSeasonKey;
-      if(seen.has(key))return; // Första förekomsten gäller.
-      seen.add(key);result.push({key,color});
+      let interval=null;
+      if(intervalRaw!==undefined){
+        interval=intervalRaw.replace(/[–—]/g,'-').replace(/\s/g,'');
+        if(!/^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/.test(interval) || interval.split(/[-,]/).some(n=>Number(n)<1 || Number(n)>10000)) {errors.push(`Rad ${index+1}: Ogiltigt matchintervall.`);return;}
+      }
+      const barKey=interval?`${key}::segment:${interval}`:key;
+      if(seen.has(barKey))return;
+      seen.add(barKey);result.push({key,color,interval,barKey});
     });
     return {result,errors,requestedAxis,requestedStep,requestedLock};
   }
@@ -14821,14 +14863,18 @@
       lockText=lockStep>=0 ? `${prefix}${lockStep}` : 'Nej';
     }
     const settings=`Tidsaxel: ${timelineMode==='date'?'Datum':'Matcher'};\nLåst vid: ${lockText};\nPosition: ${timelineStep};`;
-    const teamText=findCurrent().map(key=>{
+    const currentKeys=findCurrent();
+    const textRows=deluxeSegmentRows ? deluxeSegmentRows.filter(item=>currentKeys.includes(item.key)).concat(currentKeys.filter(key=>!deluxeSegmentRows.some(item=>item.key===key)).map(key=>({key}))) : currentKeys.map(key=>({key}));
+    const teamText=textRows.map(item=>{
+      const key=item.key;
       const row=lookup.get(key);if(!row)return null;
       const same=allRows.filter(r=>normalize(labelFor(r))===normalize(labelFor(row)));
       const prefix=same.length>1?row.dataset.league+': ':'';
       const c=typeof teamSeasonColors!=='undefined'?teamSeasonColors[key]:null;
       const idx=typeof PALETTE_COLORS!=='undefined'?PALETTE_COLORS.indexOf(c):-1;
       const colorText = c ? (idx>=0 ? colorNames[idx] : deluxePalette.toHex(c)) : null;
-      return `${prefix}${labelFor(row)}${colorText?' ['+colorText+']':''};`;
+      const chosenColor=item.interval?item.color:colorText;
+      return `${prefix}${labelFor(row)}${item.interval?' ('+item.interval+')':''}${chosenColor?' ['+chosenColor+']':''};`;
     }).filter(Boolean).join('\n');
     input.value=settings+(teamText?'\n\n'+teamText:'');
     validate();dialog.showModal();input.focus();
@@ -14891,11 +14937,19 @@
   }
   cancel.addEventListener('click',()=>dialog.close());
   save.addEventListener('click',()=>{
-    const {result,errors,requestedAxis,requestedStep,requestedLock}=parse();if(errors.length){validate();return;}
+    let {result,errors,requestedAxis,requestedStep,requestedLock}=parse();if(errors.length){validate();return;}
     const allRows=rows();
     const selected=new Set(result.map(x=>x.key));
     const apply=document.getElementById('replace-working-selection');
     if(!apply){showMessage('Urvalsfunktionen är inte redo ännu. Inga ändringar gjordes.',true);return;}
+    deluxeSegmentRows=result.some(item=>item.interval)?result:null;
+    const dateRadio=document.querySelector('input[name="timeline-mode"][value="date"]');
+    if(dateRadio) dateRadio.disabled=!!deluxeSegmentRows;
+    if(deluxeSegmentRows){
+      requestedAxis='matches';
+      if(requestedLock?.mode==='date') requestedLock=null;
+      if(placementOrderLock?.mode==='date') placementOrderLock=null;
+    }
     // Kryssrutorna är arbetsurvalets befintliga gränssnitt.
     allRows.forEach(row=>{
       const cb=row.querySelector('.team-table-row-checkbox');
@@ -14907,7 +14961,7 @@
     if(!apply.disabled)apply.click();
     // Applicera uttryckligen angivna färger först efter att lagbrickorna skapats.
     result.forEach(item=>{
-      if(item.color)teamSeasonColors[item.key]=deluxePalette.validHex(item.color)
+      if(item.color && !item.interval)teamSeasonColors[item.key]=deluxePalette.validHex(item.color)
         ? deluxePalette.add(item.color) : PALETTE_COLORS[paletteIndex[item.color]];
     });
     // Textordningen är den manuella ordningen, men den aktiveras bara vid textbekräftelse.
@@ -14925,6 +14979,7 @@
       const radio=document.querySelector(`input[name="timeline-mode"][value="${requestedAxis}"]`);
       if(radio && !radio.checked){radio.checked=true;radio.dispatchEvent(new Event('change',{bubbles:true}));}
     }
+    updateChart();
     const originalTimelinePosition=Number(document.getElementById('timeline-slider')?.value)||0;
     // Låset avser staplarnas SORTERINGSORDNING, inte reglagets maxvärde.
     // Använd samma kryssruta och knappar som den vanliga låsfunktionen.
