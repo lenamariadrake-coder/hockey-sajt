@@ -2356,27 +2356,34 @@
                                     <details class="filter-group" data-filter-group="interim-placement">
                                         <summary><span class="filter-group-title">Tabellplacering under säsongen</span><span class="filter-group-state" aria-hidden="true"></span></summary>
                                         <div class="filter-group-content filter-block">
+                                            <div id="interim-placement-list">
+                                                <div class="interim-placement-rule">
+                                                    <div class="interim-placement-heading" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>Villkor 1</strong><button type="button" class="interim-placement-remove" hidden>Ta bort</button></div>
                                             <label for="interim-placement-mode">Beräkningsmetod</label>
-                                            <select id="interim-placement-mode" style="width:100%;margin-bottom:8px">
+                                            <select id="interim-placement-mode" data-placement-field="mode" style="width:100%;margin-bottom:8px">
                                                 <option value="equal">Efter lika många spelade matcher</option>
                                                 <option value="date">Faktiskt tabelläge</option>
                                             </select>
                                             <label for="interim-placement-n">Efter antal spelade matcher</label>
-                                            <input id="interim-placement-n" type="text" placeholder="T.ex. 10–, 15–30" style="width:100%;margin-bottom:8px">
+                                            <input id="interim-placement-n" data-placement-field="n" type="text" placeholder="T.ex. 10–, 15–30" style="width:100%;margin-bottom:8px">
                                             <label for="interim-placement-ranks">Placeringar</label>
-                                            <input id="interim-placement-ranks" type="text" placeholder="T.ex. 1, 3–6" style="width:100%">
+                                            <input id="interim-placement-ranks" data-placement-field="ranks" type="text" placeholder="T.ex. 1, 3–6" style="width:100%">
                                             <label for="interim-placement-condition" style="margin-top:8px">Villkoret ska vara uppfyllt</label>
-                                            <select id="interim-placement-condition" style="width:100%;margin-bottom:8px">
+                                            <select id="interim-placement-condition" data-placement-field="condition" style="width:100%;margin-bottom:8px">
                                                 <option value="any">Vid minst ett tillfälle</option>
                                                 <option value="all">Vid samtliga tillfällen</option>
                                                 <option value="custom">Vid angivet antal tillfällen</option>
                                             </select>
-                                            <div id="interim-placement-count-wrap" hidden><label for="interim-placement-count">Antal tillfällen</label><input id="interim-placement-count" type="text" placeholder="T.ex. 0, 2, 4–10" style="width:100%" aria-describedby="interim-placement-count-help"><p id="interim-placement-count-help" style="font-size:.8em;margin:6px 0">0 = aldrig, –2 = högst två, 10– = minst tio. Separera antal och intervall med komma eller semikolon.</p></div>
-                                            <label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="interim-placement-complete"> Kräv att hela matchintervallet kan utvärderas</label>
+                                            <div id="interim-placement-count-wrap" data-placement-field="count-wrap" hidden><label for="interim-placement-count">Antal tillfällen</label><input id="interim-placement-count" data-placement-field="count" type="text" placeholder="T.ex. 0, 2, 4–10" style="width:100%" aria-describedby="interim-placement-count-help"><p id="interim-placement-count-help" style="font-size:.8em;margin:6px 0">0 = aldrig, –2 = högst två, 10– = minst tio. Separera antal och intervall med komma eller semikolon.</p></div>
+                                            <label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="interim-placement-complete" data-placement-field="complete"> Kräv att hela matchintervallet kan utvärderas</label>
                                             <p style="font-size:.8em;margin:6px 0">Öppna intervall (10–) gäller fram till senaste tillgängliga tabellavläsning. Samtliga tillfällen kräver att hela ett slutet intervall kan beräknas.</p>
-                                            <p style="font-size:.85em;margin:8px 0" id="interim-placement-hint">Alla lag jämförs efter samma antal matcher. Oberoende av Matchurval.</p>
-                                            <p id="interim-placement-error" hidden role="status" style="color:#b45309;font-size:.85em"></p>
+                                            <p style="font-size:.85em;margin:8px 0" id="interim-placement-hint" data-placement-field="hint">Alla lag jämförs efter samma antal matcher. Oberoende av Matchurval.</p>
+                                            <p id="interim-placement-error" data-placement-field="error" hidden role="status" style="color:#b45309;font-size:.85em"></p>
                                             <p style="font-size:.8em;margin:6px 0">Poäng, målskillnad och gjorda mål avgör placeringen. Vid full likhet delas placeringen.</p>
+                                                </div>
+                                            </div>
+                                            <button type="button" id="interim-placement-add" style="margin-top:10px">+ Lägg till villkor</button>
+                                            <p style="font-size:.8em;margin:6px 0">Alla aktiva villkor måste uppfyllas (OCH).</p>
                                         </div>
                                     </details>
 
@@ -9377,20 +9384,20 @@
             }
             return ranges;
         }
-        function getInterimPlacementConfig() {
-            const nText=document.getElementById('interim-placement-n').value.trim();
-            const ranks=document.getElementById('interim-placement-ranks').value.trim();
-            const mode=document.getElementById('interim-placement-mode').value;
-            const condition=document.getElementById('interim-placement-condition').value;
-            const countRanges=parseInterimCountRanges(document.getElementById('interim-placement-count').value);
-            const requireComplete=document.getElementById('interim-placement-complete').checked;
-            document.getElementById('interim-placement-count-wrap').hidden=condition!=='custom';
+        function getInterimPlacementConfig(rule) {
+            const nText=rule.querySelector('[data-placement-field="n"]').value.trim();
+            const ranks=rule.querySelector('[data-placement-field="ranks"]').value.trim();
+            const mode=rule.querySelector('[data-placement-field="mode"]').value;
+            const condition=rule.querySelector('[data-placement-field="condition"]').value;
+            const countRanges=parseInterimCountRanges(rule.querySelector('[data-placement-field="count"]').value);
+            const requireComplete=rule.querySelector('[data-placement-field="complete"]').checked;
+            rule.querySelector('[data-placement-field="count-wrap"]').hidden=condition!=='custom';
             const validation=validateMatchNumberText(nText);
             const valid=!!nText&&validation.valid&&!!ranks&&validateMatchNumberText(ranks).valid&&(condition!=='custom'||!!countRanges);
-            const error=document.getElementById('interim-placement-error');
+            const error=rule.querySelector('[data-placement-field="error"]');
             error.hidden=valid||(!nText&&!ranks);
             error.textContent=error.hidden?'':'Ange giltiga matchnummer, placeringar och eventuellt antal tillfällen. Filtret används först när alla uppgifter är giltiga.';
-            document.getElementById('interim-placement-hint').textContent=mode==='equal'?'Alla lag jämförs efter samma antal matcher. Oberoende av Matchurval.':'Tabellen vid dagens slut då laget spelade sin N:e match. Oberoende av Matchurval.';
+            rule.querySelector('[data-placement-field="hint"]').textContent=mode==='equal'?'Alla lag jämförs efter samma antal matcher. Oberoende av Matchurval.':'Tabellen vid dagens slut då laget spelade sin N:e match. Oberoende av Matchurval.';
             return {active:valid,nText,validation,mode,ranks,condition,countRanges,requireComplete};
         }
         function interimPlacementForTeam(team,league,season,n,mode) {
@@ -9431,10 +9438,44 @@
             const group=document.querySelector('[data-filter-group="interim-placement"]');
             if (!group || group.dataset.bound) return;
             group.dataset.bound='1';
-            group.querySelectorAll('input,select').forEach(el=>{
-                el.addEventListener('input',applyTableFilters);
-                el.addEventListener('change',applyTableFilters);
+            const list=group.querySelector('#interim-placement-list');
+            const template=list.firstElementChild.cloneNode(true);
+            let serial=1;
+            function refreshRules() {
+                const rules=[...list.children];
+                rules.forEach((rule,i)=>{
+                    rule.querySelector('.interim-placement-heading strong').textContent=`Villkor ${i+1}`;
+                    rule.querySelector('.interim-placement-remove').hidden=rules.length===1;
+                    rule.style.borderTop=i?'1px solid var(--border-color, #bbb)':'';
+                    rule.style.paddingTop=i?'12px':'';
+                    rule.style.marginTop=i?'12px':'';
+                });
+            }
+            group.addEventListener('input',e=>{if(e.target.matches('input,select')) applyTableFilters();});
+            group.addEventListener('change',e=>{if(e.target.matches('input,select')) applyTableFilters();});
+            group.querySelector('#interim-placement-add').addEventListener('click',()=>{
+                const rule=template.cloneNode(true);
+                const suffix=`-rule-${++serial}`;
+                rule.querySelectorAll('[id]').forEach(el=>el.id+=suffix);
+                rule.querySelectorAll('[for],[aria-describedby]').forEach(el=>{
+                    for(const attr of ['for','aria-describedby']) if(el.hasAttribute(attr)) el.setAttribute(attr,el.getAttribute(attr).split(/\s+/).map(id=>id+suffix).join(' '));
+                });
+                rule.querySelectorAll('input,select').forEach(el=>{
+                    el.dataset.filterUiDefault=el.type==='checkbox'?(el.checked?'1':'0'):el.value;
+                });
+                list.append(rule); refreshRules(); applyTableFilters();
+                rule.querySelector('[data-placement-field="n"]').focus();
             });
+            list.addEventListener('click',e=>{
+                const button=e.target.closest('.interim-placement-remove');
+                if(!button || list.children.length===1) return;
+                button.closest('.interim-placement-rule').remove(); refreshRules(); applyTableFilters();
+            });
+            window.resetInterimPlacementRules=()=>{
+                while(list.children.length>1) list.lastElementChild.remove();
+                refreshRules();
+            };
+            refreshRules();
         }
 
         function applyTableFilters() {
@@ -9704,7 +9745,7 @@
             const extraStatsCache = new Map();
             const decisionFilters = getActiveDecisionFilters();
             const pointsFilter = getActivePointsFilter();
-            const interimPlacement = getInterimPlacementConfig();
+            const interimPlacement = [...document.querySelectorAll(".interim-placement-rule")].map(getInterimPlacementConfig).filter(config=>config.active);
             const matchSelection = getMatchSelectionConfig();
             matchSelection.validation = validateMatchNumberText(matchSelection.numbersText);
             const matchNumberInput = document.getElementById('filter-match-numbers');
@@ -9965,8 +10006,8 @@
                 }
 
                 let interimPlacementOk = true;
-                if (interimPlacement.active && leagueOk && seasonOk) {
-                    interimPlacementOk = interimPlacementMatches(row.dataset.team || '', league, seasonId, interimPlacement);
+                if (interimPlacement.length && leagueOk && seasonOk) {
+                    interimPlacementOk = interimPlacement.every(config=>interimPlacementMatches(row.dataset.team || '', league, seasonId, config));
                 }
                 const currentFiltersOk = interimPlacementOk && leagueOk && seasonOk && regularOk && playoffOk && outcomeOk && progressionOk && matchSelectionOk && seasonLengthOk && teamCountOk && pointSystemOk && pointsOk && goalsOk && streaksOk && singleGamesOk && decisionsOk;
                 if (currentFiltersOk) currentFilterRows.push(row);
@@ -13200,6 +13241,7 @@
 
                 function groupIsChanged(group) {
                     const key = group.dataset.filterGroup;
+                    if (key === 'interim-placement' && group.querySelectorAll('.interim-placement-rule').length > 1) return true;
                     // Operatorer utan ett värde är inte aktiva numeriska filter.
                     if (['goals','streaks','games','decision'].includes(key)) {
                         return Array.from(group.querySelectorAll('input[type="number"]'))
@@ -13273,6 +13315,7 @@
                 function resetOneGroup(group) {
                     const key = group.dataset.filterGroup;
                     const wasOpen = group.open;
+                    if (key === 'interim-placement') window.resetInterimPlacementRules?.();
                     group.querySelectorAll('input, select').forEach(control => {
                         const initial = control.dataset.filterUiDefault;
                         if (initial == null) return;
