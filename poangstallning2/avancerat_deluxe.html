@@ -14867,7 +14867,7 @@
     const tryRestore=()=>{
       attempts++;
       const allRows=rows();
-      const ready=allRows.length>0 && document.getElementById('apply-working-selection') &&
+      const ready=allRows.length>0 && document.getElementById('replace-working-selection') &&
         document.getElementById('timeline-slider') && document.querySelector('input[name="timeline-mode"]:checked');
       if(!ready){
         if(attempts<160)setTimeout(tryRestore,250);
@@ -14894,7 +14894,7 @@
     const {result,errors,requestedAxis,requestedStep,requestedLock}=parse();if(errors.length){validate();return;}
     const allRows=rows();
     const selected=new Set(result.map(x=>x.key));
-    const apply=document.getElementById('apply-working-selection');
+    const apply=document.getElementById('replace-working-selection');
     if(!apply){showMessage('Urvalsfunktionen är inte redo ännu. Inga ändringar gjordes.',true);return;}
     // Kryssrutorna är arbetsurvalets befintliga gränssnitt.
     allRows.forEach(row=>{
@@ -14903,7 +14903,7 @@
       const wanted=selected.has(row.dataset.teamSeasonKey);
       if(cb.checked!==wanted){cb.checked=wanted;cb.dispatchEvent(new Event('change',{bubbles:true}));}
     });
-    // Befintlig knapp ansvarar för att skapa/ta bort lagbrickor och uppdatera diagrammet.
+    // Ersätt urval (inte Lägg till): även borttagning och tomt urval ska fungera.
     if(!apply.disabled)apply.click();
     // Applicera uttryckligen angivna färger först efter att lagbrickorna skapats.
     result.forEach(item=>{
