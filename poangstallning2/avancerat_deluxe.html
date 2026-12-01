@@ -2915,11 +2915,14 @@
 
 
 <details id="rank-visual" style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px">
-<summary style="cursor:pointer;font-weight:bold">Linjediagram – tabellplacering</summary>
+<summary style="cursor:pointer;font-weight:bold">Linjediagram</summary>
 <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0">
-<label>Beräkning: <select id="rank-mode"><option value="equal">Lika antal matcher</option><option value="date">Faktisk tabell</option><option value="both">Båda samtidigt</option></select></label>
+<label>Statistik: <select id="line-metric"></select></label>
+<label id="line-calc-wrap">Beräkning: <select id="line-calc"><option value="sum">Ackumulerat</option><option value="avg">Genomsnitt hittills</option><option value="rolling">Rullande summa</option><option value="rollingavg">Rullande genomsnitt</option><option value="single">Enskild match</option></select></label>
+<label id="line-window-wrap">Fönster: <input id="line-window" type="number" min="1" step="1" value="5" style="width:65px"> matcher</label>
+<label id="rank-mode-wrap">Beräkning: <select id="rank-mode"><option value="equal">Lika antal matcher</option><option value="date">Faktisk tabell</option><option value="both">Båda samtidigt</option></select></label>
 <label>Matcher: <input id="rank-range" placeholder="Alla, t.ex. 40-52" size="19"></label>
-<label><input type="checkbox" id="rank-top" checked> Markera topp 6</label>
+<label id="rank-top-wrap"><input type="checkbox" id="rank-top" checked> Markera topp 6</label>
 <label>Framhäv: <select id="rank-focus"><option value="">Ingen</option></select></label>
 </div><div id="rank-status" aria-live="polite" style="font-size:.9em;margin-bottom:8px"></div>
 <div style="position:relative;height:460px"><canvas id="rank-canvas"></canvas></div>
@@ -13811,36 +13814,87 @@
         loadAndProcessData(); // Initierar datahämtning och sedan UI
 
 let rankVisualChart = null;
+// Register: add a metric here to expose it in the common line chart.
+const lineMetrics = {
+ rank:{label:'Tabellplacering',table:true},
+ points:{label:'Poäng',value:g=>g.points},
+ gf:{label:'Gjorda mål',value:g=>g.gf},
+ ga:{label:'Insläppta mål',value:g=>g.ga},
+ gd:{label:'Målskillnad',value:g=>g.gf-g.ga},
+ wins:{label:'Vinster',value:g=>+(g.gf>g.ga)},
+ losses:{label:'Förluster',value:g=>+(g.gf<g.ga)},
+ draws:{label:'Oavgjorda',value:g=>+(g.gf===g.ga)},
+ three:{label:'Trepoängare',value:g=>+(g.points===3)},
+ two:{label:'Tvåpoängare',value:g=>+(g.points===2)},
+ one:{label:'Enpoängare',value:g=>+(g.points===1)},
+ zero:{label:'Nollpoängare',value:g=>+(g.points===0)},
+ shutouts:{label:'Hållna nollor',value:g=>+(g.ga===0)},
+ scoreless:{label:'Mållösa matcher',value:g=>+(g.gf===0)}
+};
+let lineMatchSource=null, lineMatchIndex=new Map();
+function getLineMatchIndex(){
+ if(lineMatchSource===matches)return lineMatchIndex;
+ lineMatchSource=matches;lineMatchIndex=new Map();
+ for(const m of matches){
+  for(const [team,points,gf,ga] of [[m.homeTeam,m.homePoints,m.homeGoals,m.awayGoals],[m.awayTeam,m.awayPoints,m.awayGoals,m.homeGoals]]){
+   const k=JSON.stringify([m.league,m.seasonId,team]);
+   if(!lineMatchIndex.has(k))lineMatchIndex.set(k,[]);
+   lineMatchIndex.get(k).push({date:m.date,points,gf,ga});
+  }
+ }
+ return lineMatchIndex;
+}
+function lineValues(games,metric,calc,w){
+ const values=games.map(metric.value), prefix=[0];
+ for(const v of values)prefix.push(prefix.at(-1)+v);
+ return values.map((v,i)=>{
+  const n=i+1;
+  if(calc==='single')return v;
+  if(calc==='avg')return prefix[n]/n;
+  if(calc==='rolling'||calc==='rollingavg')return n<w?null:(prefix[n]-prefix[n-w])/(calc==='rollingavg'?w:1);
+  return prefix[n];
+ });
+}
 function refreshRankVisual() {
  const el=id=>document.getElementById(id);
  if (!el('rank-visual').open || !window.Chart) return;
+ const metric=lineMetrics[el('line-metric').value]||lineMetrics.rank, calc=el('line-calc').value;
+ const rolling=!metric.table&&calc.startsWith('rolling'), w=Number(el('line-window').value);
+ for(const [id,show] of [['line-calc-wrap',!metric.table],['line-window-wrap',rolling],['rank-mode-wrap',!!metric.table],['rank-top-wrap',!!metric.table]])el(id).style.display=show?'':'none';
  const entries=[...mainViewSelectedKeys].map(key=>({key,...mainViewSelectedMeta[key]})).filter(m=>m.team);
- const index=getInterimPlacementIndex();
+ const index=getInterimPlacementIndex(), gameIndex=getLineMatchIndex();
  const lists=entries.map(m=>index.get(`${m.league}::${m.seasonId}`));
- const maxN=Math.max(1,...entries.map((m,i)=>lists[i]?.get(m.team)?.length||0));
+ const games=entries.map(m=>gameIndex.get(JSON.stringify([m.league,m.seasonId,m.team]))||[]);
+ const maxN=Math.max(1,...games.map(g=>g.length));
  const maxRank=Math.max(6,...lists.map(t=>t?.size||0));
  const raw=el('rank-range').value.trim();
- if(raw&&!validateMatchNumberText(raw).valid){el('rank-status').textContent='Ogiltigt matchintervall.';return;}
+ if((raw&&!validateMatchNumberText(raw).valid)||(rolling&&(!Number.isSafeInteger(w)||w<1))){el('rank-status').textContent='Ogiltigt matchintervall eller fönster.';if(rankVisualChart){rankVisualChart.destroy();rankVisualChart=null;}return;}
  const nums=raw?[...parseMatchNumberText(raw,maxN)].sort((a,b)=>a-b):Array.from({length:maxN},(_,i)=>i+1);
  const focus=el('rank-focus'), old=focus.value;
  focus.replaceChildren(new Option('Ingen',''),...entries.map(m=>new Option(m.teamLabel+' ('+m.league+')',m.key)));
  focus.value=entries.some(m=>m.key===old)?old:'';
- const mode=el('rank-mode').value, modes=mode==='both'?['equal','date']:[mode];
- const palette=['#2563eb','#d97706','#059669','#9333ea','#dc2626','#0891b2','#64748b','#be185d'];
- const datasets=entries.flatMap((m,i)=>modes.map(method=>{
+ const mode=el('rank-mode').value, modes=metric.table?(mode==='both'?['equal','date']:[mode]):['stat'];
+ const datasets=entries.flatMap((m,i)=>{
+ const values=metric.table?[]:lineValues(games[i],metric,calc,w);
+ return modes.map(method=>{
  const muted=focus.value&&focus.value!==m.key;
- const color=muted?'rgba(130,130,130,.22)':(teamSeasonColors[m.key]||teamColors[m.team]||palette[i%palette.length]);
- return {label:m.teamLabel+' ('+m.league+')'+(mode==='both'?(method==='equal'?' – lika':' – faktisk'):''),data:nums.map(n=>{const snap=interimPlacementForTeam(m.team,m.league,m.seasonId,n,method);const row=snap?.table.find(r=>r.team===m.team);return {x:n,y:snap?.rank??null,date:snap?.date,points:row?.points,games:row?.games};}),borderColor:color,backgroundColor:color,borderWidth:muted?1:2.2,pointRadius:entries.length>12?0:2,pointHoverRadius:5,borderDash:method==='date'&&mode==='both'?[6,4]:[],spanGaps:false,order:muted?1:0};
- }));
- const hidden=new Set(rankVisualChart?.data.datasets.filter((d,i)=>!rankVisualChart.isDatasetVisible(i)).map(d=>d.label)||[]);
+ const color=muted?'rgba(130,130,130,.22)':(teamSeasonColors[m.key]||teamColors[m.team]||DEFAULT_BAR_COLOR);
+ return {label:m.teamLabel+' ('+m.league+')'+(metric.table&&mode==='both'?(method==='equal'?' – lika':' – faktisk'):''),seriesKey:m.key+'::'+method,data:nums.map(n=>{
+ if(!metric.table)return {x:n,y:values[n-1]??null,date:games[i][n-1]?.date};
+ const snap=interimPlacementForTeam(m.team,m.league,m.seasonId,n,method);const row=snap?.table.find(r=>r.team===m.team);return {x:n,y:snap?.rank??null,date:snap?.date,points:row?.points,games:row?.games};}),borderColor:color,backgroundColor:color,borderWidth:muted?0.8:1.5,pointRadius:entries.length>12?0:2,pointHoverRadius:5,borderDash:method==='date'&&mode==='both'?[6,4]:[],clip:7,spanGaps:false,order:muted?1:0};
+ });});
+ const hidden=new Set(rankVisualChart?.data.datasets.filter((d,i)=>!rankVisualChart.isDatasetVisible(i)).map(d=>d.seriesKey)||[]);
  if(rankVisualChart)rankVisualChart.destroy();
- const band={id:'rankTopBand',beforeDraw(c){if(!el('rank-top').checked)return;const {ctx,chartArea:a,scales:{y}}=c;if(!a)return;ctx.save();ctx.fillStyle='rgba(22,163,74,.08)';ctx.fillRect(a.left,a.top,a.right-a.left,Math.max(0,Math.min(a.bottom,y.getPixelForValue(6.5))-a.top));ctx.restore();}};
- rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band],options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'nearest',intersect:false},scales:{x:{type:'linear',min:nums[0]||1,max:Math.max((nums[0]||1)+1,nums.at(-1)||2),ticks:{precision:0},title:{display:true,text:'Spelad match'}},y:{reverse:true,min:1,max:maxRank,ticks:{stepSize:1},title:{display:true,text:'Tabellplacering'}}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{title:items=>'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': plats '+c.parsed.y,afterLabel:c=>[c.raw.date||'',c.raw.points+' poäng · '+c.raw.games+' matcher']}}}}});
- datasets.forEach((d,i)=>{if(hidden.has(d.label))rankVisualChart.setDatasetVisibility(i,false);});rankVisualChart.update('none');
- el('rank-status').textContent=entries.length?`${entries.length} lagsäsonger · ${nums.length} matchnummer`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
+ const band={id:'rankTopBand',beforeDraw(c){if(!metric.table||!el('rank-top').checked)return;const {ctx,chartArea:a,scales:{y}}=c;if(!a)return;ctx.save();ctx.fillStyle='rgba(22,163,74,.08)';ctx.fillRect(a.left,a.top,a.right-a.left,Math.max(0,Math.min(a.bottom,y.getPixelForValue(6.5))-a.top));ctx.restore();}};
+ const calcLabel=el('line-calc').selectedOptions[0].textContent;
+ const axis=metric.table?metric.label:metric.label+' – '+calcLabel.toLowerCase()+(rolling?' ('+w+' matcher)':'');
+ rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},interaction:{mode:'nearest',intersect:false},scales:{x:{type:'linear',min:(nums[0]||1)-.35,max:(nums.at(-1)||1)+.35,ticks:{precision:0},title:{display:true,text:'Spelad match'}},y:{reverse:!!metric.table,...(metric.table?{min:.75,max:maxRank+.25,afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{grace:'5%',ticks:{precision:calc.includes('avg')||calc==='avg'?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table?'plats ':'')+Number(c.parsed.y.toFixed(2)).toLocaleString('sv-SE'),afterLabel:c=>[c.raw.date||'',...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[])]}}}}});
+ datasets.forEach((d,i)=>{if(hidden.has(d.seriesKey))rankVisualChart.setDatasetVisibility(i,false);});rankVisualChart.update('none');
+ el('rank-status').textContent=entries.length?`${entries.length} lagsäsonger · ${nums.length} matchnummer${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
 }
+document.getElementById('line-metric').replaceChildren(...Object.entries(lineMetrics).map(([k,v])=>new Option(v.label,k)));
 document.getElementById('rank-visual').addEventListener('toggle',refreshRankVisual);
-for(const id of ['rank-mode','rank-range','rank-top','rank-focus'])document.getElementById(id).addEventListener('change',refreshRankVisual);
+for(const id of ['rank-mode','rank-range','rank-top','rank-focus','line-metric','line-calc','line-window'])document.getElementById(id).addEventListener('change',refreshRankVisual);
     </script>
     <script>
         // Radioknapparna ska inte öppna/stänga lagväljaren när de används.
