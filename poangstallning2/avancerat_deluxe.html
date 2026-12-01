@@ -5249,7 +5249,7 @@
                     const source = chartRenderDataByKey.length ? chartRenderDataByKey : chartDataByKey;
 
                     const label =
-                        source[index] ? source[index].label : chart.data.labels[index];
+                        source[index] ? (source[index].seasonLabel || source[index].label) : chart.data.labels[index];
                     const meta = seasonSummaryByLabel[label];
 
                     if (!meta) return;
@@ -5712,7 +5712,7 @@
                                     // Metadata från season_summary utifrån baseLabel
                                     let meta = null;
                                     if (entry && seasonSummaryByLabel) {
-                                        meta = seasonSummaryByLabel[entry.label] || null;
+                                        meta = seasonSummaryByLabel[entry.seasonLabel || entry.label] || null;
                                     }
                                     if (!meta && seasonSummaryByLabel) {
                                         meta = seasonSummaryByLabel[context.label] || null;
@@ -5728,8 +5728,8 @@
                                     }
 
                                     // Rad 2: poäng + antal matcher i nuvarande läge
-                                    let games = 0;
-                                    if (typeof currentGamesByLabel !== 'undefined' && currentGamesByLabel) {
+                                    let games = entry?.seasonLabel ? entry.games : 0;
+                                    if (!entry?.seasonLabel && typeof currentGamesByLabel !== 'undefined' && currentGamesByLabel) {
                                         if (Object.prototype.hasOwnProperty.call(currentGamesByLabel, baseLabel)) {
                                             games = currentGamesByLabel[baseLabel] ?? 0;
                                         }
@@ -6471,7 +6471,7 @@
                     const history=deluxeSegmentHistories.get(item.barKey);
                     if(!history) continue;
                     const snap=history[Math.min(step,history.length-1)], last=history[history.length-1];
-                    expanded.push({...base,...snap,key:item.barKey,label:`${base.label} (${item.interval})`,segmentColor:item.color ? (deluxePalette.validHex(item.color)?item.color:PALETTE_COLORS[deluxePalette.names.indexOf(item.color)]) : DEFAULT_BAR_COLOR,summaryPoints:last.points,summaryGames:last.games});
+                    expanded.push({...base,...snap,key:item.barKey,seasonLabel:base.label,label:`${base.label} (${item.interval})`,segmentColor:item.color ? (deluxePalette.validHex(item.color)?item.color:PALETTE_COLORS[deluxePalette.names.indexOf(item.color)]) : DEFAULT_BAR_COLOR,summaryPoints:last.points,summaryGames:last.games});
                 }
                 for(const base of originals.values()) if(!deluxeSegmentRows.some(item=>item.key===base.key)) expanded.push(base);
                 chartDataByKey=expanded;
@@ -6926,7 +6926,7 @@
             pointsChart.data.labels = chartRenderData.map(d => {
                 if (!showLeagueOnAxis) return d.label;
 
-                const meta = seasonSummaryByLabel[d.label];
+                const meta = seasonSummaryByLabel[d.seasonLabel || d.label];
                 const lg = meta?.league || null;
                 return lg ? `${d.label} (${lg})` : d.label;
             });
