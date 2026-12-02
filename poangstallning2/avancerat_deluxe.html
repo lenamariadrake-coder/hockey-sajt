@@ -2128,7 +2128,18 @@
             <textarea id="deluxe-text-input" spellcheck="false" aria-label="Lagurval som text"></textarea>
             <p>Färger: blå, rosa, grå, gammelrosa, brun, gul, grön, lila, turkos. Skriv <code>HA:</code> eller <code>SHL:</code> före lagnamnet om samma lag och säsong finns i båda ligorna. En tom ruta innebär inget valt lag.</p>
             <p class="deluxe-text-directive-hint">Texten visar alltid diagrammets aktuella tidsaxel, låsning och position (även 0). Exempel: <code>Tidsaxel: Matcher;</code>, <code>Låst vid: 52;</code>, <code>Position: 13;</code>. <code>Låst vid: Nej;</code> betyder olåst stapelordning. Om en inställningsrad tas bort behålls dess nuvarande värde. I datumläge används stegnummer.</p>
-            <div id="deluxe-text-feedback" role="status" aria-live="polite"></div>
+            <details id="segment-generator" style="border:1px solid #d7dce3;border-radius:7px;padding:10px">
+<summary style="cursor:pointer;font-weight:600">Skapa säsongsdelar</summary>
+<div style="display:grid;gap:8px;margin-top:10px">
+<p>Endast lagsäsonger utan intervall bearbetas. Färgen ersätts; tom färg ger standardblått.</p>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-segment-preset="1-26|27-52">Halvor</button><button type="button" data-segment-preset="1-13|14-26|27-39|40-52">Fjärdedelar</button><button type="button" data-segment-preset="1-13|40-52">Första + sista fjärdedelen</button></div>
+<div id="segment-generator-rows" style="display:grid;gap:5px"></div>
+<div><button type="button" id="segment-add">+ Lägg till intervall</button></div>
+<label>Ordning: <select id="segment-order"><option value="team">Per lagsäsong</option><option value="period">Per intervall</option></select></label>
+<p id="segment-info" role="status"></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="segment-generate">Generera säsongsdelar</button><button type="button" id="segment-undo" disabled>Ångra generering</button></div>
+</div></details>
+<div id="deluxe-text-feedback" role="status" aria-live="polite"></div>
             <div class="deluxe-text-actions"><button type="button" id="deluxe-text-cancel">Avbryt</button><button type="button" id="deluxe-text-save">Bekräfta urval</button></div>
           </div>
         </dialog>
@@ -2925,11 +2936,12 @@
 <label>Matcher: <input id="rank-range" placeholder="Alla, t.ex. 40-52" size="19"></label>
 <label id="rank-top-wrap"><input type="checkbox" id="rank-top" checked> Markera topp 6</label>
 <label><input type="checkbox" id="line-marker"> Visa aktuell match</label>
+<label><input type="checkbox" id="line-gray"> Visa övriga kurvor i grått</label>
 <label>Färger: <select id="line-colors"><option value="mixed">Egna + automatiska</option><option value="auto">Automatiska</option><option value="bars">Som stapeldiagrammet</option></select></label>
 </div><details id="line-focus-panel" style="margin:8px 0"><summary style="cursor:pointer">Framhäv lagsäsonger (<span id="line-focus-count">0</span>)</summary>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="line-focus-search" placeholder="Sök lagsäsong"><button type="button" id="line-focus-all">Markera synliga</button><button type="button" id="line-focus-invert">Invertera synliga</button><button type="button" id="line-focus-clear">Rensa</button></div>
 <div id="line-focus-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px;max-height:220px;overflow:auto"></div>
-<div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0"><label><input type="checkbox" id="line-fade" checked> Tona ned övriga</label><label><input type="checkbox" id="line-gray"> Grå övriga</label><label><input type="checkbox" id="line-only"> Visa endast framhävda</label></div></details>
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0"><label><input type="checkbox" id="line-fade" checked> Tona ned övriga</label><label><input type="checkbox" id="line-only"> Visa endast framhävda</label></div></details>
 <details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0"><label>Normal linje <input id="line-width" type="number" min="0.5" max="6" step="0.5" value="1.5" style="width:55px"></label><label>Framhävd linje <input id="line-focus-width" type="number" min="0.5" max="8" step="0.5" value="3" style="width:55px"></label><label>Opacitet (%) <input id="line-opacity" type="number" min="5" max="100" value="20" style="width:55px"></label><label><input type="checkbox" id="line-dots" checked> Punktmarkörer</label><label>Normal punktradie <input id="line-dot-size" type="number" min="0.5" max="6" step="0.5" value="2" style="width:55px"></label><label>Framhävd punktradie <input id="line-focus-dot-size" type="number" min="0.5" max="8" step="0.5" value="3" style="width:55px"></label><label>Diagramhöjd (px) <input id="line-height" type="number" min="240" max="1600" step="20" value="460" style="width:75px"></label><button type="button" id="line-reset-look">Återställ utseende</button></div></details><div>
 </div><div id="rank-status" aria-live="polite" style="font-size:.9em;margin-bottom:8px"></div>
 <div id="line-canvas-wrap" style="position:relative;height:460px"><canvas id="rank-canvas"></canvas></div>
@@ -13934,7 +13946,7 @@ function refreshRankVisual() {
  const band={id:'rankTopBand',beforeDraw(c){if(!metric.table||metric.distance||!el('rank-top').checked)return;const {ctx,chartArea:a,scales:{y}}=c;if(!a)return;ctx.save();ctx.fillStyle='rgba(22,163,74,.08)';ctx.fillRect(a.left,a.top,a.right-a.left,Math.max(0,Math.min(a.bottom,y.getPixelForValue(6.5))-a.top));ctx.restore();}};
  const calcLabel=el('line-calc').selectedOptions[0].textContent;
  const axis=metric.table?metric.label:metric.label+' – '+calcLabel.toLowerCase()+(rolling?' ('+w+' matcher)':'');
- rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,lineMarkerPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},interaction:{mode:'nearest',intersect:false},scales:{x:{type:'linear',min:(nums[0]||1)-.35,max:(nums.at(-1)||1)+.35,ticks:{precision:0},title:{display:true,text:'Spelad match'}},y:{reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{min:.75,max:maxRank+.25,afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{...(metric.distance?{min:0}:{}),grace:'5%',ticks:{precision:calc.includes('avg')||calc==='avg'?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+Number(c.parsed.y.toFixed(2)).toLocaleString('sv-SE'),afterLabel:c=>[c.raw.date||'',...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[])]}}}}});
+ rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,lineMarkerPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},interaction:{mode:'nearest',intersect:false},scales:{x:{type:'linear',min:(nums[0]||1)-.35,max:(nums.at(-1)||1)+.35,afterBuildTicks:scale=>{scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];},ticks:{precision:0},title:{display:true,text:'Spelad match'}},y:{reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{min:.75,max:maxRank+.25,afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{...(metric.distance?{min:0}:{}),grace:'5%',afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+Number(c.parsed.y.toFixed(2)).toLocaleString('sv-SE'),afterLabel:c=>[c.raw.date||'',...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[])]}}}}});
  datasets.forEach((d,i)=>{if(hidden.has(d.seriesKey))rankVisualChart.setDatasetVisibility(i,false);});rankVisualChart.update('none');
  el('rank-status').textContent=entries.length?`${entries.length} lagsäsonger · ${nums.length} matchnummer${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
 }
@@ -15074,6 +15086,23 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     validate();dialog.showModal();input.focus();
   });
   input.addEventListener('input',validate);
+  const genPanel=document.getElementById('segment-generator'), genRows=document.getElementById('segment-generator-rows'), genOrder=document.getElementById('segment-order'), genInfo=document.getElementById('segment-info'), genButton=document.getElementById('segment-generate'), genUndo=document.getElementById('segment-undo');
+  let genBackup=null;
+  const genPattern=/^(?:(HA|SHL)\s*:\s*)?(.+?)\s+(\d{4})[\/-](\d{4})\s*(?:\(([^()]*)\))?\s*(?:\[([^\]]+)\])?\s*;?\s*$/i;
+  function eligibleLine(raw){const m=raw.trim().match(genPattern);return m&&m[5]===undefined&&!/^(Tidsaxel|Position|Låst vid)\s*:/i.test(raw.trim())?m:null;}
+  function genParts(){return [...genRows.children].map(r=>({span:r.children[0].value.trim().replace(/[–—]/g,'-').replace(/\s/g,''),color:normalize(r.children[1].value)}));}
+  function genValid(p){return /^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/.test(p.span)&&p.span.split(',').every(t=>{const [a,b=a]=t.split('-').map(Number);return a>=1&&b>=a&&b<=10000;})&&(!p.color||Object.hasOwn(paletteIndex,p.color)||deluxePalette.validHex(p.color));}
+  function genUpdate(){const parts=genParts(), count=input.value.split(/\r?\n/).filter(eligibleLine).length, valid=parts.length&&parts.every(genValid);genButton.disabled=!count||!valid;genInfo.textContent=!count?'Det finns inga lagsäsonger utan intervall att bearbeta.':!valid?'Ange giltiga intervall och färger (färgnamn eller #RRGGBB).':`${count} lagsäsonger × ${parts.length} intervall = ${count*parts.length} nya rader.`;genUndo.disabled=genBackup===null;}
+  function genAdd(span='',color=''){const r=document.createElement('div');r.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap';const a=document.createElement('input'),b=document.createElement('input'),c=document.createElement('button');a.value=span;a.placeholder='Intervall, t.ex. 1-26';a.setAttribute('aria-label','Matchintervall');b.value=color;b.placeholder='Färg (standardblå)';b.setAttribute('aria-label','Färg');a.style.cssText=b.style.cssText='flex:1;min-width:100px';c.type='button';c.textContent='×';c.setAttribute('aria-label','Ta bort intervall');c.onclick=()=>{r.remove();genUpdate();};r.append(a,b,c);genRows.append(r);}
+  function genPreset(spans){genRows.replaceChildren();spans.forEach(s=>genAdd(s));genUpdate();}
+  genPanel.querySelectorAll('[data-segment-preset]').forEach(b=>b.onclick=()=>genPreset(b.dataset.segmentPreset.split('|')));
+  document.getElementById('segment-add').onclick=()=>{genAdd();genUpdate();};
+  genRows.addEventListener('input',genUpdate);input.addEventListener('input',genUpdate);
+  genButton.onclick=()=>{const parts=genParts();if(genButton.disabled||!parts.every(genValid))return;const lines=input.value.split(/\r?\n/), eligible=lines.filter(eligibleLine);const make=(raw,p)=>{const m=eligibleLine(raw);return `${m[1]?m[1]+': ':''}${m[2]} ${m[3]}/${m[4]} (${p.span})${p.color?' ['+p.color+']':''};`;};genBackup=input.value;if(genOrder.value==='team'){input.value=lines.flatMap(r=>eligibleLine(r)?parts.map(p=>make(r,p)):[r]).join('\n');}else{const generated=parts.flatMap(p=>eligible.map(r=>make(r,p)));let inserted=false;input.value=lines.flatMap(r=>{if(!eligibleLine(r))return [r];if(inserted)return [];inserted=true;return generated;}).join('\n');}validate();genUpdate();};
+  genUndo.onclick=()=>{if(genBackup===null)return;input.value=genBackup;genBackup=null;validate();genUpdate();};
+  open.addEventListener('click',()=>{genBackup=null;genPanel.open=false;genOrder.value='team';genPreset(['1-26','27-52']);});
+  dialog.addEventListener('close',()=>{genBackup=null;genPanel.open=false;genRows.replaceChildren();});
+
   copy?.addEventListener('click',async()=>{
     try{
       await navigator.clipboard.writeText(input.value);
