@@ -2131,7 +2131,7 @@
             <details id="segment-generator" style="border:1px solid #d7dce3;border-radius:7px;padding:10px">
 <summary style="cursor:pointer;font-weight:600">Skapa säsongsdelar</summary>
 <div style="display:grid;gap:8px;margin-top:10px">
-<p>Endast lagsäsonger utan intervall bearbetas. Färgen ersätts; tom färg ger standardblått.</p>
+<p>Endast lagsäsonger utan intervall bearbetas. </p><label>Färger: <select id="segment-color-mode"><option value="keep">Behåll befintliga färger</option><option value="override">Ange färg per intervall</option></select></label><p>Vid färg per intervall ger tomt fält standardblått.</p>
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-segment-preset="1-26|27-52">Halvor</button><button type="button" data-segment-preset="1-13|14-26|27-39|40-52">Fjärdedelar</button><button type="button" data-segment-preset="1-13|40-52">Första + sista fjärdedelen</button></div>
 <div id="segment-generator-rows" style="display:grid;gap:5px"></div>
 <div><button type="button" id="segment-add">+ Lägg till intervall</button></div>
@@ -3257,6 +3257,24 @@
         let allTeamSeasonKeys = [];   // sorterad lista med alla nycklar
 
         let deluxeSegmentRows = null;
+        function deluxeSegmentActive(item) {
+            return Array.from(document.querySelectorAll('#team-selection .team-item-wrapper')).some(w => (w.dataset.barKey || w.dataset.teamSeasonKey) === item.barKey && w.querySelector('.team-checkbox')?.checked);
+        }
+        function deluxeBuildSegmentChips(items) {
+            const root=document.getElementById('team-selection');
+            const originals=new Map([...root.querySelectorAll('.team-item-wrapper')].map(w=>[w.dataset.teamSeasonKey,w]));
+            const fragment=document.createDocumentFragment();
+            for(const item of items){
+                const base=originals.get(item.key); if(!base)continue;
+                const w=base.cloneNode(true); w.dataset.barKey=item.barKey;
+                const cb=w.querySelector('.team-checkbox'); cb.checked=true; cb.dataset.barKey=item.barKey;
+                const icon=w.querySelector('.color-picker-icon'); icon.dataset.teamSeasonKey=item.barKey;
+                const span=w.querySelector('.team-label span'); if(base.dataset.barKey?.includes('::segment:'))span.textContent=span.textContent.replace(/ \([^()]*\)$/, '');
+                if(item.interval){span.textContent+=' ('+item.interval+')'; icon.dataset.team='';} else icon.dataset.team=cb.value;
+                fragment.append(w);
+            }
+            root.querySelectorAll('.team-item-wrapper').forEach(w=>w.remove()); root.append(fragment);
+        }
         let deluxeSegmentHistories = new Map();
         function deluxeSegmentHistory(item) {
             const source = TEAM_SEASON_HISTORY[item.key] || [];
@@ -3560,7 +3578,7 @@
             const wrappers = Array.from(teamSelectionContainer.querySelectorAll('.team-item-wrapper'));
 
             const keys = wrappers
-                .map(w => w?.dataset?.teamSeasonKey || '')
+                .map(w => w?.dataset?.barKey || w?.dataset?.teamSeasonKey || '')
                 .filter(k => !!k);
 
             const missingCount = wrappers.length - keys.length;
@@ -3599,7 +3617,7 @@
             if (!container || !Array.isArray(orderKeys) || orderKeys.length === 0) return;
 
             const wrappers = Array.from(container.querySelectorAll('.team-item-wrapper'));
-            const byKey = new Map(wrappers.map(w => [w?.dataset?.teamSeasonKey || '', w]));
+            const byKey = new Map(wrappers.map(w => [w?.dataset?.barKey || w?.dataset?.teamSeasonKey || '', w]));
             const used = new Set();
 
             orderKeys.forEach(key => {
@@ -3611,7 +3629,7 @@
 
             // Eventuella chip som inte ingick i den synliga diagramordningen lämnas kvar sist.
             wrappers.forEach(wrapper => {
-                const key = wrapper?.dataset?.teamSeasonKey || '';
+                const key = wrapper?.dataset?.barKey || wrapper?.dataset?.teamSeasonKey || '';
                 if (!used.has(key)) container.appendChild(wrapper);
             });
         }
@@ -6017,7 +6035,7 @@
 
         // Hjälpfunktion: välj stapelfärg baserat på lag+säsong om möjligt
         function getBarColorForTeamSeason(d) {
-            if(d.segmentColor) return d.segmentColor;
+            if(d.key?.includes("::segment:")) return teamSeasonColors[d.key] || DEFAULT_BAR_COLOR;
             const teamName = d.team;   // t.ex. "Almtuna"
             const labelText = d.label; // t.ex. "Almtuna 2024-2025"
 
@@ -6228,9 +6246,9 @@
             if (mode === 'matches') {
                 deluxeSegmentHistories = new Map();
                 if(deluxeSegmentRows) for(const item of deluxeSegmentRows) {
-                    if(item.interval && mainViewSelectedKeys.has(item.key)) deluxeSegmentHistories.set(item.barKey, deluxeSegmentHistory(item));
+                    if(item.interval && deluxeSegmentActive(item)) deluxeSegmentHistories.set(item.barKey, deluxeSegmentHistory(item));
                 }
-                const selectedHistories = (deluxeSegmentRows ? deluxeSegmentRows.filter(item=>mainViewSelectedKeys.has(item.key)).map(item=>item.barKey).concat([...mainViewSelectedKeys].filter(key=>!deluxeSegmentRows.some(item=>item.key===key))) : Array.from(mainViewSelectedKeys || []))
+                const selectedHistories = (deluxeSegmentRows ? deluxeSegmentRows.filter(item=>deluxeSegmentActive(item)).map(item=>item.barKey).concat([...mainViewSelectedKeys].filter(key=>!deluxeSegmentRows.some(item=>item.key===key))) : Array.from(mainViewSelectedKeys || []))
                     .map(key => deluxeChartHistory(key))
                     .filter(history => Array.isArray(history));
                 const histories = selectedHistories.length
@@ -6506,12 +6524,12 @@
                 const expanded = [];
                 for(const item of deluxeSegmentRows) {
                     const base=originals.get(item.key);
-                    if(!base) continue;
+                    if(!base || !deluxeSegmentActive(item)) continue;
                     if(!item.interval) { expanded.push(base); continue; }
                     const history=deluxeSegmentHistories.get(item.barKey);
                     if(!history) continue;
                     const snap=history[Math.min(step,history.length-1)], last=history[history.length-1];
-                    expanded.push({...base,...snap,key:item.barKey,seasonLabel:base.label,label:`${base.label} (${item.interval})`,segmentColor:item.color ? (deluxePalette.validHex(item.color)?item.color:PALETTE_COLORS[deluxePalette.names.indexOf(item.color)]) : DEFAULT_BAR_COLOR,summaryPoints:last.points,summaryGames:last.games});
+                    expanded.push({...base,...snap,key:item.barKey,seasonLabel:base.label,label:`${base.label} (${item.interval})`,summaryPoints:last.points,summaryGames:last.games});
                 }
                 for(const base of originals.values()) if(!deluxeSegmentRows.some(item=>item.key===base.key)) expanded.push(base);
                 chartDataByKey=expanded;
@@ -6993,7 +7011,7 @@
                         : undefined;
 
                 const colorByTeam = teamColors[teamName];
-                const finalColor = colorByKey || colorByTeam;
+                const finalColor = colorByKey || (teamKey.includes("::segment:") ? null : colorByTeam);
                 // console.log('[COLOR DEBUG] ikon uppdateras', {
                 // teamName,
                 // teamKey,
@@ -12585,7 +12603,7 @@
                 e.preventDefault();e.stopImmediatePropagation();
                 const cb=chip.querySelector('input.team-checkbox');
                 if(!cb)return;
-                paintTeamKey(cb.dataset.teamSeasonKey||'',cb.value||'');
+                paintTeamKey(cb.dataset.barKey||cb.dataset.teamSeasonKey||'',cb.dataset.barKey?.includes('::segment:')?'':cb.value||'');
             },true);
             document.getElementById('team-selection')?.addEventListener('change',e=>{
                 if(quickPaintColor && e.target.matches('input.team-checkbox'))e.stopImmediatePropagation();
@@ -12636,8 +12654,8 @@
 
                     batchColorTargets = activeCheckboxes
                         .map(cb => ({
-                            teamKey: cb.dataset.teamSeasonKey || '',
-                            teamName: cb.value || ''
+                            teamKey: cb.dataset.barKey || cb.dataset.teamSeasonKey || '',
+                            teamName: cb.dataset.barKey?.includes('::segment:') ? '' : cb.value || ''
                         }))
                         .filter(t => t.teamKey || t.teamName);
                     // console.log('[BATCH BTN] batchColorTargets:', batchColorTargets);
@@ -14974,7 +14992,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
   const rows = () => Array.from(document.querySelectorAll('.team-table tbody tr[data-team-season-key]'));
   function findCurrent() {
     const chips = Array.from(document.querySelectorAll('#team-selection .team-item-wrapper[data-team-season-key]'));
-    return chips.map(chip => chip.dataset.teamSeasonKey).filter(Boolean);
+    return [...new Set(chips.map(chip => chip.dataset.teamSeasonKey).filter(Boolean))];
   }
   function labelFor(row) {
     const season = String(row.dataset.seasonId || '').replace(/-/g,'/');
@@ -15070,7 +15088,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     }
     const settings=`Tidsaxel: ${timelineMode==='date'?'Datum':'Matcher'};\nLåst vid: ${lockText};\nPosition: ${timelineStep};`;
     const currentKeys=findCurrent();
-    const textRows=deluxeSegmentRows ? deluxeSegmentRows.filter(item=>currentKeys.includes(item.key)).concat(currentKeys.filter(key=>!deluxeSegmentRows.some(item=>item.key===key)).map(key=>({key}))) : currentKeys.map(key=>({key}));
+    const textRows=deluxeSegmentRows ? deluxeSegmentRows.filter(item=>Array.from(document.querySelectorAll('#team-selection .team-item-wrapper')).some(w=>(w.dataset.barKey||w.dataset.teamSeasonKey)===item.barKey)).concat(currentKeys.filter(key=>!deluxeSegmentRows.some(item=>item.key===key)).map(key=>({key}))) : currentKeys.map(key=>({key}));
     const teamText=textRows.map(item=>{
       const key=item.key;
       const row=lookup.get(key);if(!row)return null;
@@ -15079,7 +15097,9 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       const c=typeof teamSeasonColors!=='undefined'?teamSeasonColors[key]:null;
       const idx=typeof PALETTE_COLORS!=='undefined'?PALETTE_COLORS.indexOf(c):-1;
       const colorText = c ? (idx>=0 ? colorNames[idx] : deluxePalette.toHex(c)) : null;
-      const chosenColor=item.interval?item.color:colorText;
+      const segmentColor=teamSeasonColors[item.barKey];
+      const segmentIndex=PALETTE_COLORS.indexOf(segmentColor);
+      const chosenColor=item.interval?(segmentColor?(segmentIndex>=0?colorNames[segmentIndex]:deluxePalette.toHex(segmentColor)):null):colorText;
       return `${prefix}${labelFor(row)}${item.interval?' ('+item.interval+')':''}${chosenColor?' ['+chosenColor+']':''};`;
     }).filter(Boolean).join('\n');
     input.value=settings+(teamText?'\n\n'+teamText:'');
@@ -15087,20 +15107,21 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
   });
   input.addEventListener('input',validate);
   const genPanel=document.getElementById('segment-generator'), genRows=document.getElementById('segment-generator-rows'), genOrder=document.getElementById('segment-order'), genInfo=document.getElementById('segment-info'), genButton=document.getElementById('segment-generate'), genUndo=document.getElementById('segment-undo');
+  const genColorMode=document.getElementById("segment-color-mode");
   let genBackup=null;
   const genPattern=/^(?:(HA|SHL)\s*:\s*)?(.+?)\s+(\d{4})[\/-](\d{4})\s*(?:\(([^()]*)\))?\s*(?:\[([^\]]+)\])?\s*;?\s*$/i;
   function eligibleLine(raw){const m=raw.trim().match(genPattern);return m&&m[5]===undefined&&!/^(Tidsaxel|Position|Låst vid)\s*:/i.test(raw.trim())?m:null;}
-  function genParts(){return [...genRows.children].map(r=>({span:r.children[0].value.trim().replace(/[–—]/g,'-').replace(/\s/g,''),color:normalize(r.children[1].value)}));}
+  function genParts(){return [...genRows.children].map(r=>({span:r.children[0].value.trim().replace(/[–—]/g,'-').replace(/\s/g,''),color:genColorMode.value==='keep'?'':normalize(r.children[1].value)}));}
   function genValid(p){return /^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/.test(p.span)&&p.span.split(',').every(t=>{const [a,b=a]=t.split('-').map(Number);return a>=1&&b>=a&&b<=10000;})&&(!p.color||Object.hasOwn(paletteIndex,p.color)||deluxePalette.validHex(p.color));}
-  function genUpdate(){const parts=genParts(), count=input.value.split(/\r?\n/).filter(eligibleLine).length, valid=parts.length&&parts.every(genValid);genButton.disabled=!count||!valid;genInfo.textContent=!count?'Det finns inga lagsäsonger utan intervall att bearbeta.':!valid?'Ange giltiga intervall och färger (färgnamn eller #RRGGBB).':`${count} lagsäsonger × ${parts.length} intervall = ${count*parts.length} nya rader.`;genUndo.disabled=genBackup===null;}
+  function genUpdate(){for(const r of genRows.children)r.children[1].hidden=genColorMode.value==='keep';const parts=genParts(), count=input.value.split(/\r?\n/).filter(eligibleLine).length, valid=parts.length&&parts.every(genValid);genButton.disabled=!count||!valid;genInfo.textContent=!count?'Det finns inga lagsäsonger utan intervall att bearbeta.':!valid?'Ange giltiga intervall och färger (färgnamn eller #RRGGBB).':`${count} lagsäsonger × ${parts.length} intervall = ${count*parts.length} nya rader.`;genUndo.disabled=genBackup===null;}
   function genAdd(span='',color=''){const r=document.createElement('div');r.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap';const a=document.createElement('input'),b=document.createElement('input'),c=document.createElement('button');a.value=span;a.placeholder='Intervall, t.ex. 1-26';a.setAttribute('aria-label','Matchintervall');b.value=color;b.placeholder='Färg (standardblå)';b.setAttribute('aria-label','Färg');a.style.cssText=b.style.cssText='flex:1;min-width:100px';c.type='button';c.textContent='×';c.setAttribute('aria-label','Ta bort intervall');c.onclick=()=>{r.remove();genUpdate();};r.append(a,b,c);genRows.append(r);}
   function genPreset(spans){genRows.replaceChildren();spans.forEach(s=>genAdd(s));genUpdate();}
   genPanel.querySelectorAll('[data-segment-preset]').forEach(b=>b.onclick=()=>genPreset(b.dataset.segmentPreset.split('|')));
   document.getElementById('segment-add').onclick=()=>{genAdd();genUpdate();};
-  genRows.addEventListener('input',genUpdate);input.addEventListener('input',genUpdate);
-  genButton.onclick=()=>{const parts=genParts();if(genButton.disabled||!parts.every(genValid))return;const lines=input.value.split(/\r?\n/), eligible=lines.filter(eligibleLine);const make=(raw,p)=>{const m=eligibleLine(raw);return `${m[1]?m[1]+': ':''}${m[2]} ${m[3]}/${m[4]} (${p.span})${p.color?' ['+p.color+']':''};`;};genBackup=input.value;if(genOrder.value==='team'){input.value=lines.flatMap(r=>eligibleLine(r)?parts.map(p=>make(r,p)):[r]).join('\n');}else{const generated=parts.flatMap(p=>eligible.map(r=>make(r,p)));let inserted=false;input.value=lines.flatMap(r=>{if(!eligibleLine(r))return [r];if(inserted)return [];inserted=true;return generated;}).join('\n');}validate();genUpdate();};
+  genColorMode.addEventListener('change',genUpdate);genRows.addEventListener('input',genUpdate);input.addEventListener('input',genUpdate);
+  genButton.onclick=()=>{const parts=genParts();if(genButton.disabled||!parts.every(genValid))return;const lines=input.value.split(/\r?\n/), eligible=lines.filter(eligibleLine);const make=(raw,p)=>{const m=eligibleLine(raw);const color=genColorMode.value==='keep'?m[6]:p.color;return `${m[1]?m[1]+': ':''}${m[2]} ${m[3]}/${m[4]} (${p.span})${color?' ['+color+']':''};`;};genBackup=input.value;if(genOrder.value==='team'){input.value=lines.flatMap(r=>eligibleLine(r)?parts.map(p=>make(r,p)):[r]).join('\n');}else{const generated=parts.flatMap(p=>eligible.map(r=>make(r,p)));let inserted=false;input.value=lines.flatMap(r=>{if(!eligibleLine(r))return [r];if(inserted)return [];inserted=true;return generated;}).join('\n');}validate();genUpdate();};
   genUndo.onclick=()=>{if(genBackup===null)return;input.value=genBackup;genBackup=null;validate();genUpdate();};
-  open.addEventListener('click',()=>{genBackup=null;genPanel.open=false;genOrder.value='team';genPreset(['1-26','27-52']);});
+  open.addEventListener('click',()=>{genBackup=null;genPanel.open=false;genOrder.value='team';genColorMode.value='keep';genPreset(['1-26','27-52']);});
   dialog.addEventListener('close',()=>{genBackup=null;genPanel.open=false;genRows.replaceChildren();});
 
   copy?.addEventListener('click',async()=>{
@@ -15165,7 +15186,8 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     const selected=new Set(result.map(x=>x.key));
     const apply=document.getElementById('replace-working-selection');
     if(!apply){showMessage('Urvalsfunktionen är inte redo ännu. Inga ändringar gjordes.',true);return;}
-    deluxeSegmentRows=result.some(item=>item.interval)?result:null;
+    const nextSegmentRows=result.some(item=>item.interval)?result:null;
+    deluxeSegmentRows=nextSegmentRows;
     const dateRadio=document.querySelector('input[name="timeline-mode"][value="date"]');
     if(dateRadio) dateRadio.disabled=!!deluxeSegmentRows;
     if(deluxeSegmentRows){
@@ -15182,13 +15204,16 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     });
     // Ersätt urval (inte Lägg till): även borttagning och tomt urval ska fungera.
     if(!apply.disabled)apply.click();
+    deluxeSegmentRows=nextSegmentRows;
     // Applicera uttryckligen angivna färger först efter att lagbrickorna skapats.
     result.forEach(item=>{
-      if(item.color && !item.interval)teamSeasonColors[item.key]=deluxePalette.validHex(item.color)
+      if(item.interval) delete teamSeasonColors[item.barKey];
+      if(item.color)teamSeasonColors[item.barKey]=deluxePalette.validHex(item.color)
         ? deluxePalette.add(item.color) : PALETTE_COLORS[paletteIndex[item.color]];
     });
     // Textordningen är den manuella ordningen, men den aktiveras bara vid textbekräftelse.
-    manualOrderKeys=result.map(item=>item.key);
+    if(deluxeSegmentRows) deluxeBuildSegmentChips(result);
+    manualOrderKeys=result.map(item=>item.barKey);
     manualOrderVersion++;
     const manual=document.querySelector('input[name="sort-order"][value="manual"]');
     if(manual){manual.checked=true;manual.dispatchEvent(new Event('change',{bubbles:true}));}
