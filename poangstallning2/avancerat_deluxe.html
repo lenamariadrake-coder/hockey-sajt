@@ -3257,6 +3257,18 @@
         let allTeamSeasonKeys = [];   // sorterad lista med alla nycklar
 
         let deluxeSegmentRows = null;
+        // Bekräftade brickor, även avmarkerade, avgör vilka säsongsdelar som finns kvar.
+        function deluxeSyncSegmentSelection() {
+            const keys = new Set(Array.from(document.querySelectorAll('#team-selection .team-item-wrapper'),
+                w => w.dataset.barKey || w.dataset.teamSeasonKey));
+            if (deluxeSegmentRows) {
+                deluxeSegmentRows = deluxeSegmentRows.filter(item => keys.has(item.barKey));
+                if (!deluxeSegmentRows.some(item => item.interval)) deluxeSegmentRows = null;
+            }
+            if (!deluxeSegmentRows) deluxeSegmentHistories.clear();
+            const dateRadio = document.querySelector('input[name="timeline-mode"][value="date"]');
+            if (dateRadio) dateRadio.disabled = !!deluxeSegmentRows;
+        }
         function deluxeSegmentActive(item) {
             return Array.from(document.querySelectorAll('#team-selection .team-item-wrapper')).some(w => (w.dataset.barKey || w.dataset.teamSeasonKey) === item.barKey && w.querySelector('.team-checkbox')?.checked);
         }
@@ -6140,6 +6152,7 @@
             //   * hur label (lag + säsong) och färg hämtas för varje stapel.
             // Själva tidslinjelogiken betraktas som stabil för nu.
             // -----------------------------------------------------
+            deluxeSyncSegmentSelection();
             if (!pointsChart) return;
 
             const selectedTeams = Array.from(document.querySelectorAll('.team-checkbox:checked'));
@@ -12130,7 +12143,11 @@
             /* Rensa endast bekräftade brickor. Arbetskryss och radfärger behålls. */
             window._clearConfirmedTeamSelection = function () {
                 const container = document.getElementById('team-selection');
-                if (!container || !container.querySelector('.team-item-wrapper')) return;
+                if (!container) return;
+                deluxeSegmentRows = null;
+                deluxeSegmentHistories.clear();
+                manualOrderKeys = [];
+                manualOrderVersion++;
                 container.querySelectorAll('.team-item-wrapper').forEach(chip => chip.remove());
                 updateChart();
                 updateChipActionsUI();
@@ -15088,7 +15105,8 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     }
     const settings=`Tidsaxel: ${timelineMode==='date'?'Datum':'Matcher'};\nLåst vid: ${lockText};\nPosition: ${timelineStep};`;
     const currentKeys=findCurrent();
-    const textRows=deluxeSegmentRows ? deluxeSegmentRows.filter(item=>Array.from(document.querySelectorAll('#team-selection .team-item-wrapper')).some(w=>(w.dataset.barKey||w.dataset.teamSeasonKey)===item.barKey)).concat(currentKeys.filter(key=>!deluxeSegmentRows.some(item=>item.key===key)).map(key=>({key}))) : currentKeys.map(key=>({key}));
+    const segmentByKey = new Map((deluxeSegmentRows || []).map(item => [item.barKey,item]));
+    const textRows = Array.from(document.querySelectorAll('#team-selection .team-item-wrapper[data-team-season-key]'), w => segmentByKey.get(w.dataset.barKey || w.dataset.teamSeasonKey) || {key:w.dataset.teamSeasonKey});
     const teamText=textRows.map(item=>{
       const key=item.key;
       const row=lookup.get(key);if(!row)return null;
@@ -15187,10 +15205,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     const apply=document.getElementById('replace-working-selection');
     if(!apply){showMessage('Urvalsfunktionen är inte redo ännu. Inga ändringar gjordes.',true);return;}
     const nextSegmentRows=result.some(item=>item.interval)?result:null;
-    deluxeSegmentRows=nextSegmentRows;
-    const dateRadio=document.querySelector('input[name="timeline-mode"][value="date"]');
-    if(dateRadio) dateRadio.disabled=!!deluxeSegmentRows;
-    if(deluxeSegmentRows){
+    if(nextSegmentRows){
       requestedAxis='matches';
       if(requestedLock?.mode==='date') requestedLock=null;
       if(placementOrderLock?.mode==='date') placementOrderLock=null;
@@ -15212,7 +15227,8 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
         ? deluxePalette.add(item.color) : PALETTE_COLORS[paletteIndex[item.color]];
     });
     // Textordningen är den manuella ordningen, men den aktiveras bara vid textbekräftelse.
-    if(deluxeSegmentRows) deluxeBuildSegmentChips(result);
+    deluxeBuildSegmentChips(result);
+    deluxeSyncSegmentSelection();
     manualOrderKeys=result.map(item=>item.barKey);
     manualOrderVersion++;
     const manual=document.querySelector('input[name="sort-order"][value="manual"]');
