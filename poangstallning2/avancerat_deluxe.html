@@ -13873,7 +13873,7 @@ const linePalette=[DEFAULT_BAR_COLOR,'#d97706','#16834b','#a855c7','#db2777','#0
 let lineFocusEntries=[];
 function lineColor(m){
  if(!lineAutoColors.has(m.key)){const i=lineAutoColors.size;lineAutoColors.set(m.key,linePalette[i]||`hsl(${(i*137.508)%360},65%,43%)`);}
- const mode=document.getElementById('line-colors').value, own=teamSeasonColors[m.key]||teamColors[m.team];
+ const mode=document.getElementById('line-colors').value, own=teamSeasonColors[m.key]||(!m.interval&&teamColors[m.team]);
  return mode==='auto'?lineAutoColors.get(m.key):own||(mode==='bars'?DEFAULT_BAR_COLOR:lineAutoColors.get(m.key));
 }
 function lineVisibleFocusEntries(){const q=document.getElementById('line-focus-search').value.toLocaleLowerCase('sv-SE');return lineFocusEntries.filter(m=>(m.teamLabel+' '+m.league).toLocaleLowerCase('sv-SE').includes(q));}
@@ -13941,10 +13941,18 @@ function refreshRankVisual() {
  const metric=lineMetrics[el('line-metric').value]||lineMetrics.rank, calc=el('line-calc').value;
  const rolling=!metric.table&&calc.startsWith('rolling'), w=Number(el('line-window').value);
  for(const [id,show] of [['line-calc-wrap',!metric.table],['line-window-wrap',rolling],['rank-mode-wrap',!!metric.table],['rank-top-wrap',!!metric.table&&!metric.distance]])el(id).style.display=show?'':'none';
- const entries=[...mainViewSelectedKeys].map(key=>({key,...mainViewSelectedMeta[key]})).filter(m=>m.team);
+ const segmentByKey=new Map((deluxeSegmentRows||[]).map(item=>[item.barKey,item]));
+ const entries=Array.from(document.querySelectorAll('#team-selection .team-item-wrapper')).filter(w=>w.querySelector('.team-checkbox')?.checked).map(w=>{
+ const baseKey=w.dataset.teamSeasonKey, key=w.dataset.barKey||baseKey, interval=segmentByKey.get(key)?.interval||null, meta=mainViewSelectedMeta[baseKey];
+ return meta?{...meta,key,baseKey,interval,teamLabel:meta.teamLabel+(interval?' ('+interval+')':'')}:null;
+ }).filter(m=>m?.team);
  const index=getInterimPlacementIndex(), gameIndex=getLineMatchIndex();
  const lists=entries.map(m=>index.get(`${m.league}::${m.seasonId}`));
- const games=entries.map(m=>gameIndex.get(JSON.stringify([m.league,m.seasonId,m.team]))||[]);
+ const games=entries.map(m=>{
+ const source=gameIndex.get(JSON.stringify([m.league,m.seasonId,m.team]))||[];
+ const nums=m.interval?[...parseMatchNumberText(m.interval,source.length)].sort((a,b)=>a-b):source.map((_,i)=>i+1);
+ return nums.filter(n=>source[n-1]).map(n=>({...source[n-1],originalMatch:n}));
+ });
  const maxN=Math.max(1,...games.map(g=>g.length));
  const maxRank=Math.max(6,...lists.map(t=>t?.size||0));
  const raw=el('rank-range').value.trim();
@@ -13963,7 +13971,7 @@ function refreshRankVisual() {
  const rankHistory=[];
  if(metric.table){let best=Infinity,worst=-Infinity,sum=0,count=0;
  for(let n=1;n<=games[i].length;n++){
- const snap=interimPlacementForTeam(m.team,m.league,m.seasonId,n,method), rank=snap?.rank;
+ const snap=interimPlacementForTeam(m.team,m.league,m.seasonId,games[i][n-1].originalMatch,method), rank=snap?.rank;
  if(rank==null){rankHistory.push(null);continue;}
  best=Math.min(best,rank);worst=Math.max(worst,rank);sum+=rank;count++;
  const y=({best,worst,avg:sum/count,span:worst-best,drop:rank-best,recovery:worst-rank})[metric.rankCalc]??rank;
@@ -13973,17 +13981,17 @@ function refreshRankVisual() {
  const base=muted&&el('line-gray').checked?'#888888':lineColor(m);
  const color=muted&&el('line-fade').checked?Chart.helpers.color(base).alpha(opacity).rgbString():base;
  return {label:m.teamLabel+' ('+m.league+')'+(metric.table&&mode==='both'?(method==='equal'?' – lika':' – faktisk'):''),seriesKey:m.key+'::'+method,data:nums.map(n=>{
- if(!metric.table)return {x:n,y:values[n-1]??null,date:games[i][n-1]?.date};
- return {x:n,y:null,...rankHistory[n-1]};}),borderColor:color,backgroundColor:color,borderWidth:focused?focusWidth:normalWidth,pointRadius:el('line-dots').checked?(focused?num('line-focus-dot-size',3,.5,8):num('line-dot-size',2,.5,6)):0,pointHoverRadius:5,borderDash:method==='date'&&mode==='both'?[6,4]:[],clip:7,spanGaps:false,order:focused?0:1};
+ if(!metric.table)return {x:n,y:values[n-1]??null,date:games[i][n-1]?.date,originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};
+ return {x:n,y:null,...rankHistory[n-1],originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};}),borderColor:color,backgroundColor:color,borderWidth:focused?focusWidth:normalWidth,pointRadius:el('line-dots').checked?(focused?num('line-focus-dot-size',3,.5,8):num('line-dot-size',2,.5,6)):0,pointHoverRadius:5,borderDash:method==='date'&&mode==='both'?[6,4]:[],clip:7,spanGaps:false,order:focused?0:1};
  });}).filter(Boolean);
  const hidden=new Set(rankVisualChart?.data.datasets.filter((d,i)=>!rankVisualChart.isDatasetVisible(i)).map(d=>d.seriesKey)||[]);
  if(rankVisualChart)rankVisualChart.destroy();
  const band={id:'rankTopBand',beforeDraw(c){if(!metric.table||metric.distance||!el('rank-top').checked)return;const {ctx,chartArea:a,scales:{y}}=c;if(!a)return;ctx.save();ctx.fillStyle='rgba(22,163,74,.08)';ctx.fillRect(a.left,a.top,a.right-a.left,Math.max(0,Math.min(a.bottom,y.getPixelForValue(6.5))-a.top));ctx.restore();}};
  const calcLabel=el('line-calc').selectedOptions[0].textContent;
  const axis=metric.table?metric.label:metric.label+' – '+calcLabel.toLowerCase()+(rolling?' ('+w+' matcher)':'');
- rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,lineMarkerPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},interaction:{mode:'nearest',intersect:false},scales:{x:{type:'linear',min:(nums[0]||1)-.35,max:(nums.at(-1)||1)+.35,afterBuildTicks:scale=>{scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];},ticks:{precision:0},title:{display:true,text:'Spelad match'}},y:{reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{min:.75,max:maxRank+.25,afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{...(metric.distance?{min:0}:{}),grace:'5%',afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+Number(c.parsed.y.toFixed(2)).toLocaleString('sv-SE'),afterLabel:c=>[c.raw.date||'',...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[])]}}}}});
+ rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,lineMarkerPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},interaction:{mode:'nearest',intersect:false},scales:{x:{type:'linear',min:(nums[0]||1)-.35,max:(nums.at(-1)||1)+.35,afterBuildTicks:scale=>{scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];},ticks:{precision:0},title:{display:true,text:entries.some(m=>m.interval)?'Match inom vald del':'Spelad match'}},y:{reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{min:.75,max:maxRank+.25,afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{...(metric.distance?{min:0}:{}),grace:'5%',afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+Number(c.parsed.y.toFixed(2)).toLocaleString('sv-SE'),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[])]}}}}});
  datasets.forEach((d,i)=>{if(hidden.has(d.seriesKey))rankVisualChart.setDatasetVisibility(i,false);});rankVisualChart.update('none');
- el('rank-status').textContent=entries.length?`${entries.length} lagsäsonger · ${nums.length} matchnummer${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
+ el('rank-status').textContent=entries.length?`${entries.length} kurvobjekt · ${nums.length} matchnummer${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
 }
 document.getElementById('line-reset-look').addEventListener('click',()=>{
  for(const [id,value] of Object.entries({'line-width':1.5,'line-focus-width':3,'line-opacity':20,'line-dot-size':2,'line-focus-dot-size':3,'line-height':460}))document.getElementById(id).value=value;
