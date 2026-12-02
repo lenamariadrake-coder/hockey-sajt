@@ -3816,7 +3816,7 @@
                 const wrapper = e.target.closest('.team-item-wrapper');
                 if (!wrapper) return;
 
-                const key = wrapper.dataset.teamSeasonKey || null;
+                const key = wrapper.dataset.barKey || wrapper.dataset.teamSeasonKey || null;
                 manualDnDState.dragKey = key;
 
                 // Sätt dragdata (krävs i vissa browsers)
@@ -3881,7 +3881,7 @@
 
                 const draggedKey = manualDnDState.dragKey || null;
                 const draggedEl = draggedKey
-                    ? container.querySelector(`.team-item-wrapper[data-team-season-key="${CSS.escape(draggedKey)}"]`)
+                    ? Array.from(container.querySelectorAll('.team-item-wrapper')).find(w => (w.dataset.barKey || w.dataset.teamSeasonKey) === draggedKey)
                     : null;
 
                 const dropTargetEl = e.target.closest('.team-item-wrapper');
@@ -6727,7 +6727,7 @@
             let baseSortedChartDataByKey = [];
 
             if (sortOrder === 'manual') {
-                baseSortedChartDataByKey = sortChartDataByManualOrder(chartDataByKey, deluxeSegmentRows ? deluxeSegmentRows.map(item=>item.barKey) : manualOrderKeys);
+                baseSortedChartDataByKey = sortChartDataByManualOrder(chartDataByKey, manualOrderKeys);
             } else {
                 // Starta från nuvarande chartDataByKey och sortera en KOPIA
                 baseSortedChartDataByKey = chartDataByKey.slice();
