@@ -2917,7 +2917,7 @@
         </div>
 
         <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary style="cursor:pointer;font-weight:bold">Stapeldiagram</summary>
-<details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Opacitet staplar <input id="bar-opacity" type="range" min="10" max="100" value="70" style="vertical-align:middle"> <output id="bar-opacity-value">70 %</output></label><button type="button" id="bar-reset-look">Återställ utseende</button></div></details>
+<details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Opacitet staplar <input id="bar-opacity" type="range" min="10" max="100" value="70" style="vertical-align:middle"> <output id="bar-opacity-value">70 %</output></label><button type="button" id="bar-reset-look">Återställ utseende</button></div><div id="bar-look-controls" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0"><label>Höjdläge <select id="bl-mode"><option value="fixed">Fast stapelhöjd</option><option value="fit">Fast diagramhöjd</option><option value="auto">Automatisk höjd</option></select></label><label id="bl-wrap-thick">Stapelhöjd <input id="bl-thick" type="number" min="8" max="80" value="20" style="width:65px"></label><label id="bl-wrap-height">Diagramhöjd <input id="bl-height" type="number" min="200" max="3000" value="600" style="width:65px"></label><label id="bl-wrap-min">Minsta stapelhöjd <input id="bl-min" type="number" min="4" max="80" value="15" style="width:65px"></label><label id="bl-wrap-max">Största stapelhöjd <input id="bl-max" type="number" min="4" max="100" value="40" style="width:65px"></label><label id="bl-wrap-gap">Mellanrum <input id="bl-gap" type="number" min="0" max="30" value="8" style="width:65px"></label><label id="bl-wrap-radius">Rundade hörn <input id="bl-radius" type="number" min="0" max="30" value="0" style="width:65px"></label><label id="bl-wrap-label">Lagsäsongstext <input id="bl-label" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-result">Resultattext <input id="bl-result" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-border">Kantlinje <input id="bl-border" type="number" min="0" max="4" value="0" style="width:65px"></label><label id="bl-wrap-grid">Stödlinjer (%) <input id="bl-grid" type="number" min="0" max="100" value="10" style="width:65px"></label><label><input id="bl-bold" type="checkbox"> Fet resultattext</label><label><input id="bl-gridY" type="checkbox" checked> Vågräta stödlinjer</label><label>Snabbval <select id="bl-preset"><option value="">Välj utseende</option><option value="compact">Kompakt</option><option value="airy">Luftigt</option><option value="presentation">Presentation</option></select></label></div></details>
         <div class="chart-container">
             <div id="loading-indicator" class="loading-indicator">
                 🏒 Uppvärmningen snart avklarad…
@@ -3176,6 +3176,40 @@
             root.append(reset);
         }
         document.addEventListener('deluxe-palette-changed', renderDeluxeMainPalette);
+
+
+const barLookDefaults = {"thick": 20, "height": 600, "min": 15, "max": 40, "gap": 8, "radius": 0, "label": 12, "result": 12, "border": 0, "grid": 10, "mode": "fixed", "bold": false, "gridY": true};
+const barLookBounds = {"thick": [8, 80], "height": [200, 3000], "min": [4, 80], "max": [4, 100], "gap": [0, 30], "radius": [0, 30], "label": [8, 24], "result": [8, 24], "border": [0, 4], "grid": [0, 100]};
+let barLook = {...barLookDefaults};
+function normalizeBarLook(raw){
+ const out={...barLookDefaults};
+ for(const [k,[lo,hi]] of Object.entries(barLookBounds)) if(Number.isFinite(raw?.[k]))out[k]=Math.max(lo,Math.min(hi,Math.round(raw[k])));
+ if(['fixed','fit','auto'].includes(raw?.mode))out.mode=raw.mode;
+ for(const k of ['bold','gridY'])if(typeof raw?.[k]==='boolean')out[k]=raw[k];
+ out.max=Math.max(out.min,out.max);return out;
+}
+try{barLook=normalizeBarLook(JSON.parse(localStorage.getItem('DELUXE_BAR_LOOK_V1')));}catch(_){}
+function saveBarLook(){try{localStorage.setItem('DELUXE_BAR_LOOK_V1',JSON.stringify(barLook));}catch(_){}}
+function applyBarLook(count){
+ if(!pointsChart)return;
+ const n=Math.max(1,count), b=barLook;
+ let thick=b.mode==='fixed'?b.thick:Math.max(1,(b.height-50)/n-b.gap);
+ if(b.mode==='auto')thick=Math.max(b.min,Math.min(b.max,thick));
+ const total=b.mode==='fit'?Math.max(b.height,n+50):Math.max(200,Math.ceil(n*(thick+b.gap)+50));
+ chartContainer.style.height=total+'px';
+ const ds=pointsChart.data.datasets[0];
+ ds.barThickness=thick;ds.maxBarThickness=thick;ds.borderRadius=b.radius;ds.borderWidth=b.border;ds.borderColor='rgba(0,0,0,.45)';
+ const scales=pointsChart.options.scales;
+ scales.y.ticks.font={size:b.label};scales.y.ticks.autoSkip=false;
+ scales.x.grid.color='rgba(0,0,0,'+b.grid/100+')';
+ scales.y.grid.color='rgba(0,0,0,'+b.grid/100+')';scales.y.grid.display=b.gridY;
+}
+function barResultInk(color){
+ const m=String(color).match(/rgba?\(([^)]+)\)/);if(!m)return '#333';
+ const v=m[1].split(',').map(Number),a=v[3]??1;
+ const l=v.slice(0,3).map(x=>(x*a+255*(1-a))/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ return l[0]*.2126+l[1]*.7152+l[2]*.0722<.179?'#fff':'#000';
+}
 
         const MIN_BAR_HEIGHT = 28; // Minsta höjd per stapel i pixlar
         const CHART_PADDING = 50; // Uppskattad höjd för axlar etc.
@@ -5309,7 +5343,7 @@
                 const yAxis = chart.scales.y;
 
                 ctx.save();
-                ctx.font = '12px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                ctx.font = `${barLook.bold?'bold ':''}${barLook.result}px system-ui, sans-serif`;
                 ctx.fillStyle = '#333';
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'middle';
@@ -5373,7 +5407,14 @@
                     const x = zeroX;        // börja vid stapelns "start"
                     const y = barElement.y; // mitt på stapeln i höjdled
 
-                    ctx.fillText(text, x, y);
+                    if(barElement.height < barLook.result + 2)return;
+                    const width=ctx.measureText(text).width;
+                    const end=Math.max(barElement.x,barElement.base);
+                    const inside=end-zeroX>=width+8;
+                    const tx=inside?zeroX+4:end+8;
+                    ctx.fillStyle=inside?barResultInk(chart.data.datasets[0].backgroundColor[index]):'#333';
+                    const available=chart.chartArea.right-tx;
+                    if(available>12)ctx.fillText(text,tx,y,available);
                 });
 
                 ctx.restore();
@@ -5751,6 +5792,7 @@
                     },
 
                     scales: {
+                        y: {ticks:{autoSkip:false}},
                         x: {
                             beginAtZero: true,
                             title: { display: true, text: 'Totala poäng' },
@@ -6988,11 +7030,7 @@
             chartRenderDataByKey = chartRenderData;
 
             // Beräkna och sätt diagrammets höjd utifrån antal staplar i renderordningen
-            const calculatedHeight = Math.max(
-                200,
-                chartRenderData.length * MIN_BAR_HEIGHT + CHART_PADDING
-            ); // Minst 200px
-            chartContainer.style.height = `${calculatedHeight}px`;
+            applyBarLook(chartRenderData.length);
 
             // Uppdatera Chart.js data utifrån renderordningen
             pointsChart.data.labels = chartRenderData.map(d => {
@@ -14023,7 +14061,15 @@ for(const [id,key] of [['bar-opacity','bar'],['line-main-opacity','line'],['line
   if(key==='bar')repaintBarOpacity();else refreshRankVisual();
  });
 }
-document.getElementById('bar-reset-look').addEventListener('click',()=>{diagramOpacity.bar=70;syncOpacityControls();saveDiagramOpacity();repaintBarOpacity();});
+function syncBarLook(){
+ for(const [k,v] of Object.entries(barLook)){const el=document.getElementById('bl-'+k);if(el.type==='checkbox')el.checked=v;else el.value=v;}
+ for(const k of ['thick','height','min','max'])document.getElementById('bl-wrap-'+k).hidden=k==='thick'?barLook.mode!=='fixed':k==='height'?barLook.mode==='fixed':barLook.mode!=='auto';
+}
+function refreshBarLook(){saveBarLook();syncBarLook();if(pointsChart){applyBarLook(pointsChart.data.labels.length);pointsChart.resize();pointsChart.update('none');}}
+syncBarLook();
+for(const k of Object.keys(barLookDefaults)){const el=document.getElementById('bl-'+k);el.addEventListener('change',()=>{barLook=normalizeBarLook({...barLook,[k]:el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value});refreshBarLook();});}
+document.getElementById('bl-preset').addEventListener('change',e=>{const presets={compact:{thick:12,gap:3,label:10,result:9},airy:{thick:30,gap:9,label:13,result:12,radius:3},presentation:{thick:38,gap:12,label:14,result:14,radius:6,bold:true}};if(presets[e.target.value]){barLook={...barLookDefaults,...presets[e.target.value]};refreshBarLook();}e.target.value='';});
+document.getElementById('bar-reset-look').addEventListener('click',()=>{barLook={...barLookDefaults};diagramOpacity.bar=70;syncOpacityControls();saveDiagramOpacity();refreshBarLook();repaintBarOpacity();});
 document.getElementById('line-metric').replaceChildren(...Object.entries(lineMetrics).map(([k,v])=>new Option(v.label,k)));
 document.getElementById('bar-visual').addEventListener('toggle',()=>{if(document.getElementById('bar-visual').open&&pointsChart)requestAnimationFrame(()=>pointsChart.resize());});
 document.getElementById('rank-visual').addEventListener('toggle',refreshRankVisual);
