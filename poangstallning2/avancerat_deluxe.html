@@ -3089,30 +3089,29 @@
         // Max antal matcher härleds ur importerad matchhistorik, inte en fast 52-gräns.
         let MAX_MATCHES_PER_SEASON = 0;
         const PLAYBACK_SPEED_MS = 600;
-        const DEFAULT_BAR_COLOR = 'rgba(0, 123, 255, 0.7)';
+        // Färgidentitet (hex) är oberoende av presentationens opacitet.
+        const DEFAULT_BAR_COLOR = '#007bff';
         const PALETTE_COLORS = [
-            'rgba(0, 123, 255, 0.7)',   // blå (#4395fa)
-            'rgba(252, 134, 212, 0.7)',  // rosalila (#fc86d4)
-            'rgba(155, 160, 165, 0.7)',  // grå (#B1B7BC)
-            'rgba(232, 95, 110, 0.7)',   // gammelrosa (#e85f6e)
-            'rgba(217, 169, 128, 0.7)',  // brun (#d9a980)
-            'rgba(255, 221, 127, 0.7)',  // gul (#FFDD7F)
-            'rgba(61, 191, 132, 0.7)',   // grön (#56D79C)
-            'rgba(184, 159, 221, 0.7)',  // lila (#B89FDD)
-            'rgba(188, 205, 120, 0.7)'   // turkos (#95c7c4)
-
+            '#007bff', '#fc86d4', '#9ba0a5', '#e85f6e', '#d9a980',
+            '#ffdd7f', '#3dbf84', '#b89fdd', '#bccd78'
         ];
+        const BAR_COLOR_OPACITY = 0.7;
+        const PALETTE_PREVIEW_OPACITY = 0.7;
+        const LINE_COLOR_OPACITY = 0.7;
+        function renderPaletteColor(hex, opacity = PALETTE_PREVIEW_OPACITY) {
+            if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return hex;
+            const n = parseInt(hex.slice(1), 16);
+            return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${opacity})`;
+        }
 
         /* Gemensam palett: standardfärger + egna färger i localStorage. */
         const deluxePalette = (() => {
             const STORAGE = 'SHL_DELUXE_CUSTOM_PALETTE_V1';
             const names = ['blå','rosa','grå','gammelrosa','brun','gul','grön','lila','turkos'];
             const validHex = value => /^#[0-9a-f]{6}$/i.test(String(value));
-            const toRgba = hex => {
-                const n = parseInt(hex.slice(1), 16);
-                return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, 0.7)`;
-            };
+            const toRgba = hex => renderPaletteColor(hex);
             const toHex = color => {
+                if (validHex(color)) return color.toLowerCase();
                 const match = String(color || '').match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
                 return match ? '#' + match.slice(1, 4).map(n => Number(n).toString(16).padStart(2, '0')).join('') : null;
             };
@@ -3121,39 +3120,32 @@
                 const saved = JSON.parse(localStorage.getItem(STORAGE) || '[]');
                 if (Array.isArray(saved)) custom = [...new Set(saved.filter(validHex).map(x => x.toLowerCase()))];
             } catch (_) {}
-            const colors = () => [...PALETTE_COLORS, ...custom.map(toRgba).filter(c => !PALETTE_COLORS.includes(c))];
+            const colors = () => [...PALETTE_COLORS, ...custom.filter(c => !PALETTE_COLORS.includes(c))];
             const save = () => { try { localStorage.setItem(STORAGE, JSON.stringify(custom)); } catch (_) {} };
             const changed = () => document.dispatchEvent(new CustomEvent('deluxe-palette-changed'));
             const add = hex => {
                 if (!validHex(hex)) return null;
                 hex = hex.toLowerCase();
-                const color = toRgba(hex);
+                const color = hex;
                 if (!PALETTE_COLORS.includes(color) && !custom.includes(hex)) {
                     custom.push(hex); save(); changed();
                 }
                 return color;
             };
+            const isUsed = hex => [...Object.values(teamSeasonColors), ...Object.values(teamColors)].some(color => toHex(color) === toHex(hex));
             const remove = hex => {
                 const index = custom.indexOf(String(hex).toLowerCase());
                 if (index < 0) return false;
-                const color = toRgba(custom[index]);
-                const keys = Object.keys(teamSeasonColors).filter(key => teamSeasonColors[key] === color);
-                if (keys.length && !confirm(`Färgen används av ${keys.length} lag/säsonger. Vill du ta bort färgen från samtliga dessa rader och från paletten?`)) return false;
-                keys.forEach(key => delete teamSeasonColors[key]);
+                const color = custom[index];
+                if (isUsed(color)) return false;
                 custom.splice(index, 1); save(); changed();
-                if (keys.length) {
-                    updateChart();
-                    if (typeof updateColorIcons === 'function') updateColorIcons();
-                    if (typeof refreshDeluxeSavedColorDots === 'function') refreshDeluxeSavedColorDots();
-                    if (typeof applyTableFilters === 'function') applyTableFilters();
-                }
                 return true;
             };
             const label = color => {
                 const index = PALETTE_COLORS.indexOf(color);
                 return index >= 0 ? names[index] : (toHex(color) || String(color));
             };
-            return {colors, add, remove, label, toRgba, toHex, validHex, names, customHexes: () => [...custom]};
+            return {colors, add, remove, isUsed, label, toRgba, toHex, validHex, names, customHexes: () => [...custom]};
         })();
         window.deluxePalette = deluxePalette;
 
@@ -3165,7 +3157,7 @@
             deluxePalette.colors().forEach(color => {
                 const swatch = document.createElement('span');
                 swatch.className = 'color-swatch';
-                swatch.style.backgroundColor = color;
+                swatch.style.backgroundColor = renderPaletteColor(color);
                 swatch.dataset.color = color;
                 swatch.title = deluxePalette.label(color);
                 root.append(swatch);
@@ -6130,7 +6122,7 @@
                     const color = teamSeasonColors[key];
                     /* Färga hela cellen, precis som i Console-testet. */
                     if (color) {
-                        cell.style.setProperty('background-color', color, 'important');
+                        cell.style.setProperty('background-color', renderPaletteColor(color), 'important');
                     } else {
                         cell.style.removeProperty('background-color');
                     }
@@ -7007,7 +6999,7 @@
 
             // Färger per lag+säsong följer också renderordningen
             pointsChart.data.datasets[0].backgroundColor = chartRenderData.map(d =>
-                getBarColorForTeamSeason(d)
+                renderPaletteColor(getBarColorForTeamSeason(d), BAR_COLOR_OPACITY)
             );
 
             pointsChart.update();
@@ -7034,7 +7026,7 @@
                 // });
                 if (finalColor) {
                     icon.innerHTML =
-                        `<div class="color-indicator" style="background-color: ${finalColor}"></div>`;
+                        `<div class="color-indicator" style="background-color: ${renderPaletteColor(finalColor)}"></div>`;
                 } else {
                     icon.innerHTML = '&#x1F3A8;';
                 }
@@ -12591,7 +12583,7 @@
             const swatches=document.createElement('div');swatches.className='quick-paint-swatches';
             deluxePalette.colors().forEach(color=>{
                 const btn=document.createElement('button');btn.type='button';btn.className='quick-paint-swatch';
-                btn.style.backgroundColor=color;btn.dataset.color=color;btn.title='Måla med den här färgen';
+                btn.style.backgroundColor=renderPaletteColor(color);btn.dataset.color=color;btn.title='Måla med den här färgen';
                 btn.addEventListener('click',e=>{e.stopPropagation();quickPaintColor=color;quickPaintPanel.querySelectorAll('.quick-paint-swatch').forEach(b=>b.classList.toggle('selected',b===btn));quickPaintButton.classList.add('is-painting');});
                 swatches.append(btn);
             });
@@ -12599,7 +12591,7 @@
                 const previous=quickPaintColor;swatches.replaceChildren();
                 deluxePalette.colors().forEach(color=>{
                     const btn=document.createElement('button');btn.type='button';btn.className='quick-paint-swatch';
-                    btn.style.backgroundColor=color;btn.dataset.color=color;btn.title=deluxePalette.label(color);
+                    btn.style.backgroundColor=renderPaletteColor(color);btn.dataset.color=color;btn.title=deluxePalette.label(color);
                     btn.classList.toggle('selected',previous===color);
                     btn.addEventListener('click',e=>{e.stopPropagation();quickPaintColor=color;swatches.querySelectorAll('.quick-paint-swatch').forEach(b=>b.classList.toggle('selected',b===btn));quickPaintButton.classList.add('is-painting');});
                     swatches.append(btn);
@@ -13658,7 +13650,7 @@
                         label.className = 'deluxe-color-stat-label';
                         const swatch = document.createElement('span');
                         swatch.className = 'deluxe-color-swatch';
-                        if (color) swatch.style.backgroundColor = color;
+                        if (color) swatch.style.backgroundColor = renderPaletteColor(color);
                         else swatch.classList.add('is-uncolored');
                         const text = document.createElement('span');
                         text.textContent = name;
@@ -13793,7 +13785,7 @@
                     allColors().forEach((color,index)=>{
                         const wrapper=document.createElement('span');wrapper.className='batch-palette-item';
                         const swatch=document.createElement('button');swatch.type='button';swatch.className='batch-palette-swatch';
-                        swatch.style.background=color;swatch.title=index<PALETTE_COLORS.length?'Standardfärg':'Egen färg';
+                        swatch.style.background=renderPaletteColor(color);swatch.title=index<PALETTE_COLORS.length?'Standardfärg':'Egen färg';
                         swatch.setAttribute('aria-label',swatch.title+' '+color);
                         if(chosen===color)swatch.classList.add('is-selected');
                         swatch.addEventListener('click',()=>{chosen=color;render();});wrapper.append(swatch);
@@ -13801,7 +13793,9 @@
                             const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Ta bort egen färg';
                             remove.addEventListener('click',()=>{
                                 const hex=deluxePalette.toHex(color);
-                                if(!hex || !deluxePalette.remove(hex))return;
+                                if(!hex)return;
+                                if(deluxePalette.isUsed(hex)){message('Färgen används och kan inte tas bort från paletten.');return;}
+                                if(!deluxePalette.remove(hex))return;
                                 if(chosen===color)chosen=PALETTE_COLORS[0];
                                 render();impact();message('Den egna färgen har tagits bort.');
                             });wrapper.append(remove);
@@ -13869,12 +13863,12 @@
 
 let rankVisualChart = null;
 const lineFocusKeys=new Set(), lineAutoColors=new Map();
-const linePalette=[DEFAULT_BAR_COLOR,'#d97706','#16834b','#a855c7','#db2777','#0891b2','#8b5e34','#64748b','#b91c1c','#65a30d'];
+const linePalette=[renderPaletteColor(DEFAULT_BAR_COLOR, LINE_COLOR_OPACITY),'#d97706','#16834b','#a855c7','#db2777','#0891b2','#8b5e34','#64748b','#b91c1c','#65a30d'];
 let lineFocusEntries=[];
 function lineColor(m){
  if(!lineAutoColors.has(m.key)){const i=lineAutoColors.size;lineAutoColors.set(m.key,linePalette[i]||`hsl(${(i*137.508)%360},65%,43%)`);}
  const mode=document.getElementById('line-colors').value, own=teamSeasonColors[m.key]||(!m.interval&&teamColors[m.team]);
- return mode==='auto'?lineAutoColors.get(m.key):own||(mode==='bars'?DEFAULT_BAR_COLOR:lineAutoColors.get(m.key));
+ return mode==='auto'?lineAutoColors.get(m.key):(own?renderPaletteColor(own, LINE_COLOR_OPACITY):(mode==='bars'?renderPaletteColor(DEFAULT_BAR_COLOR, LINE_COLOR_OPACITY):lineAutoColors.get(m.key)));
 }
 function lineVisibleFocusEntries(){const q=document.getElementById('line-focus-search').value.toLocaleLowerCase('sv-SE');return lineFocusEntries.filter(m=>(m.teamLabel+' '+m.league).toLocaleLowerCase('sv-SE').includes(q));}
 function renderLineFocus(){
