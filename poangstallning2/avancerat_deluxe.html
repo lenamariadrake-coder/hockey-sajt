@@ -2919,7 +2919,7 @@
         </div>
 
         <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary style="cursor:pointer;font-weight:bold">Stapeldiagram</summary>
-<details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Opacitet staplar <input id="bar-opacity" type="range" min="10" max="100" value="70" style="vertical-align:middle"> <output id="bar-opacity-value">70 %</output></label><button type="button" id="bar-reset-look">Återställ utseende</button></div><div id="bar-look-controls" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0"><label>Höjdläge <select id="bl-mode"><option value="fixed">Fast stapelhöjd</option><option value="fit">Fast diagramhöjd</option><option value="auto">Automatisk höjd</option></select></label><label id="bl-wrap-thick">Stapelhöjd <input id="bl-thick" type="number" min="8" max="80" value="20" style="width:65px"></label><label id="bl-wrap-height">Diagramhöjd <input id="bl-height" type="number" min="200" max="3000" value="600" style="width:65px"></label><label id="bl-wrap-min">Minsta stapelhöjd <input id="bl-min" type="number" min="4" max="80" value="15" style="width:65px"></label><label id="bl-wrap-max">Största stapelhöjd <input id="bl-max" type="number" min="4" max="100" value="40" style="width:65px"></label><label id="bl-wrap-gap">Mellanrum <input id="bl-gap" type="number" min="0" max="30" value="8" style="width:65px"></label><label id="bl-wrap-radius">Rundade hörn <input id="bl-radius" type="number" min="0" max="30" value="0" style="width:65px"></label><label id="bl-wrap-label">Lagsäsongstext <input id="bl-label" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-result">Resultattext <input id="bl-result" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-border">Kantlinje <input id="bl-border" type="number" min="0" max="4" value="0" style="width:65px"></label><label id="bl-wrap-grid">Stödlinjer (%) <input id="bl-grid" type="number" min="0" max="100" value="10" style="width:65px"></label><label><input id="bl-bold" type="checkbox"> Fet resultattext</label><label><input id="bl-gridY" type="checkbox" checked> Vågräta stödlinjer</label><label>Snabbval <select id="bl-preset"><option value="">Välj utseende</option><option value="compact">Kompakt</option><option value="airy">Luftigt</option><option value="presentation">Presentation</option></select></label></div></details>
+<details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Opacitet staplar <input id="bar-opacity" type="range" min="10" max="100" value="70" style="vertical-align:middle"> <output id="bar-opacity-value">70 %</output></label><button type="button" id="bar-reset-look">Återställ utseende</button></div><div id="bar-look-controls" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0"><label>Höjdläge <select id="bl-mode"><option value="fixed">Fast stapelhöjd</option><option value="fit">Fast diagramhöjd</option><option value="auto">Automatiskt</option></select></label><label id="bl-wrap-thick">Stapelhöjd <input id="bl-thick" type="number" min="8" max="80" value="20" style="width:65px"></label><label id="bl-wrap-height">Diagramhöjd <input id="bl-height" type="number" min="200" max="3000" value="600" style="width:65px"></label><label id="bl-wrap-space">Höjdutrymme per lagsäsong <input id="bl-space" type="number" min="8" max="150" value="28" style="width:65px"></label><label id="bl-wrap-padding">Extra diagramutrymme <input id="bl-padding" type="number" min="0" max="300" value="50" style="width:65px"></label><label id="bl-wrap-minimum">Minsta diagramhöjd <input id="bl-minimum" type="number" min="100" max="3000" value="200" style="width:65px"></label><label id="bl-wrap-gap">Mellanrum <input id="bl-gap" type="number" min="0" max="30" value="8" style="width:65px"></label><label id="bl-wrap-radius">Rundade hörn <input id="bl-radius" type="number" min="0" max="30" value="0" style="width:65px"></label><label id="bl-wrap-label">Lagsäsongstext <input id="bl-label" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-result">Resultattext <input id="bl-result" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-border">Kantlinje <input id="bl-border" type="number" min="0" max="4" value="0" style="width:65px"></label><label id="bl-wrap-grid">Stödlinjer (%) <input id="bl-grid" type="number" min="0" max="100" value="10" style="width:65px"></label><label><input id="bl-bold" type="checkbox"> Fet resultattext</label><label><input id="bl-gridY" type="checkbox" checked> Vågräta stödlinjer</label><label>Snabbval <select id="bl-preset"><option value="">Välj utseende</option><option value="compact">Kompakt</option><option value="airy">Luftigt</option><option value="presentation">Presentation</option></select></label></div></details>
         <div class="chart-container">
             <div id="loading-indicator" class="loading-indicator">
                 🏒 Uppvärmningen snart avklarad…
@@ -2945,7 +2945,7 @@
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="line-focus-search" placeholder="Sök lagsäsong"><button type="button" id="line-focus-all">Markera synliga</button><button type="button" id="line-focus-invert">Invertera synliga</button><button type="button" id="line-focus-clear">Rensa</button></div>
 <div id="line-focus-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px;max-height:220px;overflow:auto"></div>
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0"><label><input type="checkbox" id="line-fade" checked> Tona ned övriga</label><label><input type="checkbox" id="line-only"> Visa endast framhävda</label></div></details>
-<details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0"><label>Normal linje <input id="line-width" type="number" min="0.5" max="6" step="0.5" value="1.5" style="width:55px"></label><label>Framhävd linje <input id="line-focus-width" type="number" min="0.5" max="8" step="0.5" value="3" style="width:55px"></label><label>Opacitet linjer <input id="line-main-opacity" type="range" min="10" max="100" value="100" style="vertical-align:middle"> <output id="line-main-opacity-value">100 %</output></label><label>Opacitet nedtonade linjer <input id="line-opacity" type="range" min="5" max="100" value="20" style="vertical-align:middle"> <output id="line-opacity-value">20 %</output></label><label><input type="checkbox" id="line-dots" checked> Punktmarkörer</label><label>Normal punktradie <input id="line-dot-size" type="number" min="0.5" max="6" step="0.5" value="2" style="width:55px"></label><label>Framhävd punktradie <input id="line-focus-dot-size" type="number" min="0.5" max="8" step="0.5" value="3" style="width:55px"></label><label>Diagramhöjd (px) <input id="line-height" type="number" min="240" max="1600" step="20" value="460" style="width:75px"></label><button type="button" id="line-reset-look">Återställ utseende</button></div></details><div>
+<details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0"><label>Normal linje <input id="line-width" type="number" min="0.5" max="6" step="0.5" value="1.5" style="width:55px"></label><label>Framhävd linje <input id="line-focus-width" type="number" min="0.5" max="8" step="0.5" value="3" style="width:55px"></label><label>Opacitet linjer <input id="line-main-opacity" type="range" min="10" max="100" value="100" style="vertical-align:middle"> <output id="line-main-opacity-value">100 %</output></label><label>Opacitet nedtonade linjer <input id="line-opacity" type="range" min="5" max="100" value="20" style="vertical-align:middle"> <output id="line-opacity-value">20 %</output></label><label><input type="checkbox" id="line-dots" checked> Punktmarkörer</label><label id="wrap-line-dot-size">Normal punktradie <input id="line-dot-size" type="number" min="0.5" max="6" step="0.5" value="2" style="width:55px"></label><label id="wrap-line-focus-dot-size">Framhävd punktradie <input id="line-focus-dot-size" type="number" min="0.5" max="8" step="0.5" value="3" style="width:55px"></label><label>Diagramhöjd (px) <input id="line-height" type="number" min="240" max="1600" step="20" value="460" style="width:75px"></label><button type="button" id="line-reset-look">Återställ utseende</button></div></details><div>
 </div><div id="rank-status" aria-live="polite" style="font-size:.9em;margin-bottom:8px"></div>
 <div id="line-canvas-wrap" style="position:relative;height:460px"><canvas id="rank-canvas"></canvas></div>
 <small>Hela grundseriens matchnummer, oberoende av globalt matchurval. Klicka på en lagsäsong i teckenförklaringen för att dölja/visa kurvan.</small>
@@ -3185,15 +3185,15 @@
         document.addEventListener('deluxe-palette-changed', renderDeluxeMainPalette);
 
 
-const barLookDefaults = {"thick": 20, "height": 600, "min": 15, "max": 40, "gap": 8, "radius": 0, "label": 12, "result": 12, "border": 0, "grid": 10, "mode": "fixed", "bold": false, "gridY": true};
-const barLookBounds = {"thick": [8, 80], "height": [200, 3000], "min": [4, 80], "max": [4, 100], "gap": [0, 30], "radius": [0, 30], "label": [8, 24], "result": [8, 24], "border": [0, 4], "grid": [0, 100]};
+const barLookDefaults = {"thick": 20, "height": 600, "space": 28, "padding": 50, "minimum": 200, "gap": 8, "radius": 0, "label": 12, "result": 12, "border": 0, "grid": 10, "mode": "auto", "bold": false, "gridY": true};
+const barLookBounds = {"thick": [8, 80], "height": [200, 3000], "space": [8, 150], "padding": [0, 300], "minimum": [100, 3000], "gap": [0, 30], "radius": [0, 30], "label": [8, 24], "result": [8, 24], "border": [0, 4], "grid": [0, 100]};
 let barLook = {...barLookDefaults};
 function normalizeBarLook(raw){
  const out={...barLookDefaults};
  for(const [k,[lo,hi]] of Object.entries(barLookBounds)) if(Number.isFinite(raw?.[k]))out[k]=Math.max(lo,Math.min(hi,Math.round(raw[k])));
  if(['fixed','fit','auto'].includes(raw?.mode))out.mode=raw.mode;
  for(const k of ['bold','gridY'])if(typeof raw?.[k]==='boolean')out[k]=raw[k];
- out.max=Math.max(out.min,out.max);return out;
+ return out;
 }
 try{barLook=normalizeBarLook(JSON.parse(localStorage.getItem('DELUXE_BAR_LOOK_V1')));}catch(_){}
 function saveBarLook(){try{localStorage.setItem('DELUXE_BAR_LOOK_V1',JSON.stringify(barLook));}catch(_){}}
@@ -3201,11 +3201,10 @@ function applyBarLook(count){
  if(!pointsChart)return;
  const n=Math.max(1,count), b=barLook;
  let thick=b.mode==='fixed'?b.thick:Math.max(1,(b.height-50)/n-b.gap);
- if(b.mode==='auto')thick=Math.max(b.min,Math.min(b.max,thick));
- const total=b.mode==='fit'?Math.max(b.height,n+50):Math.max(200,Math.ceil(n*(thick+b.gap)+50));
+ const total=b.mode==='auto'?Math.max(b.minimum,count*b.space+b.padding):b.mode==='fit'?Math.max(b.height,n+50):Math.max(200,Math.ceil(n*(thick+b.gap)+50));
  chartContainer.style.height=total+'px';
  const ds=pointsChart.data.datasets[0];
- ds.barThickness=thick;ds.maxBarThickness=thick;ds.borderRadius=b.radius;ds.borderWidth=b.border;ds.borderColor='rgba(0,0,0,.45)';
+ if(b.mode==='auto'){delete ds.barThickness;delete ds.maxBarThickness;}else{ds.barThickness=thick;ds.maxBarThickness=thick;}ds.borderRadius=b.radius;ds.borderWidth=b.border;ds.borderColor='rgba(0,0,0,.45)';
  const scales=pointsChart.options.scales;
  scales.y.ticks.font={size:b.label};scales.y.ticks.autoSkip=false;
  scales.x.grid.color='rgba(0,0,0,'+b.grid/100+')';
@@ -13984,6 +13983,7 @@ function lineValues(games,metric,calc,w){
  });
 }
 function refreshRankVisual() {
+ for(const k of ['line-dot-size','line-focus-dot-size'])document.getElementById('wrap-'+k).hidden=!document.getElementById('line-dots').checked;
  const el=id=>document.getElementById(id);
  if (!el('rank-visual').open || !window.Chart) return;
  const metric=lineMetrics[el('line-metric').value]||lineMetrics.rank, calc=el('line-calc').value;
@@ -14068,14 +14068,15 @@ for(const [id,key] of [['bar-opacity','bar'],['line-main-opacity','line'],['line
   if(key==='bar')repaintBarOpacity();else refreshRankVisual();
  });
 }
+function barFieldVisible(k){return k==='thick'?barLook.mode==='fixed':k==='height'?barLook.mode==='fit':['space','padding','minimum'].includes(k)?barLook.mode==='auto':k==='gap'?barLook.mode!=='auto':true;}
 function syncBarLook(){
  for(const [k,v] of Object.entries(barLook)){const el=document.getElementById('bl-'+k);if(el.type==='checkbox')el.checked=v;else el.value=v;}
- for(const k of ['thick','height','min','max'])document.getElementById('bl-wrap-'+k).hidden=k==='thick'?barLook.mode!=='fixed':k==='height'?barLook.mode==='fixed':barLook.mode!=='auto';
+ for(const k of ['thick','height','space','padding','minimum','gap'])document.getElementById('bl-wrap-'+k).hidden=!barFieldVisible(k);
 }
 function refreshBarLook(){saveBarLook();syncBarLook();if(pointsChart){applyBarLook(pointsChart.data.labels.length);pointsChart.resize();pointsChart.update('none');}}
 syncBarLook();
 for(const k of Object.keys(barLookDefaults)){const el=document.getElementById('bl-'+k);el.addEventListener('change',()=>{barLook=normalizeBarLook({...barLook,[k]:el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value});refreshBarLook();});}
-document.getElementById('bl-preset').addEventListener('change',e=>{const presets={compact:{thick:12,gap:3,label:10,result:9},airy:{thick:30,gap:9,label:13,result:12,radius:3},presentation:{thick:38,gap:12,label:14,result:14,radius:6,bold:true}};if(presets[e.target.value]){barLook={...barLookDefaults,...presets[e.target.value]};refreshBarLook();}e.target.value='';});
+document.getElementById('bl-preset').addEventListener('change',e=>{const presets={compact:{thick:12,gap:3,label:10,result:9},airy:{thick:30,gap:9,label:13,result:12,radius:3},presentation:{thick:38,gap:12,label:14,result:14,radius:6,bold:true}};if(presets[e.target.value]){barLook={...barLookDefaults,mode:'fixed',...presets[e.target.value]};refreshBarLook();}e.target.value='';});
 document.getElementById('bar-reset-look').addEventListener('click',()=>{barLook={...barLookDefaults};diagramOpacity.bar=70;syncOpacityControls();saveDiagramOpacity();refreshBarLook();repaintBarOpacity();});
 document.getElementById('line-metric').replaceChildren(...Object.entries(lineMetrics).map(([k,v])=>new Option(v.label,k)));
 document.getElementById('bar-visual').addEventListener('toggle',()=>{if(document.getElementById('bar-visual').open&&pointsChart)requestAnimationFrame(()=>pointsChart.resize());});
@@ -15110,11 +15111,11 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
   }
   const appearanceFields = [
     ['Opacitet staplar','opacity','bar',10,100,'%'], ['Opacitet linjer','opacity','line',10,100,'%'], ['Opacitet nedtonade linjer','opacity','muted',5,100,'%'],
-    ['Höjdläge staplar','bar','mode'], ['Stapelhöjd','bar','thick'], ['Diagramhöjd staplar','bar','height'], ['Minsta stapelhöjd','bar','min'], ['Största stapelhöjd','bar','max'], ['Mellanrum staplar','bar','gap'], ['Rundade hörn staplar','bar','radius'], ['Lagsäsongstext','bar','label'], ['Resultattext','bar','result'], ['Kantlinje staplar','bar','border'], ['Stödlinjer staplar','bar','grid',0,100,'%'], ['Fet resultattext','bar','bold'], ['Vågräta stödlinjer','bar','gridY'],
+    ['Höjdläge staplar','bar','mode'], ['Stapelhöjd','bar','thick'], ['Diagramhöjd staplar','bar','height'], ['Höjdutrymme per lagsäsong','bar','space'], ['Extra diagramutrymme','bar','padding'], ['Minsta diagramhöjd','bar','minimum'], ['Mellanrum staplar','bar','gap'], ['Rundade hörn staplar','bar','radius'], ['Lagsäsongstext','bar','label'], ['Resultattext','bar','result'], ['Kantlinje staplar','bar','border'], ['Stödlinjer staplar','bar','grid',0,100,'%'], ['Fet resultattext','bar','bold'], ['Vågräta stödlinjer','bar','gridY'],
     ['Normal linjebredd','control','line-width',0.5,6], ['Framhävd linjebredd','control','line-focus-width',0.5,8], ['Punktmarkörer','control','line-dots'], ['Normal punktradie','control','line-dot-size',0.5,6], ['Framhävd punktradie','control','line-focus-dot-size',0.5,8], ['Diagramhöjd linjer','control','line-height',240,1600]
   ];
-  const modeNames={fixed:'Fast stapelhöjd',fit:'Fast diagramhöjd',auto:'Automatisk höjd'};
-  function appearanceText(section){return appearanceFields.filter(f=>section==='bar'?(f[1]==='bar'||f[1]==='opacity'&&f[2]==='bar'):(f[1]==='control'||f[1]==='opacity'&&f[2]!=='bar')).map(([name,group,key,lo,hi,unit])=>{
+  const modeNames={fixed:'Fast stapelhöjd',fit:'Fast diagramhöjd',auto:'Automatiskt'};
+  function appearanceText(section){return appearanceFields.filter(f=>section==='bar'?(f[1]==='bar'||f[1]==='opacity'&&f[2]==='bar'):(f[1]==='control'||f[1]==='opacity'&&f[2]!=='bar')).filter(f=>f[1]!=='bar'||barFieldVisible(f[2])).filter(f=>!['line-dot-size','line-focus-dot-size'].includes(f[2])||document.getElementById('line-dots').checked).map(([name,group,key,lo,hi,unit])=>{
     const el=group==='control'?document.getElementById(key):null;
     let v=group==='opacity'?diagramOpacity[key]:group==='bar'?barLook[key]:el.type==='checkbox'?el.checked:Number(el.value);
     if(key==='mode')v=modeNames[v];else if(typeof v==='boolean')v=v?'Ja':'Nej';else if(unit)v+=unit;
@@ -15150,7 +15151,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       if(field){
         const [name,group,key,lo,hi]=field;const rawValue=normalize(setting[2]);let value;
         const bounds=group==='bar'?barLookBounds[key]:[lo,hi];
-        if(key==='mode')value=Object.keys(modeNames).find(k=>normalize(modeNames[k])===rawValue);
+        if(key==='mode')value=rawValue==='automatisk höjd'?'auto':Object.keys(modeNames).find(k=>normalize(modeNames[k])===rawValue);
         else if((group==='bar'&&typeof barLookDefaults[key]==='boolean')||key==='line-dots')value=rawValue==='ja'?true:rawValue==='nej'?false:undefined;
         else {const numeric=rawValue.replace(/%$|px$/,'').trim().replace(',','.');value=/^\d+(?:\.\d+)?$/.test(numeric)?Number(numeric):NaN;if(!bounds||value<bounds[0]||value>bounds[1]||((group!=='control'||key==='line-height')&&!Number.isInteger(value)))value=undefined;}
         if(value===undefined||Number.isNaN(value))errors.push(`Rad ${index+1}: Ogiltigt värde för ${name}.`);
@@ -15208,7 +15209,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       seen.add(barKey);result.push({key,color,interval,barKey});
     });
     const next={...barLookDefaults};settings.filter(x=>x[0]==='bar').forEach(x=>next[x[1]]=x[2]);
-    if(next.min>next.max)errors.push('Minsta stapelhöjd får inte överstiga största stapelhöjd.');
+
     return {result,errors,requestedAxis,requestedStep,requestedLock,settings,paletteActions,sections};
   }
   function validate(){
