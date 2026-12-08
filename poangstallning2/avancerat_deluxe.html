@@ -2128,7 +2128,7 @@
             <div id="deluxe-text-nav" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-text-section="Tidsaxel">Tidsaxel</button><button type="button" data-text-section="Stapeldiagram">Staplar</button><button type="button" data-text-section="Linjediagram">Linjer</button><button type="button" data-text-section="Egna färger">Egna färger</button><button type="button" data-text-section="Lagsäsonger">Lagsäsonger</button></div>
             <p>Avsnittet Egna färger anger palettens ordning. Färger som fortfarande används läggs tillbaka automatiskt. Utelämnade inställningar återställs till standardvärden. Saknade eller tomma avsnitt återställs. Tom text återställer hela textkonfigurationen.</p>
             <textarea id="deluxe-text-input" spellcheck="false" aria-label="Lagurval som text"></textarea>
-            <p>Färger: blå, rosa, grå, gammelrosa, brun, gul, grön, lila, turkos. Skriv <code>HA:</code> eller <code>SHL:</code> före lagnamnet om samma lag och säsong finns i båda ligorna. En tom ruta innebär inget valt lag.</p>
+            <p>Färger: blå, röd, grön, orange, lila, gul, turkos, rosa, brun, lime, grå, svart. Skriv <code>HA:</code> eller <code>SHL:</code> före lagnamnet om samma lag och säsong finns i båda ligorna. En tom ruta innebär inget valt lag.</p>
             <p class="deluxe-text-directive-hint">Texten visar alltid diagrammets aktuella tidsaxel, låsning och position (även 0). Exempel: <code>Tidsaxel: Matcher;</code>, <code>Låst vid: 52;</code>, <code>Position: 13;</code>. <code>Låst vid: Nej;</code> betyder olåst stapelordning. Om en inställningsrad tas bort återställs standardvärdet. Lagsäsongsrader kan avslutas med <code>{Ikryssad, Framhävd}</code> eller <code>{Avkryssad}</code>. Utan kryssmarkering är laget ikryssat som vid tidigare textimport. I datumläge används stegnummer.</p>
             <details id="segment-generator" style="border:1px solid #d7dce3;border-radius:7px;padding:10px">
 <summary style="cursor:pointer;font-weight:600">Skapa säsongsdelar</summary>
@@ -3095,8 +3095,8 @@
         // Färgidentitet (hex) är oberoende av presentationens opacitet.
         const DEFAULT_BAR_COLOR = '#007bff';
         const PALETTE_COLORS = [
-            '#007bff', '#fc86d4', '#9ba0a5', '#e85f6e', '#d9a980',
-            '#ffdd7f', '#3dbf84', '#b89fdd', '#bccd78'
+            '#007bff', '#e61919', '#009e49', '#ff8000', '#8033cc', '#f2d000',
+            '#00b8b8', '#ef509f', '#996033', '#8acc00', '#808080', '#000000'
         ];
         const opacityStorageKey = 'SHL_DELUXE_DIAGRAM_OPACITY_V1';
         let diagramOpacity = {bar:70, line:100, muted:20};
@@ -3118,7 +3118,7 @@
         /* Gemensam palett: standardfärger + egna färger i localStorage. */
         const deluxePalette = (() => {
             const STORAGE = 'SHL_DELUXE_CUSTOM_PALETTE_V1';
-            const names = ['blå','rosa','grå','gammelrosa','brun','gul','grön','lila','turkos'];
+            const names = ['blå','röd','grön','orange','lila','gul','turkos','rosa','brun','lime','grå','svart'];
             const validHex = value => /^#[0-9a-f]{6}$/i.test(String(value));
             const toRgba = hex => renderPaletteColor(hex);
             const toHex = color => {
@@ -3129,7 +3129,7 @@
             let custom = [];
             try {
                 const saved = JSON.parse(localStorage.getItem(STORAGE) || '[]');
-                if (Array.isArray(saved)) custom = [...new Set(saved.filter(validHex).map(x => x.toLowerCase()))];
+                if (Array.isArray(saved)) custom = [...new Set(saved.filter(validHex).map(x => x.toLowerCase()).filter(x => !PALETTE_COLORS.includes(x)))];
             } catch (_) {}
             const colors = () => [...PALETTE_COLORS, ...custom.filter(c => !PALETTE_COLORS.includes(c))];
             const save = () => { try { localStorage.setItem(STORAGE, JSON.stringify(custom)); } catch (_) {} };
@@ -15093,7 +15093,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
   const copyLink = document.getElementById('deluxe-text-copy-link');
   if (!open || !dialog || !input) return;
   const colorNames = deluxePalette.names;
-  const paletteIndex = {blå:0,rosa:1,grå:2,gammelrosa:3,brun:4,gul:5,grön:6,lila:7,turkos:8};
+  const paletteIndex = Object.fromEntries(colorNames.map((name,index)=>[name,index]));
   const normalize = text => String(text).normalize('NFC').trim().toLocaleLowerCase('sv-SE');
   const rows = () => Array.from(document.querySelectorAll('.team-table tbody tr[data-team-season-key]'));
   function findCurrent() {
