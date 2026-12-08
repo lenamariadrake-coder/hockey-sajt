@@ -2129,7 +2129,7 @@
             <p>Avsnittet Egna färger anger palettens ordning. Färger som fortfarande används läggs tillbaka automatiskt. Utelämnade inställningar återställs till standardvärden. Saknade eller tomma avsnitt återställs. Tom text återställer hela textkonfigurationen.</p>
             <textarea id="deluxe-text-input" spellcheck="false" aria-label="Lagurval som text"></textarea>
             <p>Färger: blå, rosa, grå, gammelrosa, brun, gul, grön, lila, turkos. Skriv <code>HA:</code> eller <code>SHL:</code> före lagnamnet om samma lag och säsong finns i båda ligorna. En tom ruta innebär inget valt lag.</p>
-            <p class="deluxe-text-directive-hint">Texten visar alltid diagrammets aktuella tidsaxel, låsning och position (även 0). Exempel: <code>Tidsaxel: Matcher;</code>, <code>Låst vid: 52;</code>, <code>Position: 13;</code>. <code>Låst vid: Nej;</code> betyder olåst stapelordning. Om en inställningsrad tas bort behålls dess nuvarande värde. I datumläge används stegnummer.</p>
+            <p class="deluxe-text-directive-hint">Texten visar alltid diagrammets aktuella tidsaxel, låsning och position (även 0). Exempel: <code>Tidsaxel: Matcher;</code>, <code>Låst vid: 52;</code>, <code>Position: 13;</code>. <code>Låst vid: Nej;</code> betyder olåst stapelordning. Om en inställningsrad tas bort återställs standardvärdet. Lagsäsongsrader kan avslutas med <code>{Ikryssad, Framhävd}</code> eller <code>{Avkryssad}</code>. Utan kryssmarkering är laget ikryssat som vid tidigare textimport. I datumläge används stegnummer.</p>
             <details id="segment-generator" style="border:1px solid #d7dce3;border-radius:7px;padding:10px">
 <summary style="cursor:pointer;font-weight:600">Skapa säsongsdelar</summary>
 <div style="display:grid;gap:8px;margin-top:10px">
@@ -15116,6 +15116,8 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
   ];
   const viewFields = [
     ['Sortering','sort','sort-order','manual',{alpha:'Alfabetisk',chrono:'Kronologisk',manual:'Manuell'}],
+    ['Visa stapeldiagram','bar','bar-visual',true],
+    ['Visa linjediagram','line','rank-visual',false],
     ['Visa slutplacering på staplarna','bar','show-bar-labels',false],
     ['Visa liga på y-axeln','bar','toggle-league-on-axis',false],
     ['Sortera staplar efter placering','bar','sort-by-placement',false],
@@ -15132,8 +15134,8 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     ['Visa endast framhävda','line','line-only',false]
   ];
   function viewVisible(id){const m=lineMetrics[document.getElementById('line-metric').value];return id==='line-calc'?!m.table:id==='rank-mode'?!!m.table:id==='rank-top'?!!m.table&&!m.distance:id==='line-window'?!m.table&&document.getElementById('line-calc').value.startsWith('rolling'):true;}
-  function viewText(section){return viewFields.filter(f=>f[1]===section&&viewVisible(f[2])).map(([name,group,id,def,choices])=>{const el=document.getElementById(id);const v=group==='sort'?document.querySelector('input[name="sort-order"]:checked').value:typeof def==='boolean'?el.checked:el.value;return `${name}: ${choices?choices[v]:typeof v==='boolean'?(v?'Ja':'Nej'):v||'Alla'};`;}).join('\n');}
-  function applyView(settings,group){for(const [name,g,id,def] of viewFields){if(g!==group)continue;const v=settings.find(x=>x[0]==='view'&&x[1]===id)?.[2]??def;const el=g==='sort'?document.querySelector(`input[name="sort-order"][value="${v}"]`):document.getElementById(id);if(g==='sort')el.checked=true;else if(typeof def==='boolean')el.checked=v;else el.value=v;if(g!=='line')el.dispatchEvent(new Event('change',{bubbles:true}));}}
+  function viewText(section){return viewFields.filter(f=>f[1]===section&&viewVisible(f[2])).map(([name,group,id,def,choices])=>{const el=document.getElementById(id);const v=group==='sort'?document.querySelector('input[name="sort-order"]:checked').value:typeof def==='boolean'?(el.tagName==='DETAILS'?el.open:el.checked):el.value;return `${name}: ${choices?choices[v]:typeof v==='boolean'?(v?'Ja':'Nej'):v||'Alla'};`;}).join('\n');}
+  function applyView(settings,group){for(const [name,g,id,def] of viewFields){if(g!==group)continue;const v=settings.find(x=>x[0]==='view'&&x[1]===id)?.[2]??def;const el=g==='sort'?document.querySelector(`input[name="sort-order"][value="${v}"]`):document.getElementById(id);if(g==='sort')el.checked=true;else if(el.tagName==='DETAILS')el.open=v;else if(typeof def==='boolean')el.checked=v;else el.value=v;if(g!=='line')el.dispatchEvent(new Event('change',{bubbles:true}));}}
   const modeNames={fixed:'Fast stapelhöjd',fit:'Fast diagramhöjd',auto:'Automatiskt'};
   function appearanceText(section){return appearanceFields.filter(f=>section==='bar'?(f[1]==='bar'||f[1]==='opacity'&&f[2]==='bar'):(f[1]==='control'||f[1]==='opacity'&&f[2]!=='bar')).filter(f=>f[1]!=='bar'||barFieldVisible(f[2])).filter(f=>!['line-dot-size','line-focus-dot-size'].includes(f[2])||document.getElementById('line-dots').checked).map(([name,group,key,lo,hi,unit])=>{
     const el=group==='control'?document.getElementById(key):null;
@@ -15215,9 +15217,11 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
         }
         return;
       }
-      const match=line.match(/^(?:(HA|SHL)\s*:\s*)?(.+?)\s+(\d{4})[\/-](\d{4})\s*(?:\(([^()]*)\))?\s*(?:\[([^\]]+)\])?\s*;?\s*$/i);
+      const match=line.match(/^(?:(HA|SHL)\s*:\s*)?(.+?)\s+(\d{4})[\/-](\d{4})\s*(?:\(([^()]*)\))?\s*(?:\[([^\]]+)\])?\s*(?:\{([^{}]+)\})?\s*;?\s*$/i);
       if(!match){errors.push(`Rad ${index+1}: Felaktigt format: ${line}`);return;}
-      const [,league,team,start,end,intervalRaw,colorRaw]=match;
+      const [,league,team,start,end,intervalRaw,colorRaw,flagsRaw]=match;
+      const flags=(flagsRaw||'').split(',').map(normalize).filter(Boolean);
+      if(flags.some(f=>!['ikryssad','avkryssad','framhävd'].includes(f)) || (flags.includes('ikryssad')&&flags.includes('avkryssad'))){errors.push(`Rad ${index+1}: Ogiltiga eller motstridiga egenskaper.`);return;}
       const color=colorRaw ? normalize(colorRaw) : null;
       if(color && !(color in paletteIndex) && !deluxePalette.validHex(color)){errors.push(`Rad ${index+1}: Okänd färg ”${colorRaw}”. Använd ett färgnamn eller #RRGGBB.`);return;}
       const candidates=(byName.get(normalize(`${team} ${start}/${end}`))||[]).filter(r=>!league||r.dataset.league.toUpperCase()===league.toUpperCase());
@@ -15231,7 +15235,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       }
       const barKey=interval?`${key}::segment:${interval}`:key;
       if(seen.has(barKey))return;
-      seen.add(barKey);result.push({key,color,interval,barKey});
+      seen.add(barKey);result.push({key,color,interval,barKey,checked:!flags.includes('avkryssad'),focused:flags.includes('framhävd')});
     });
     const next={...barLookDefaults};settings.filter(x=>x[0]==='bar').forEach(x=>next[x[1]]=x[2]);
 
@@ -15259,7 +15263,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     const settings=`Tidsaxel: ${timelineMode==='date'?'Datum':'Matcher'};\nLåst vid: ${lockText};\nPosition: ${timelineStep};`;
     const currentKeys=findCurrent();
     const segmentByKey = new Map((deluxeSegmentRows || []).map(item => [item.barKey,item]));
-    const textRows = Array.from(document.querySelectorAll('#team-selection .team-item-wrapper[data-team-season-key]'), w => segmentByKey.get(w.dataset.barKey || w.dataset.teamSeasonKey) || {key:w.dataset.teamSeasonKey});
+    const textRows = Array.from(document.querySelectorAll('#team-selection .team-item-wrapper[data-team-season-key]'), w => ({...(segmentByKey.get(w.dataset.barKey || w.dataset.teamSeasonKey) || {key:w.dataset.teamSeasonKey}),barKey:w.dataset.barKey||w.dataset.teamSeasonKey,checked:!!w.querySelector('.team-checkbox')?.checked}));
     const teamText=textRows.map(item=>{
       const key=item.key;
       const row=lookup.get(key);if(!row)return null;
@@ -15271,7 +15275,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       const segmentColor=teamSeasonColors[item.barKey];
       const segmentIndex=PALETTE_COLORS.indexOf(segmentColor);
       const chosenColor=item.interval?(segmentColor?(segmentIndex>=0?colorNames[segmentIndex]:deluxePalette.toHex(segmentColor)):null):colorText;
-      return `${prefix}${labelFor(row)}${item.interval?' ('+item.interval+')':''}${chosenColor?' ['+chosenColor+']':''};`;
+      return `${prefix}${labelFor(row)}${item.interval?' ('+item.interval+')':''}${chosenColor?' ['+chosenColor+']':''} {${item.checked?'Ikryssad':'Avkryssad'}${lineFocusKeys.has(item.barKey)?', Framhävd':''}};`;
     }).filter(Boolean).join('\n');
     input.value=['[Tidsaxel]\n'+settings,'[Stapeldiagram]\n'+viewText('bar')+'\n'+appearanceText('bar'),'[Linjediagram]\n'+viewText('line')+'\n'+appearanceText('line'),'[Egna färger]\n'+deluxePalette.customHexes().map(c=>`[${c.toUpperCase()}];`).join('\n'),'[Lagsäsonger]\n'+viewText('sort')+'\n'+teamText].join('\n\n');
     validate();dialog.showModal();input.focus();
@@ -15289,7 +15293,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
   const genPanel=document.getElementById('segment-generator'), genRows=document.getElementById('segment-generator-rows'), genOrder=document.getElementById('segment-order'), genInfo=document.getElementById('segment-info'), genButton=document.getElementById('segment-generate'), genUndo=document.getElementById('segment-undo');
   const genColorMode=document.getElementById("segment-color-mode");
   let genBackup=null;
-  const genPattern=/^(?:(HA|SHL)\s*:\s*)?(.+?)\s+(\d{4})[\/-](\d{4})\s*(?:\(([^()]*)\))?\s*(?:\[([^\]]+)\])?\s*;?\s*$/i;
+  const genPattern=/^(?:(HA|SHL)\s*:\s*)?(.+?)\s+(\d{4})[\/-](\d{4})\s*(?:\(([^()]*)\))?\s*(?:\[([^\]]+)\])?\s*(?:\{([^{}]+)\})?\s*;?\s*$/i;
   function eligibleLine(raw){const m=raw.trim().match(genPattern);return m&&m[5]===undefined&&!/^(Tidsaxel|Position|Låst vid)\s*:/i.test(raw.trim())?m:null;}
   function genParts(){return [...genRows.children].map(r=>({span:r.children[0].value.trim().replace(/[–—]/g,'-').replace(/\s/g,''),color:genColorMode.value==='keep'?'':normalize(r.children[1].value)}));}
   function genValid(p){return /^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/.test(p.span)&&p.span.split(',').every(t=>{const [a,b=a]=t.split('-').map(Number);return a>=1&&b>=a&&b<=10000;})&&(!p.color||Object.hasOwn(paletteIndex,p.color)||deluxePalette.validHex(p.color));}
@@ -15299,7 +15303,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
   genPanel.querySelectorAll('[data-segment-preset]').forEach(b=>b.onclick=()=>genPreset(b.dataset.segmentPreset.split('|')));
   document.getElementById('segment-add').onclick=()=>{genAdd();genUpdate();};
   genColorMode.addEventListener('change',genUpdate);genRows.addEventListener('input',genUpdate);input.addEventListener('input',genUpdate);
-  genButton.onclick=()=>{const parts=genParts();if(genButton.disabled||!parts.every(genValid))return;const lines=input.value.split(/\r?\n/), eligible=lines.filter(eligibleLine);const make=(raw,p)=>{const m=eligibleLine(raw);const color=genColorMode.value==='keep'?m[6]:p.color;return `${m[1]?m[1]+': ':''}${m[2]} ${m[3]}/${m[4]} (${p.span})${color?' ['+color+']':''};`;};genBackup=input.value;if(genOrder.value==='team'){input.value=lines.flatMap(r=>eligibleLine(r)?parts.map(p=>make(r,p)):[r]).join('\n');}else{const generated=parts.flatMap(p=>eligible.map(r=>make(r,p)));let inserted=false;input.value=lines.flatMap(r=>{if(!eligibleLine(r))return [r];if(inserted)return [];inserted=true;return generated;}).join('\n');}validate();genUpdate();};
+  genButton.onclick=()=>{const parts=genParts();if(genButton.disabled||!parts.every(genValid))return;const lines=input.value.split(/\r?\n/), eligible=lines.filter(eligibleLine);const make=(raw,p)=>{const m=eligibleLine(raw);const color=genColorMode.value==='keep'?m[6]:p.color;return `${m[1]?m[1]+': ':''}${m[2]} ${m[3]}/${m[4]} (${p.span})${color?' ['+color+']':''}${m[7]?' {'+m[7]+'}':''};`;};genBackup=input.value;if(genOrder.value==='team'){input.value=lines.flatMap(r=>eligibleLine(r)?parts.map(p=>make(r,p)):[r]).join('\n');}else{const generated=parts.flatMap(p=>eligible.map(r=>make(r,p)));let inserted=false;input.value=lines.flatMap(r=>{if(!eligibleLine(r))return [r];if(inserted)return [];inserted=true;return generated;}).join('\n');}validate();genUpdate();};
   genUndo.onclick=()=>{if(genBackup===null)return;input.value=genBackup;genBackup=null;validate();genUpdate();};
   open.addEventListener('click',()=>{genBackup=null;genPanel.open=false;genOrder.value='team';genColorMode.value='keep';genPreset(['1-26','27-52']);});
   dialog.addEventListener('close',()=>{genBackup=null;genPanel.open=false;genRows.replaceChildren();});
@@ -15402,6 +15406,15 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     });
     // Textordningen är den manuella ordningen, men den aktiveras bara vid textbekräftelse.
     deluxeBuildSegmentChips(result);
+    const stateByKey=new Map(result.map(item=>[item.barKey,item]));
+    lineFocusKeys.clear();
+    for(const w of document.querySelectorAll('#team-selection .team-item-wrapper')){
+      const item=stateByKey.get(w.dataset.barKey||w.dataset.teamSeasonKey);
+      if(!item)continue;
+      w.querySelector('.team-checkbox').checked=item.checked;
+      if(item.focused)lineFocusKeys.add(item.barKey);
+    }
+    updateBatchColorButtonState();
     deluxeSyncSegmentSelection();
     manualOrderKeys=result.map(item=>item.barKey);
     manualOrderVersion++;
