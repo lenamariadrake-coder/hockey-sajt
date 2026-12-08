@@ -2940,7 +2940,7 @@
 <label id="rank-top-wrap"><input type="checkbox" id="rank-top" checked> Markera topp 6</label>
 <label><input type="checkbox" id="line-marker"> Visa aktuell match</label>
 <label><input type="checkbox" id="line-gray"> Visa övriga kurvor i grått</label>
-<label>Färger: <select id="line-colors"><option value="mixed">Egna + automatiska</option><option value="auto">Automatiska</option><option value="bars">Som stapeldiagrammet</option></select></label>
+<label>Färger: <select id="line-colors"><option value="mixed">Egna + automatiska</option><option value="auto">Automatiska</option><option value="bars" selected>Som stapeldiagrammet</option></select></label>
 </div><details id="line-focus-panel" style="margin:8px 0"><summary style="cursor:pointer">Framhäv lagsäsonger (<span id="line-focus-count">0</span>)</summary>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="line-focus-search" placeholder="Sök lagsäsong"><button type="button" id="line-focus-all">Markera synliga</button><button type="button" id="line-focus-invert">Invertera synliga</button><button type="button" id="line-focus-clear">Rensa</button></div>
 <div id="line-focus-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px;max-height:220px;overflow:auto"></div>
@@ -14078,7 +14078,7 @@ syncBarLook();
 for(const k of Object.keys(barLookDefaults)){const el=document.getElementById('bl-'+k);el.addEventListener('change',()=>{barLook=normalizeBarLook({...barLook,[k]:el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value});refreshBarLook();});}
 document.getElementById('bl-preset').addEventListener('change',e=>{const presets={compact:{thick:12,gap:3,label:10,result:9},airy:{thick:30,gap:9,label:13,result:12,radius:3},presentation:{thick:38,gap:12,label:14,result:14,radius:6,bold:true}};if(presets[e.target.value]){barLook={...barLookDefaults,mode:'fixed',...presets[e.target.value]};refreshBarLook();}e.target.value='';});
 document.getElementById('bar-reset-look').addEventListener('click',()=>{barLook={...barLookDefaults};diagramOpacity.bar=70;syncOpacityControls();saveDiagramOpacity();refreshBarLook();repaintBarOpacity();});
-document.getElementById('line-metric').replaceChildren(...Object.entries(lineMetrics).map(([k,v])=>new Option(v.label,k)));
+document.getElementById('line-metric').replaceChildren(...Object.entries(lineMetrics).map(([k,v])=>new Option(v.label,k,k==='points',k==='points')));
 document.getElementById('bar-visual').addEventListener('toggle',()=>{if(document.getElementById('bar-visual').open&&pointsChart)requestAnimationFrame(()=>pointsChart.resize());});
 document.getElementById('rank-visual').addEventListener('toggle',refreshRankVisual);
 document.getElementById('line-focus-search').addEventListener('input',renderLineFocus);
@@ -15114,6 +15114,26 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     ['Höjdläge staplar','bar','mode'], ['Stapelhöjd','bar','thick'], ['Diagramhöjd staplar','bar','height'], ['Höjdutrymme per lagsäsong','bar','space'], ['Extra diagramutrymme','bar','padding'], ['Minsta diagramhöjd','bar','minimum'], ['Mellanrum staplar','bar','gap'], ['Rundade hörn staplar','bar','radius'], ['Lagsäsongstext','bar','label'], ['Resultattext','bar','result'], ['Kantlinje staplar','bar','border'], ['Stödlinjer staplar','bar','grid',0,100,'%'], ['Fet resultattext','bar','bold'], ['Vågräta stödlinjer','bar','gridY'],
     ['Normal linjebredd','control','line-width',0.5,6], ['Framhävd linjebredd','control','line-focus-width',0.5,8], ['Punktmarkörer','control','line-dots'], ['Normal punktradie','control','line-dot-size',0.5,6], ['Framhävd punktradie','control','line-focus-dot-size',0.5,8], ['Diagramhöjd linjer','control','line-height',240,1600]
   ];
+  const viewFields = [
+    ['Sortering','sort','sort-order','manual',{alpha:'Alfabetisk',chrono:'Kronologisk',manual:'Manuell'}],
+    ['Visa slutplacering på staplarna','bar','show-bar-labels',false],
+    ['Visa liga på y-axeln','bar','toggle-league-on-axis',false],
+    ['Sortera staplar efter placering','bar','sort-by-placement',false],
+    ['Statistik linjer','line','line-metric','points',Object.fromEntries(Object.entries(lineMetrics).map(([k,v])=>[k,v.label]))],
+    ['Färger linjer','line','line-colors','bars',{mixed:'Egna + automatiska',auto:'Automatiska',bars:'Som staplarna'}],
+    ['Beräkning linjer','line','line-calc','sum',{sum:'Ackumulerat',avg:'Genomsnitt hittills',rolling:'Rullande summa',rollingavg:'Rullande genomsnitt',single:'Enskild match'}],
+    ['Tabellberäkning linjer','line','rank-mode','equal',{equal:'Lika antal matcher',date:'Faktisk tabell',both:'Båda samtidigt'}],
+    ['Rullande fönster','line','line-window','5'],
+    ['Matcher linjer','line','rank-range',''],
+    ['Markera topp 6','line','rank-top',true],
+    ['Visa aktuell match','line','line-marker',false],
+    ['Visa övriga kurvor i grått','line','line-gray',false],
+    ['Tona ned övriga','line','line-fade',true],
+    ['Visa endast framhävda','line','line-only',false]
+  ];
+  function viewVisible(id){const m=lineMetrics[document.getElementById('line-metric').value];return id==='line-calc'?!m.table:id==='rank-mode'?!!m.table:id==='rank-top'?!!m.table&&!m.distance:id==='line-window'?!m.table&&document.getElementById('line-calc').value.startsWith('rolling'):true;}
+  function viewText(section){return viewFields.filter(f=>f[1]===section&&viewVisible(f[2])).map(([name,group,id,def,choices])=>{const el=document.getElementById(id);const v=group==='sort'?document.querySelector('input[name="sort-order"]:checked').value:typeof def==='boolean'?el.checked:el.value;return `${name}: ${choices?choices[v]:typeof v==='boolean'?(v?'Ja':'Nej'):v||'Alla'};`;}).join('\n');}
+  function applyView(settings,group){for(const [name,g,id,def] of viewFields){if(g!==group)continue;const v=settings.find(x=>x[0]==='view'&&x[1]===id)?.[2]??def;const el=g==='sort'?document.querySelector(`input[name="sort-order"][value="${v}"]`):document.getElementById(id);if(g==='sort')el.checked=true;else if(typeof def==='boolean')el.checked=v;else el.value=v;if(g!=='line')el.dispatchEvent(new Event('change',{bubbles:true}));}}
   const modeNames={fixed:'Fast stapelhöjd',fit:'Fast diagramhöjd',auto:'Automatiskt'};
   function appearanceText(section){return appearanceFields.filter(f=>section==='bar'?(f[1]==='bar'||f[1]==='opacity'&&f[2]==='bar'):(f[1]==='control'||f[1]==='opacity'&&f[2]!=='bar')).filter(f=>f[1]!=='bar'||barFieldVisible(f[2])).filter(f=>!['line-dot-size','line-focus-dot-size'].includes(f[2])||document.getElementById('line-dots').checked).map(([name,group,key,lo,hi,unit])=>{
     const el=group==='control'?document.getElementById(key):null;
@@ -15125,7 +15145,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     diagramOpacity={bar:70,line:100,muted:20};
     barLook={...barLookDefaults};
     for(const [,group,key] of appearanceFields){if(group!=='control')continue;const el=document.getElementById(key);if(el.type==='checkbox')el.checked=el.defaultChecked;else el.value=el.defaultValue;}
-    for(const [group,key,value] of settings){if(group==='opacity')diagramOpacity[key]=value;else if(group==='bar')barLook[key]=value;else {const el=document.getElementById(key);if(el.type==='checkbox')el.checked=value;else el.value=value;}}
+    for(const [group,key,value] of settings){if(group==='view')continue;if(group==='opacity')diagramOpacity[key]=value;else if(group==='bar')barLook[key]=value;else {const el=document.getElementById(key);if(el.type==='checkbox')el.checked=value;else el.value=value;}}
     {barLook=normalizeBarLook(barLook);syncOpacityControls();saveDiagramOpacity();refreshBarLook();repaintBarOpacity();refreshRankVisual();}
   }
   function parse() {
@@ -15147,6 +15167,11 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       if(standalone){const hex=normalize(standalone[1]);if(!deluxePalette.validHex(hex))errors.push(`Rad ${index+1}: Ange färg som #RRGGBB.`);else paletteActions.push(hex);return;}
       if(normalize(line.replace(/;\s*$/,''))==='rensa egna färger som inte används'){paletteActions.push(null);return;}
       const setting=line.match(/^([^:]+):\s*(.*?)\s*;?$/);
+      const view=setting&&viewFields.find(f=>normalize(f[0])===normalize(setting[1]));
+      if(view){const [name,g,id,def,choices]=view;const raw=normalize(setting[2]);let v=choices?Object.keys(choices).find(k=>normalize(choices[k])===raw):typeof def==='boolean'?(raw==='ja'?true:raw==='nej'?false:undefined):raw;
+        if(id==='line-window'&&(!/^\d+$/.test(raw)||Number(raw)<1||!Number.isSafeInteger(Number(raw))))v=undefined;
+        if(id==='rank-range'){if(raw==='alla')v='';else if(raw&&!validateMatchNumberText(raw).valid)v=undefined;}
+        if(v===undefined||seenSettings.has(name))errors.push(`Rad ${index+1}: Ogiltigt eller upprepat värde för ${name}.`);else{seenSettings.add(name);settings.push(['view',id,v]);}return;}
       const field=setting&&appearanceFields.find(f=>normalize(f[0])===normalize(setting[1]));
       if(field){
         const [name,group,key,lo,hi]=field;const rawValue=normalize(setting[2]);let value;
@@ -15248,7 +15273,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       const chosenColor=item.interval?(segmentColor?(segmentIndex>=0?colorNames[segmentIndex]:deluxePalette.toHex(segmentColor)):null):colorText;
       return `${prefix}${labelFor(row)}${item.interval?' ('+item.interval+')':''}${chosenColor?' ['+chosenColor+']':''};`;
     }).filter(Boolean).join('\n');
-    input.value=['[Tidsaxel]\n'+settings,'[Stapeldiagram]\n'+appearanceText('bar'),'[Linjediagram]\n'+appearanceText('line'),'[Egna färger]\n'+deluxePalette.customHexes().map(c=>`[${c.toUpperCase()}];`).join('\n'),'[Lagsäsonger]\n'+teamText].join('\n\n');
+    input.value=['[Tidsaxel]\n'+settings,'[Stapeldiagram]\n'+viewText('bar')+'\n'+appearanceText('bar'),'[Linjediagram]\n'+viewText('line')+'\n'+appearanceText('line'),'[Egna färger]\n'+deluxePalette.customHexes().map(c=>`[${c.toUpperCase()}];`).join('\n'),'[Lagsäsonger]\n'+viewText('sort')+'\n'+teamText].join('\n\n');
     validate();dialog.showModal();input.focus();
   });
   document.getElementById('deluxe-text-nav').addEventListener('click',event=>{
@@ -15383,6 +15408,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     const manual=document.querySelector('input[name="sort-order"][value="manual"]');
     if(manual){manual.checked=true;manual.dispatchEvent(new Event('change',{bubbles:true}));}
     if(typeof applyManualOrderToChipDOM==='function')applyManualOrderToChipDOM(manualOrderKeys);
+    applyView(settings,'sort');
     if(typeof updateColorIcons==='function')updateColorIcons();
     refreshDeluxeSavedColorDots();
     refreshTableAfterColorChange();
@@ -15423,6 +15449,9 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
         }
       }
     }
+    if(requestedLock && !settings.some(x=>x[0]==='view'&&x[1]==='sort-by-placement'))settings.push(['view','sort-by-placement',true]);
+    applyView(settings,'bar');
+    applyView(settings,'line');
     // Utelämnad position återställs till noll.
     if(requestedStep!==null || (requestedLock!==undefined && requestedLock!==null)){
       const timelineSlider=document.getElementById('timeline-slider') ||
