@@ -2924,6 +2924,18 @@
                     <label><input type="radio" name="axis-scale" value="seasonMax"> Max för säsongen</label>
                     <label><input type="radio" name="axis-scale" value="dynamic"> Flexibel</label>
                 </div>
+<div class="control-group" style="flex-wrap:wrap"><strong>Stapeldiagrammets sortering:</strong><select id="bar-sort"><option value="base">Följ lagbrickorna</option><option value="points">Poäng</option><option value="avg">Poäng/match</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select><button type="button" id="bar-sort-direction" title="Vänd sorteringsordningen" aria-label="Vänd sorteringsordningen">↓↑</button><input type="checkbox" id="bar-sort-reverse" hidden><input type="checkbox" id="sort-by-placement" hidden>                <span class="placement-lock-control">
+                    <button type="button" id="lock-placement-order" disabled>
+                        <span aria-hidden="true">🔒</span>
+                        <span>Lås ordningen</span>
+                    </button>
+                </span>
+
+                <span class="placement-lock-status hidden" id="placement-lock-status">
+                    <span class="placement-lock-status-text" id="placement-lock-status-text"></span>
+                    <button type="button" id="unlock-placement-order">Lås upp</button>
+                </span>
+</div>
                 <details id="bar-display-options" class="bar-display-options">
                     <summary>Visningsalternativ för stapeldiagrammet</summary>
                     <div class="bar-display-content">
@@ -2934,7 +2946,7 @@
                                 <label><input type="checkbox" id="bar-extra-possible"> Möjliga poäng</label>
                                 <label><input type="checkbox" id="bar-extra-avg"> Poängsnitt</label>
                                 <label><input type="checkbox" id="bar-extra-percent"> Poängprocent</label>
-                                <label><input type="checkbox" id="show-bar-labels"> Slutplacering</label>
+                                <label><input type="checkbox" id="show-bar-labels"> Slutplacering</label><label><input type="checkbox" id="bar-sort-value"> Visa sorteringsvärdet</label>
                             </div>
                         </div>
                         <div class="bar-display-section">
@@ -3009,27 +3021,6 @@
             </div>
             <input type="range" id="timeline-slider" min="0" max="1" value="0">
 
-            <!-- Placeringssortering + möjlighet att låsa ordningen vid aktuell tidpunkt -->
-            <div class="placement-sort-control">
-                <span class="placement-sort-checkbox-wrap" id="placement-sort-checkbox-wrap">
-                    <label>
-                        <input type="checkbox" id="sort-by-placement">
-                        Sortera staplar efter placering
-                    </label>
-                </span>
-
-                <span class="placement-lock-control">
-                    <button type="button" id="lock-placement-order" disabled>
-                        <span aria-hidden="true">🔒</span>
-                        <span>Lås ordningen</span>
-                    </button>
-                </span>
-
-                <span class="placement-lock-status hidden" id="placement-lock-status">
-                    <span class="placement-lock-status-text" id="placement-lock-status-text"></span>
-                    <button type="button" id="unlock-placement-order">Lås upp</button>
-                </span>
-            </div>
         </div>
         <p class="source-info">
             Statistik hämtad från:
@@ -3392,6 +3383,21 @@ function barResultInk(color){
         function deluxeAutoMonth(entry){
             return !!entry?.monthPeriod && document.getElementById("bar-month-auto").checked;
         }
+const barSortNames = {"base": "Följ lagbrickorna", "points": "Poäng", "avg": "Poäng/match", "gf": "Gjorda mål", "gfa": "Gjorda mål/match", "ga": "Insläppta mål", "gaa": "Insläppta mål/match", "gd": "Målskillnad", "gda": "Målskillnad/match", "games": "Spelade matcher", "wins": "Vinster", "winpct": "Vinstprocent", "losses": "Förluster", "losspct": "Förlustprocent", "three": "Trepoängare", "zero": "Nollpoängare"};
+function barSortMetric(){return document.getElementById('bar-sort').value;}
+function barSortReverse(){return document.getElementById('bar-sort-reverse').checked;}
+function barSortValue(entry,metric=barSortMetric()){
+ const n=entry.games||0, h=deluxeChartHistory(entry.key)?.[n]||{}, p=entry.points||0, gf=h.goalsFor||0,ga=h.goalsAgainst||0,w=h.wins||0,l=h.losses||0,t=h.three||0,z=h.zero||0;
+ switch(metric){case 'base':return 0;case 'points':return p;case 'avg':return n?p/n:null;case 'gf':return gf;case 'gfa':return n?gf/n:null;case 'ga':return ga;case 'gaa':return n?ga/n:null;case 'gd':return gf-ga;case 'gda':return n?(gf-ga)/n:null;case 'games':return n;case 'wins':return w;case 'winpct':return n?100*w/n:null;case 'losses':return l;case 'losspct':return n?100*l/n:null;case 'three':return t;case 'zero':return z;}return null;
+}
+function barSortCompare(a,b,metric=barSortMetric(),reverse=barSortReverse()){
+ const x=barSortValue(a,metric),y=barSortValue(b,metric);
+ if(x===null||y===null)return x===y?0:x===null?1:-1;
+ const ascending=["ga", "gaa", "losses", "losspct", "zero"].includes(metric);
+ return (x-y)*(ascending?1:-1)*(reverse?-1:1) || (metric==='points'?comparePlacementSnapshots(a,b,a.label,b.label):0);
+}
+function barSortLabel(entry){const metric=barSortMetric(),v=barSortValue(entry,metric);return barSortNames[metric]+': '+(v===null?'–':v.toLocaleString('sv-SE',{maximumFractionDigits:2})+(metric.endsWith('pct')?' %':''));}
+
         function deluxeBarExtra(entry){
             const checked=id=>document.getElementById(id).checked;
             const parts=[], n=entry.games||0, p=entry.points||0;
@@ -3399,6 +3405,7 @@ function barResultInk(color){
             else if(checked('bar-extra-points'))parts.push(`${p} p`);
             if(deluxeAutoMonth(entry)||checked('bar-extra-avg'))parts.push(`${n?(p/n).toFixed(2).replace('.',','):'–'} p/m`);
             if(checked('bar-extra-percent'))parts.push(`${n?(100*p/(3*n)).toFixed(1).replace('.',','):'–'} %`);
+            if(checked('bar-sort-value')&&barSortMetric()!=='base')parts.push(barSortLabel(entry));
             return parts.join(' · ');
         }
         function deluxeMonthText(entry){
@@ -3406,7 +3413,7 @@ function barResultInk(color){
         }
         function deluxeSegmentHistory(item) {
             const source = TEAM_SEASON_HISTORY[item.key] || [];
-            const fields = ['points','goalDiff','goalsFor','goalsAgainst'];
+            const fields = ['points','goalDiff','goalsFor','goalsAgainst','wins','losses','three','zero'];
             const history = [{games:0,points:0,goalDiff:0,goalsFor:0,goalsAgainst:0}];
             for (const n of deluxePeriodNumbers(item.interval,source.slice(1))) {
                 const prev=history[history.length-1], a=source[n], b=source[n-1];
@@ -3820,7 +3827,7 @@ function barResultInk(color){
         function compareByLockedPlacement(a, b) {
             const aSnapshot = getPlacementSnapshotAtReference(a.key, placementOrderLock);
             const bSnapshot = getPlacementSnapshotAtReference(b.key, placementOrderLock);
-            return comparePlacementSnapshots(aSnapshot, bSnapshot, a.label, b.label);
+            return barSortCompare({...aSnapshot,key:a.key,label:a.label},{...bSnapshot,key:b.key,label:b.label},placementOrderLock.metric||'points',!!placementOrderLock.reverse);
         }
 
         function getPlacementLockDescription(reference) {
@@ -3842,6 +3849,8 @@ function barResultInk(color){
 
             const isLocked = !!placementOrderLock;
             checkbox.disabled = isLocked;
+            document.getElementById("bar-sort").disabled=isLocked;
+            const direction=document.getElementById("bar-sort-direction");direction.disabled=isLocked||barSortMetric()==="base";direction.setAttribute("aria-pressed",String(barSortReverse()));direction.textContent=barSortReverse()?"↑↓":"↓↑";
             if (checkboxWrap) {
                 checkboxWrap.classList.toggle('is-disabled', isLocked);
                 checkboxWrap.title = isLocked
@@ -3883,6 +3892,7 @@ function barResultInk(color){
                 placementOrderLock = { mode: 'date', dateKey, label };
             }
 
+            placementOrderLock.metric=barSortMetric();placementOrderLock.reverse=barSortReverse();
             // Låset sparar bara referenstidpunkten. Lagbrickor och manuell ordning ändras inte.
 
             syncPlacementLockUI();
@@ -5127,7 +5137,8 @@ function barResultInk(color){
                         points: homePoints,
                         goalDiff: homeGoalDiff,
                         goalsFor: homeLast.goalsFor + match.homeGoals,
-                        goalsAgainst: homeLast.goalsAgainst + match.awayGoals
+                        goalsAgainst: homeLast.goalsAgainst + match.awayGoals,
+ wins: (homeLast.wins||0)+ +(match.homeGoals>match.awayGoals), losses: (homeLast.losses||0)+ +(match.homeGoals<match.awayGoals), three: (homeLast.three||0)+ +(match.homePoints===3), zero: (homeLast.zero||0)+ +(match.homePoints===0)
                     });
 
                     teamSeasonHistory[awayKey].push({
@@ -5136,7 +5147,8 @@ function barResultInk(color){
                         points: awayPoints,
                         goalDiff: awayGoalDiff,
                         goalsFor: awayLast.goalsFor + match.awayGoals,
-                        goalsAgainst: awayLast.goalsAgainst + match.homeGoals
+                        goalsAgainst: awayLast.goalsAgainst + match.homeGoals,
+ wins: (awayLast.wins||0)+ +(match.awayGoals>match.homeGoals), losses: (awayLast.losses||0)+ +(match.awayGoals<match.homeGoals), three: (awayLast.three||0)+ +(match.awayPoints===3), zero: (awayLast.zero||0)+ +(match.awayPoints===0)
                     });
 
                     // NYTT: uppdatera datum-historiken (per kalenderdag utan år)
@@ -6923,23 +6935,8 @@ function barResultInk(color){
             if (placementOrderLock) {
                 // Låsningen har företräde oavsett vilken chip-sortering som valts.
                 chartRenderData.sort(compareByLockedPlacement);
-            } else if (sortByPlacement) {
-                {
-                    chartRenderData.sort((a, b) => {
-                        // Sortera efter poäng → målskillnad → matcher → namn (label)
-                        const aSnapshot = {
-                            points: typeof a.points === 'number' ? a.points : 0,
-                            goalDiff: typeof a.goalDiff === 'number' ? a.goalDiff : 0,
-                            games: typeof a.games === 'number' ? a.games : 0
-                        };
-                        const bSnapshot = {
-                            points: typeof b.points === 'number' ? b.points : 0,
-                            goalDiff: typeof b.goalDiff === 'number' ? b.goalDiff : 0,
-                            games: typeof b.games === 'number' ? b.games : 0
-                        };
-                        return comparePlacementSnapshots(aSnapshot, bSnapshot, a.label, b.label);
-                    });
-                }
+            } else if (barSortMetric()!=='base') {
+                chartRenderData.sort((a,b)=>barSortCompare(a,b));
             }
             // if (DEBUG_MANUAL_SORT) {
             // console.log('[SORT APPLY][RENDER ORDER]', {
@@ -13213,6 +13210,9 @@ function barResultInk(color){
             });
 
             // Kryssruta – sortera efter placering på aktuell tidpunkt
+            document.getElementById('bar-sort').addEventListener('change',()=>{document.getElementById('sort-by-placement').checked=barSortMetric()!=='base';syncPlacementLockUI();updateChart();});
+            document.getElementById('bar-sort-direction').addEventListener('click',()=>{const r=document.getElementById('bar-sort-reverse');r.checked=!r.checked;syncPlacementLockUI();updateChart();});
+            document.getElementById('bar-sort-reverse').addEventListener('change',()=>{syncPlacementLockUI();updateChart();});
             const sortByPlacementCheckbox = document.getElementById('sort-by-placement');
             if (sortByPlacementCheckbox) {
                 sortByPlacementCheckbox.addEventListener('change', () => {
@@ -13251,7 +13251,7 @@ function barResultInk(color){
             }
 
 
-            for(const id of ["bar-extra-matches","bar-month-auto","bar-extra-points","bar-extra-possible","bar-extra-avg","bar-extra-percent","bar-extra-done"])document.getElementById(id).addEventListener("change",()=>{
+            for(const id of ["bar-sort-value","bar-extra-matches","bar-month-auto","bar-extra-points","bar-extra-possible","bar-extra-avg","bar-extra-percent","bar-extra-done"])document.getElementById(id).addEventListener("change",()=>{
                 const points=document.getElementById("bar-extra-points"), possible=document.getElementById("bar-extra-possible");
                 if(id==="bar-extra-possible"&&possible.checked)points.checked=true;
                 if(id==="bar-extra-points"&&!points.checked)possible.checked=false;
@@ -15301,7 +15301,9 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     ['Visa poängprocent','bar','bar-extra-percent',false],
     ['Markera avslutad period','bar','bar-extra-done',true],
     ['Visa liga på y-axeln','bar','toggle-league-on-axis',false],
-    ['Sortera staplar efter placering','bar','sort-by-placement',false],
+    ['Sortera staplar','bar','bar-sort','base',barSortNames],
+    ['Omvänd stapelsortering','bar','bar-sort-reverse',false],
+    ['Visa sorteringsvärdet','bar','bar-sort-value',false],
     ['Statistik linjer','line','line-metric','points',Object.fromEntries(Object.entries(lineMetrics).map(([k,v])=>[k,v.label]))],
     ['Färger linjer','line','line-colors','bars',{mixed:'Egna + automatiska',auto:'Automatiska',bars:'Som staplarna'}],
     ['Beräkning linjer','line','line-calc','sum',{sum:'Ackumulerat',avg:'Genomsnitt hittills',rolling:'Rullande summa',rollingavg:'Rullande genomsnitt',single:'Enskild match'}],
@@ -15354,6 +15356,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       if(normalize(line.replace(/;\s*$/,''))==='rensa egna färger som inte används'){paletteActions.push(null);return;}
       const setting=line.match(/^([^:]+):\s*(.*?)\s*;?$/);
       if(setting&&normalize(setting[1])==='tabellberäkning linjer')return;
+      if(setting&&normalize(setting[1])==='sortera staplar efter placering'){const v=normalize(setting[2]);if(!['ja','nej'].includes(v))errors.push(`Rad ${index+1}: Ogiltig sortering.`);else settings.push(['view','bar-sort',v==='ja'?'points':'base']);return;}
       const view=setting&&viewFields.find(f=>normalize(f[0])===normalize(setting[1])||(f[2]==='line-marker'&&normalize(setting[1])==='visa aktuell match'));
       if(view){const [name,g,id,def,choices]=view;const raw=normalize(setting[2]);let v=choices?Object.keys(choices).find(k=>normalize(choices[k])===raw):typeof def==='boolean'?(raw==='ja'?true:raw==='nej'?false:undefined):raw;
         if(id==='bar-extra-matches'&&raw==='automatiskt (månader)')v='no';
@@ -15622,6 +15625,9 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     const originalTimelinePosition=Number(document.getElementById('timeline-slider')?.value)||0;
     // Låset avser staplarnas SORTERINGSORDNING, inte reglagets maxvärde.
     // Använd samma kryssruta och knappar som den vanliga låsfunktionen.
+    if(window.__deluxeTextReadPlacement?.().lock)document.getElementById('unlock-placement-order').click();
+    if(requestedLock && !settings.some(x=>x[0]==='view'&&x[1]==='bar-sort'))settings.push(['view','bar-sort','points']);
+    applyView(settings,'bar');
     if(requestedLock!==undefined){
       const checkbox=document.getElementById('sort-by-placement');
       const lockButton=document.getElementById('lock-placement-order');
@@ -15638,7 +15644,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
           const radio=document.querySelector(`input[name="timeline-mode"][value="${lockAxis}"]`);
           if(radio){radio.checked=true;radio.dispatchEvent(new Event('change',{bubbles:true}));}
         }
-        if(!checkbox.checked){checkbox.checked=true;checkbox.dispatchEvent(new Event('change',{bubbles:true}));}
+        if(!checkbox.checked){document.getElementById('bar-sort').value='points';document.getElementById('bar-sort').dispatchEvent(new Event('change',{bubbles:true}));}
         const max=Number(timelineSlider.max)||0;
         timelineSlider.value=Math.max(0,Math.min(max,requestedLock.step));
         timelineSlider.dispatchEvent(new Event('input',{bubbles:true}));
@@ -15649,8 +15655,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
         }
       }
     }
-    if(requestedLock && !settings.some(x=>x[0]==='view'&&x[1]==='sort-by-placement'))settings.push(['view','sort-by-placement',true]);
-    applyView(settings,'bar');
+
     applyView(settings,'line');
     // Utelämnad position återställs till noll.
     if(requestedStep!==null || (requestedLock!==undefined && requestedLock!==null)){
