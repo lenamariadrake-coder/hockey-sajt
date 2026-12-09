@@ -2068,6 +2068,23 @@
 #regular-experiment #rex-progression input { margin:0; }
 #regular-experiment #rex-points .goal-filter-row { margin-top:5px; }
 </style>
+
+<style>
+.controls-wrapper .main-control-groups { width:100%; gap:.75rem; align-items:flex-start; }
+.controls-wrapper .control-group { gap:.65rem 1rem; }
+.controls-wrapper .control-group label, .bar-display-row label { display:inline-flex; align-items:center; gap:.4rem; margin:0; }
+.controls-wrapper input[type="checkbox"], .controls-wrapper input[type="radio"] { width:16px; height:16px; margin:0; flex-shrink:0; }
+.bar-display-options { flex:0 0 100%; box-sizing:border-box; border:1px solid #e9ecef; background:#f8f9fa; border-radius:8px; min-width:0; }
+.bar-display-options > summary { cursor:pointer; padding:.75rem; font-weight:600; border-radius:8px; }
+.bar-display-options > summary:hover { background:#eef1f4; }
+.bar-display-content { padding:0 .85rem .85rem; }
+.bar-display-section { padding:.65rem 0; }
+.bar-display-section + .bar-display-section { border-top:1px solid #e0e4e8; }
+.bar-display-section > strong { display:block; margin-bottom:.55rem; }
+.bar-display-row { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem 1.15rem; }
+.bar-display-row select { border:1px solid #cbd2d9; border-radius:6px; background:white; padding:.3rem .5rem; font:inherit; max-width:100%; }
+.bar-display-row [hidden] { display:none !important; }
+</style>
 </head>
 
 <body>
@@ -2902,26 +2919,35 @@
                     <label><input type="radio" name="timeline-mode" value="date"> Datum</label>
                 </div>
                 <div class="control-group">
-                    <strong>Poängaxel:</strong>
+                    <strong>Stapeldiagrammets poängaxel:</strong>
                     <label><input type="radio" name="axis-scale" value="currentLeader" checked> Poängledare</label>
                     <label><input type="radio" name="axis-scale" value="seasonMax"> Max för säsongen</label>
                     <label><input type="radio" name="axis-scale" value="dynamic"> Flexibel</label>
                 </div>
-                <div class="control-group">
-                    <label><input type="checkbox" id="show-bar-labels">Visa slutplacering på staplarna</label>
-                    <label>Antal matcher: <select id="bar-extra-matches"><option value="no">Nej</option><option value="played">Spelade</option><option value="total">Spelade av tillgängliga</option></select></label>
-                    <label><input type="checkbox" id="bar-extra-points"> Poäng</label>
-                    <label><input type="checkbox" id="bar-extra-possible"> Möjliga poäng</label>
-                    <label><input type="checkbox" id="bar-extra-avg"> Poängsnitt</label>
-                    <label><input type="checkbox" id="bar-extra-percent"> Poängprocent</label>
-                    <label><input type="checkbox" id="bar-extra-done" checked> Markera avslutad period</label>
-                    <label id="bar-month-auto-wrap" hidden style="display:none"><input type="checkbox" id="bar-month-auto" checked> Visa automatiskt periodstatistik vid månadsurval</label>
-                    <span style="margin-left: 1.5rem;">
-                        <input type="checkbox" id="toggle-league-on-axis">
-                        <label for="toggle-league-on-axis">Visa liga på y-axeln</label>
-                    </span>
-
-                </div>
+                <details id="bar-display-options" class="bar-display-options">
+                    <summary>Visningsalternativ för stapeldiagrammet</summary>
+                    <div class="bar-display-content">
+                        <div class="bar-display-section">
+                            <strong>Stapeltext</strong>
+                            <div class="bar-display-row">
+                                <label><input type="checkbox" id="bar-extra-points"> Poäng</label>
+                                <label><input type="checkbox" id="bar-extra-possible"> Möjliga poäng</label>
+                                <label><input type="checkbox" id="bar-extra-avg"> Poängsnitt</label>
+                                <label><input type="checkbox" id="bar-extra-percent"> Poängprocent</label>
+                                <label><input type="checkbox" id="show-bar-labels"> Slutplacering</label>
+                            </div>
+                        </div>
+                        <div class="bar-display-section">
+                            <strong>Etiketter och markeringar</strong>
+                            <div class="bar-display-row">
+                                <label>Antal matcher: <select id="bar-extra-matches"><option value="no">Nej</option><option value="played">Spelade</option><option value="total">Spelade av tillgängliga</option></select></label>
+                                <label><input type="checkbox" id="bar-extra-done" checked> Markera avslutad period</label>
+                                <label><input type="checkbox" id="toggle-league-on-axis"> Visa liga på y-axeln</label>
+                                <label id="bar-month-auto-wrap" hidden style="display:none"><input type="checkbox" id="bar-month-auto" checked> Visa automatiskt periodstatistik vid månadsurval</label>
+                            </div>
+                        </div>
+                    </div>
+                </details>
             </div>
         </div>
 
@@ -15774,6 +15800,16 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     } else {
         console.warn('[AvanceratDebug] Namnet används redan. Befintligt objekt lämnas orört.');
     }
+})();
+</script>
+<script>
+(() => {
+    const panel = document.getElementById('bar-display-options');
+    const key = 'DELUXE_BAR_DISPLAY_OPTIONS_OPEN_V1';
+    try { panel.open = localStorage.getItem(key) === 'true'; } catch (_) {}
+    panel.addEventListener('toggle', () => {
+        try { localStorage.setItem(key, String(panel.open)); } catch (_) {}
+    });
 })();
 </script>
 </body>
