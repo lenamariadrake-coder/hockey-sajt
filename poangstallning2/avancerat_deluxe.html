@@ -2909,11 +2909,12 @@
                 </div>
                 <div class="control-group">
                     <label><input type="checkbox" id="show-bar-labels">Visa slutplacering på staplarna</label>
-                    <label>Antal matcher: <select id="bar-extra-matches"><option value="auto">Automatiskt (månader)</option><option value="no">Nej</option><option value="played">Spelade</option><option value="total">Spelade av tillgängliga</option></select></label>
+                    <label>Antal matcher: <select id="bar-extra-matches"><option value="no">Nej</option><option value="played">Spelade</option><option value="total">Spelade av tillgängliga</option></select></label>
                     <label><input type="checkbox" id="bar-extra-possible"> Möjliga poäng</label>
                     <label><input type="checkbox" id="bar-extra-avg"> Poängsnitt</label>
                     <label><input type="checkbox" id="bar-extra-percent"> Poängprocent</label>
                     <label><input type="checkbox" id="bar-extra-done" checked> Markera avslutad period</label>
+                    <label id="bar-month-auto-wrap" hidden style="display:none"><input type="checkbox" id="bar-month-auto" checked> Visa automatiskt periodstatistik vid månadsurval</label>
                     <span style="margin-left: 1.5rem;">
                         <input type="checkbox" id="toggle-league-on-axis">
                         <label for="toggle-league-on-axis">Visa liga på y-axeln</label>
@@ -3361,12 +3362,15 @@ function barResultInk(color){
             const h=TEAM_SEASON_HISTORY[entry.key];
             return h?.[h.length-1]?.games ?? entry.games ?? 0;
         }
+        function deluxeAutoMonth(entry){
+            return !!entry?.monthPeriod && document.getElementById("bar-month-auto").checked;
+        }
         function deluxeBarExtra(entry){
             const checked=id=>document.getElementById(id).checked;
             const parts=[], n=entry.games||0, p=entry.points||0;
-            if(entry.monthPeriod||checked('bar-extra-possible'))parts.push(`${p}/${n*3} p`);
+            if(deluxeAutoMonth(entry)||checked('bar-extra-possible'))parts.push(`${p}/${n*3} p`);
             else if(checked('bar-extra-avg')||checked('bar-extra-percent'))parts.push(`${p} p`);
-            if(entry.monthPeriod||checked('bar-extra-avg'))parts.push(`${n?(p/n).toFixed(2).replace('.',','):'–'} p/m`);
+            if(deluxeAutoMonth(entry)||checked('bar-extra-avg'))parts.push(`${n?(p/n).toFixed(2).replace('.',','):'–'} p/m`);
             if(checked('bar-extra-percent'))parts.push(`${n?(100*p/(3*n)).toFixed(1).replace('.',','):'–'} %`);
             return parts.join(' · ');
         }
@@ -5909,7 +5913,7 @@ function barResultInk(color){
                                         line2 += ` (efter ${games} matcher)`;
                                     }
                                     lines.push(line2);
-                                    if(entry && (entry.monthPeriod||deluxeBarExtra(entry)||deluxeMonthDone(entry,chartRenderDataByKey)||["played","total"].includes(document.getElementById("bar-extra-matches").value))){
+                                    if(entry && (deluxeAutoMonth(entry)||deluxeBarExtra(entry)||deluxeMonthDone(entry,chartRenderDataByKey)||["played","total"].includes(document.getElementById("bar-extra-matches").value))){
                                         lines.push(`Matcher: ${games} av ${deluxeAvailableGames(entry)}`);
                                         lines.push(`Poäng: ${value} av ${games*3} möjliga`);
                                         lines.push(`Poängsnitt: ${games?(value/games).toFixed(2).replace('.',','):'–'}`);
@@ -6259,6 +6263,10 @@ function barResultInk(color){
             // Själva tidslinjelogiken betraktas som stabil för nu.
             // -----------------------------------------------------
             deluxeSyncSegmentSelection();
+            const monthAutoWrap=document.getElementById("bar-month-auto-wrap");
+            const hasMonth=!!deluxeSegmentRows?.some(item=>item.interval && deluxeMonthSet(item.interval));
+            monthAutoWrap.hidden=!hasMonth;
+            monthAutoWrap.style.display=hasMonth?"":"none";
             if (!pointsChart) return;
 
             const selectedTeams = Array.from(document.querySelectorAll('.team-checkbox:checked'));
@@ -7098,7 +7106,7 @@ function barResultInk(color){
             // Uppdatera Chart.js data utifrån renderordningen
             pointsChart.data.labels = chartRenderData.map(d => {
                 const matchMode=document.getElementById('bar-extra-matches').value;
-                const matchText=matchMode==='played'?`${d.games} m`:matchMode==='total'||(matchMode==='auto'&&d.monthPeriod)?`${d.games}/${deluxeAvailableGames(d)} m`:'';
+                const matchText=matchMode==='played'?`${d.games} m`:matchMode==='total'||(matchMode==='no'&&deluxeAutoMonth(d))?`${d.games}/${deluxeAvailableGames(d)} m`:'';
                 const axisLabel=matchText?(d.seasonLabel?`${d.label.slice(0,-1)} · ${matchText})`:`${d.label} (${matchText})`):d.label;
                 if (!showLeagueOnAxis) return axisLabel;
 
@@ -13216,7 +13224,7 @@ function barResultInk(color){
             }
 
 
-            for(const id of ["bar-extra-matches","bar-extra-possible","bar-extra-avg","bar-extra-percent","bar-extra-done"])document.getElementById(id).addEventListener("change",()=>updateChart());
+            for(const id of ["bar-extra-matches","bar-month-auto","bar-extra-possible","bar-extra-avg","bar-extra-percent","bar-extra-done"])document.getElementById(id).addEventListener("change",()=>updateChart());
 
             // Markera/Avmarkera alla knappar
             document.getElementById('select-all').addEventListener('click', () => {
@@ -15231,7 +15239,8 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     ['Visa stapeldiagram','bar','bar-visual',true],
     ['Visa linjediagram','line','rank-visual',false],
     ['Visa slutplacering på staplarna','bar','show-bar-labels',false],
-    ['Visa antal matcher','bar','bar-extra-matches','auto',{auto:'Automatiskt (månader)',no:'Nej',played:'Spelade',total:'Spelade av tillgängliga'}],
+    ['Visa antal matcher','bar','bar-extra-matches','no',{no:'Nej',played:'Spelade',total:'Spelade av tillgängliga'}],
+    ['Visa automatisk periodstatistik vid månadsurval','bar','bar-month-auto',true],
     ['Visa möjliga poäng','bar','bar-extra-possible',false],
     ['Visa poängsnitt','bar','bar-extra-avg',false],
     ['Visa poängprocent','bar','bar-extra-percent',false],
@@ -15291,6 +15300,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       const setting=line.match(/^([^:]+):\s*(.*?)\s*;?$/);
       const view=setting&&viewFields.find(f=>normalize(f[0])===normalize(setting[1]));
       if(view){const [name,g,id,def,choices]=view;const raw=normalize(setting[2]);let v=choices?Object.keys(choices).find(k=>normalize(choices[k])===raw):typeof def==='boolean'?(raw==='ja'?true:raw==='nej'?false:undefined):raw;
+        if(id==='bar-extra-matches'&&raw==='automatiskt (månader)')v='no';
         if(id==='line-overlap-length'&&(!/^\d+$/.test(raw)||Number(raw)<2||Number(raw)>30))v=undefined;
         if(id==='line-window'&&(!/^\d+$/.test(raw)||Number(raw)<1||!Number.isSafeInteger(Number(raw))))v=undefined;
         if(id==='rank-range'){if(raw==='alla')v='';else if(raw&&!validateMatchNumberText(raw).valid)v=undefined;}
