@@ -2909,6 +2909,11 @@
                 </div>
                 <div class="control-group">
                     <label><input type="checkbox" id="show-bar-labels">Visa slutplacering på staplarna</label>
+                    <label>Antal matcher: <select id="bar-extra-matches"><option value="auto">Automatiskt (månader)</option><option value="no">Nej</option><option value="played">Spelade</option><option value="total">Spelade av tillgängliga</option></select></label>
+                    <label><input type="checkbox" id="bar-extra-possible"> Möjliga poäng</label>
+                    <label><input type="checkbox" id="bar-extra-avg"> Poängsnitt</label>
+                    <label><input type="checkbox" id="bar-extra-percent"> Poängprocent</label>
+                    <label><input type="checkbox" id="bar-extra-done" checked> Markera avslutad period</label>
                     <span style="margin-left: 1.5rem;">
                         <input type="checkbox" id="toggle-league-on-axis">
                         <label for="toggle-league-on-axis">Visa liga på y-axeln</label>
@@ -3349,7 +3354,21 @@ function barResultInk(color){
             return months?source.flatMap((g,i)=>months.has(Number(String(g.date||'').slice(5,7)))?[i+1]:[]):[...parseMatchNumberText(interval,source.length)].sort((a,b)=>a-b);
         }
         function deluxeMonthDone(entry,source){
-            return entry?.monthPeriod && entry.games>=entry.summaryGames && source.some(other=>other!==entry && other.monthPeriod && other.summaryGames!==entry.summaryGames);
+            return document.getElementById("bar-extra-done").checked && !!entry?.seasonLabel && entry.games>=entry.summaryGames && source.some(other=>other!==entry && deluxeAvailableGames(other)!==entry.summaryGames);
+        }
+        function deluxeAvailableGames(entry){
+            if(entry.seasonLabel)return entry.summaryGames;
+            const h=TEAM_SEASON_HISTORY[entry.key];
+            return h?.[h.length-1]?.games ?? entry.games ?? 0;
+        }
+        function deluxeBarExtra(entry){
+            const checked=id=>document.getElementById(id).checked;
+            const parts=[], n=entry.games||0, p=entry.points||0;
+            if(entry.monthPeriod||checked('bar-extra-possible'))parts.push(`${p}/${n*3} p`);
+            else if(checked('bar-extra-avg')||checked('bar-extra-percent'))parts.push(`${p} p`);
+            if(entry.monthPeriod||checked('bar-extra-avg'))parts.push(`${n?(p/n).toFixed(2).replace('.',','):'–'} p/m`);
+            if(checked('bar-extra-percent'))parts.push(`${n?(100*p/(3*n)).toFixed(1).replace('.',','):'–'} %`);
+            return parts.join(' · ');
         }
         function deluxeMonthText(entry){
             return `${entry.points}/${entry.games*3} p · ${entry.games?(entry.points/entry.games).toFixed(2).replace('.',','):'–'} p/m`;
@@ -5369,7 +5388,7 @@ function barResultInk(color){
         const barLabelPlugin = {
             id: 'barLabelPlugin',
             afterDatasetsDraw(chart, args, options) {
-                if (!showBarLabels && !chartRenderDataByKey.some(d=>d.monthPeriod)) return;
+                if (!showBarLabels && !chartRenderDataByKey.some(d=>deluxeBarExtra(d)||deluxeMonthDone(d,chartRenderDataByKey))) return;
 
                 const { ctx } = chart;
                 const xAxis = chart.scales.x;
@@ -5391,7 +5410,9 @@ function barResultInk(color){
                     const meta = seasonSummaryByLabel[label];
 
                     const entry=source[index];
-                    if (!entry?.monthPeriod && (!showBarLabels || !meta)) return;
+                    if (!entry) return;
+                    const extra=deluxeBarExtra(entry), done=deluxeMonthDone(entry,source);
+                    if (!extra && !done && (!showBarLabels || !meta)) return;
 
                     const isOngoingSeason = !meta?.playoffResult;
                     let text = '';
@@ -5438,7 +5459,7 @@ function barResultInk(color){
                         text = `Plats ${meta.regularSeasonRank} / ${playoffSymbol}`;
                     }
 
-                    if(entry?.monthPeriod) text=deluxeMonthText(entry)+(deluxeMonthDone(entry,source)?" ✓":"")+(showBarLabels&&meta?" · "+text:"");
+                    text=[extra,showBarLabels&&meta?text:"",done?"✓":""].filter(Boolean).join(" · ");
                     const x = zeroX;        // börja vid stapelns "start"
                     const y = barElement.y; // mitt på stapeln i höjdled
 
@@ -5446,7 +5467,7 @@ function barResultInk(color){
                     const width=ctx.measureText(text).width;
                     const end=Math.max(barElement.x,barElement.base);
                     const inside=end-zeroX>=width+8;
-                    const tx=inside?zeroX+4:end+8;
+                    const tx=inside?zeroX+4:end+(!entry.seasonLabel && (completedShortSeasonFlagGames(entry)!=null || (!meta?.playoffResult && entry.games>=deluxeAvailableGames(entry)))?28:8);
                     ctx.fillStyle=inside?barResultInk(chart.data.datasets[0].backgroundColor[index]):'#333';
                     const available=chart.chartArea.right-tx;
                     if(available>12)ctx.fillText(text,tx,y,available);
@@ -5888,10 +5909,11 @@ function barResultInk(color){
                                         line2 += ` (efter ${games} matcher)`;
                                     }
                                     lines.push(line2);
-                                    if(entry?.monthPeriod){
-                                        lines.push(`Matcher i perioden: ${games} av ${entry.summaryGames}`);
+                                    if(entry && (entry.monthPeriod||deluxeBarExtra(entry)||deluxeMonthDone(entry,chartRenderDataByKey)||["played","total"].includes(document.getElementById("bar-extra-matches").value))){
+                                        lines.push(`Matcher: ${games} av ${deluxeAvailableGames(entry)}`);
                                         lines.push(`Poäng: ${value} av ${games*3} möjliga`);
                                         lines.push(`Poängsnitt: ${games?(value/games).toFixed(2).replace('.',','):'–'}`);
+                                        if(document.getElementById('bar-extra-percent').checked)lines.push(`Poängprocent: ${games?(100*value/(3*games)).toFixed(1).replace('.',','):'–'} %`);
                                         if(deluxeMonthDone(entry,chartRenderDataByKey))lines.push('✓ Alla tillgängliga matcher i perioden visas');
                                     }
 
@@ -7075,7 +7097,9 @@ function barResultInk(color){
 
             // Uppdatera Chart.js data utifrån renderordningen
             pointsChart.data.labels = chartRenderData.map(d => {
-                const axisLabel=d.monthPeriod?`${d.label.slice(0,-1)} · ${d.games}/${d.summaryGames} m)`:d.label;
+                const matchMode=document.getElementById('bar-extra-matches').value;
+                const matchText=matchMode==='played'?`${d.games} m`:matchMode==='total'||(matchMode==='auto'&&d.monthPeriod)?`${d.games}/${deluxeAvailableGames(d)} m`:'';
+                const axisLabel=matchText?(d.seasonLabel?`${d.label.slice(0,-1)} · ${matchText})`:`${d.label} (${matchText})`):d.label;
                 if (!showLeagueOnAxis) return axisLabel;
 
                 const meta = seasonSummaryByLabel[d.seasonLabel || d.label];
@@ -13192,6 +13216,8 @@ function barResultInk(color){
             }
 
 
+            for(const id of ["bar-extra-matches","bar-extra-possible","bar-extra-avg","bar-extra-percent","bar-extra-done"])document.getElementById(id).addEventListener("change",()=>updateChart());
+
             // Markera/Avmarkera alla knappar
             document.getElementById('select-all').addEventListener('click', () => {
                 // stopPlayback();
@@ -15205,6 +15231,11 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     ['Visa stapeldiagram','bar','bar-visual',true],
     ['Visa linjediagram','line','rank-visual',false],
     ['Visa slutplacering på staplarna','bar','show-bar-labels',false],
+    ['Visa antal matcher','bar','bar-extra-matches','auto',{auto:'Automatiskt (månader)',no:'Nej',played:'Spelade',total:'Spelade av tillgängliga'}],
+    ['Visa möjliga poäng','bar','bar-extra-possible',false],
+    ['Visa poängsnitt','bar','bar-extra-avg',false],
+    ['Visa poängprocent','bar','bar-extra-percent',false],
+    ['Markera avslutad period','bar','bar-extra-done',true],
     ['Visa liga på y-axeln','bar','toggle-league-on-axis',false],
     ['Sortera staplar efter placering','bar','sort-by-placement',false],
     ['Statistik linjer','line','line-metric','points',Object.fromEntries(Object.entries(lineMetrics).map(([k,v])=>[k,v.label]))],
