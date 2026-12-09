@@ -2910,6 +2910,7 @@
                 <div class="control-group">
                     <label><input type="checkbox" id="show-bar-labels">Visa slutplacering på staplarna</label>
                     <label>Antal matcher: <select id="bar-extra-matches"><option value="no">Nej</option><option value="played">Spelade</option><option value="total">Spelade av tillgängliga</option></select></label>
+                    <label><input type="checkbox" id="bar-extra-points"> Poäng</label>
                     <label><input type="checkbox" id="bar-extra-possible"> Möjliga poäng</label>
                     <label><input type="checkbox" id="bar-extra-avg"> Poängsnitt</label>
                     <label><input type="checkbox" id="bar-extra-percent"> Poängprocent</label>
@@ -3369,7 +3370,7 @@ function barResultInk(color){
             const checked=id=>document.getElementById(id).checked;
             const parts=[], n=entry.games||0, p=entry.points||0;
             if(deluxeAutoMonth(entry)||checked('bar-extra-possible'))parts.push(`${p}/${n*3} p`);
-            else if(checked('bar-extra-avg')||checked('bar-extra-percent'))parts.push(`${p} p`);
+            else if(checked('bar-extra-points'))parts.push(`${p} p`);
             if(deluxeAutoMonth(entry)||checked('bar-extra-avg'))parts.push(`${n?(p/n).toFixed(2).replace('.',','):'–'} p/m`);
             if(checked('bar-extra-percent'))parts.push(`${n?(100*p/(3*n)).toFixed(1).replace('.',','):'–'} %`);
             return parts.join(' · ');
@@ -13224,7 +13225,12 @@ function barResultInk(color){
             }
 
 
-            for(const id of ["bar-extra-matches","bar-month-auto","bar-extra-possible","bar-extra-avg","bar-extra-percent","bar-extra-done"])document.getElementById(id).addEventListener("change",()=>updateChart());
+            for(const id of ["bar-extra-matches","bar-month-auto","bar-extra-points","bar-extra-possible","bar-extra-avg","bar-extra-percent","bar-extra-done"])document.getElementById(id).addEventListener("change",()=>{
+                const points=document.getElementById("bar-extra-points"), possible=document.getElementById("bar-extra-possible");
+                if(id==="bar-extra-possible"&&possible.checked)points.checked=true;
+                if(id==="bar-extra-points"&&!points.checked)possible.checked=false;
+                updateChart();
+            });
 
             // Markera/Avmarkera alla knappar
             document.getElementById('select-all').addEventListener('click', () => {
@@ -15241,6 +15247,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     ['Visa slutplacering på staplarna','bar','show-bar-labels',false],
     ['Visa antal matcher','bar','bar-extra-matches','no',{no:'Nej',played:'Spelade',total:'Spelade av tillgängliga'}],
     ['Visa automatisk periodstatistik vid månadsurval','bar','bar-month-auto',true],
+    ['Visa poäng','bar','bar-extra-points',false],
     ['Visa möjliga poäng','bar','bar-extra-possible',false],
     ['Visa poängsnitt','bar','bar-extra-avg',false],
     ['Visa poängprocent','bar','bar-extra-percent',false],
@@ -15264,7 +15271,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
   ];
   function viewVisible(id){const m=lineMetrics[document.getElementById('line-metric').value];return ['line-overlap-length','line-overlap-focus'].includes(id)?document.getElementById('line-overlap').checked:id==='line-calc'?!m.table:id==='rank-mode'?!!m.table:id==='rank-top'?!!m.table&&!m.distance:id==='line-window'?!m.table&&document.getElementById('line-calc').value.startsWith('rolling'):true;}
   function viewText(section){return viewFields.filter(f=>f[1]===section&&viewVisible(f[2])).map(([name,group,id,def,choices])=>{const el=document.getElementById(id);const v=group==='sort'?document.querySelector('input[name="sort-order"]:checked').value:typeof def==='boolean'?(el.tagName==='DETAILS'?el.open:el.checked):el.value;return `${name}: ${choices?choices[v]:typeof v==='boolean'?(v?'Ja':'Nej'):v||'Alla'};`;}).join('\n');}
-  function applyView(settings,group){for(const [name,g,id,def] of viewFields){if(g!==group)continue;const v=settings.find(x=>x[0]==='view'&&x[1]===id)?.[2]??def;const el=g==='sort'?document.querySelector(`input[name="sort-order"][value="${v}"]`):document.getElementById(id);if(g==='sort')el.checked=true;else if(el.tagName==='DETAILS')el.open=v;else if(typeof def==='boolean')el.checked=v;else el.value=v;if(g!=='line')el.dispatchEvent(new Event('change',{bubbles:true}));}}
+  function applyView(settings,group){if(group==='bar'){const p=settings.find(x=>x[0]==='view'&&x[1]==='bar-extra-points'), m=settings.find(x=>x[0]==='view'&&x[1]==='bar-extra-possible');if(m?.[2]===true){if(p?.[2]===false)m[2]=false;else if(!p)settings.push(['view','bar-extra-points',true]);}}for(const [name,g,id,def] of viewFields){if(g!==group)continue;const v=settings.find(x=>x[0]==='view'&&x[1]===id)?.[2]??def;const el=g==='sort'?document.querySelector(`input[name="sort-order"][value="${v}"]`):document.getElementById(id);if(g==='sort')el.checked=true;else if(el.tagName==='DETAILS')el.open=v;else if(typeof def==='boolean')el.checked=v;else el.value=v;if(g!=='line')el.dispatchEvent(new Event('change',{bubbles:true}));}}
   const modeNames={fixed:'Fast stapelhöjd',fit:'Fast diagramhöjd',auto:'Automatiskt'};
   function appearanceText(section){return appearanceFields.filter(f=>section==='bar'?(f[1]==='bar'||f[1]==='opacity'&&f[2]==='bar'):(f[1]==='control'||f[1]==='opacity'&&f[2]!=='bar')).filter(f=>f[1]!=='bar'||barFieldVisible(f[2])).filter(f=>!['line-dot-size','line-focus-dot-size'].includes(f[2])||document.getElementById('line-dots').checked).map(([name,group,key,lo,hi,unit])=>{
     const el=group==='control'?document.getElementById(key):null;
