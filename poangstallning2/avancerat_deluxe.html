@@ -1351,6 +1351,8 @@
             transform: scale(1.15);
         }
 
+        .diagram-photo-row { display:flex; justify-content:flex-end; margin:4px 0; }
+
         /* Kamera och hemikon delar samma diskreta ikonstil. */
         .title-icon-button {
             display: inline-flex;
@@ -2111,8 +2113,6 @@
                 <a href="../index.html" class="title-icon" title="Hem">
                     &#127968;
                 </a>
-                <button id="export-chart-image" class="title-icon title-icon-button" type="button"
-                    aria-label="Spara diagram som bild" title="Spara diagram som bild">📸</button>
                 <!--a href="faq.html" class="title-icon" title="FAQ">
                     &#10068;
                 </a-->
@@ -2919,6 +2919,7 @@
         </div>
 
         <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary style="cursor:pointer;font-weight:bold">Stapeldiagram</summary>
+<div class="diagram-photo-row"><button id="export-chart-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av stapeldiagrammet" title="Ta bild av stapeldiagrammet">📸</button></div>
 <details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Opacitet staplar <input id="bar-opacity" type="range" min="10" max="100" value="70" style="vertical-align:middle"> <output id="bar-opacity-value">70 %</output></label><button type="button" id="bar-reset-look">Återställ utseende</button></div><div id="bar-look-controls" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0"><label>Höjdläge <select id="bl-mode"><option value="fixed">Fast stapelhöjd</option><option value="fit">Fast diagramhöjd</option><option value="auto">Automatiskt</option></select></label><label id="bl-wrap-thick">Stapelhöjd <input id="bl-thick" type="number" min="8" max="80" value="20" style="width:65px"></label><label id="bl-wrap-height">Diagramhöjd <input id="bl-height" type="number" min="200" max="3000" value="600" style="width:65px"></label><label id="bl-wrap-space">Höjdutrymme per lagsäsong <input id="bl-space" type="number" min="8" max="150" value="28" style="width:65px"></label><label id="bl-wrap-padding">Extra diagramutrymme <input id="bl-padding" type="number" min="0" max="300" value="50" style="width:65px"></label><label id="bl-wrap-minimum">Minsta diagramhöjd <input id="bl-minimum" type="number" min="100" max="3000" value="200" style="width:65px"></label><label id="bl-wrap-gap">Mellanrum <input id="bl-gap" type="number" min="0" max="30" value="8" style="width:65px"></label><label id="bl-wrap-radius">Rundade hörn <input id="bl-radius" type="number" min="0" max="30" value="0" style="width:65px"></label><label id="bl-wrap-label">Lagsäsongstext <input id="bl-label" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-result">Resultattext <input id="bl-result" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-border">Kantlinje <input id="bl-border" type="number" min="0" max="4" value="0" style="width:65px"></label><label id="bl-wrap-grid">Stödlinjer (%) <input id="bl-grid" type="number" min="0" max="100" value="10" style="width:65px"></label><label><input id="bl-bold" type="checkbox"> Fet resultattext</label><label><input id="bl-gridY" type="checkbox" checked> Vågräta stödlinjer</label><label>Snabbval <select id="bl-preset"><option value="">Välj utseende</option><option value="compact">Kompakt</option><option value="airy">Luftigt</option><option value="presentation">Presentation</option></select></label></div></details>
         <div class="chart-container">
             <div id="loading-indicator" class="loading-indicator">
@@ -2931,6 +2932,7 @@
 
 <details id="rank-visual" style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px">
 <summary style="cursor:pointer;font-weight:bold">Linjediagram</summary>
+<div class="diagram-photo-row"><button id="export-line-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av linjediagrammet" title="Ta bild av linjediagrammet">📸</button></div>
 <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0">
 <label>Statistik: <select id="line-metric"></select></label>
 <label id="line-calc-wrap">Beräkning: <select id="line-calc"><option value="sum">Ackumulerat</option><option value="avg">Genomsnitt hittills</option><option value="rolling">Rullande summa</option><option value="rollingavg">Rullande genomsnitt</option><option value="single">Enskild match</option></select></label>
@@ -14098,11 +14100,12 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     <!-- Exporterar det redan ritade Chart.js-diagrammet utan att ändra diagrammets tillstånd. -->
     <script>
         (function () {
-            const exportButton = document.getElementById('export-chart-image');
+            function bindExport(buttonId, canvasId, isLine) {
+            const exportButton = document.getElementById(buttonId);
             if (!exportButton) return;
 
             exportButton.addEventListener('click', function () {
-                const source = document.getElementById('points-chart');
+                const source = document.getElementById(canvasId);
                 if (!source || !source.width || !source.height ||
                     !window.Chart || !Chart.getChart(source)) {
                     alert('Diagrammet är inte färdigt att spara ännu.');
@@ -14125,7 +14128,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
                 ctx.fillRect(0, 0, result.width, result.height);
 
                 // Använd samma tidsangivelse som sidan visar, men utan HTML-taggar.
-                const timelineText = document.getElementById('current-step-display')
+                const timelineText = isLine ? (document.getElementById('line-metric')?.selectedOptions[0]?.textContent || 'Linjediagram') : document.getElementById('current-step-display')
                     ?.textContent?.replace(/\s+/g, ' ').trim() || '';
                 ctx.fillStyle = '#263344';
                 ctx.font = `600 ${Math.round(17 * ratio)}px Arial, sans-serif`;
@@ -14145,7 +14148,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
                 try {
                     const link = document.createElement('a');
                     const datePart = new Date().toLocaleDateString('sv-SE');
-                    link.download = `avancerat-deluxe-${datePart}.png`;
+                    link.download = isLine ? `avancerat-deluxe-linjediagram-${datePart}.png` : `avancerat-deluxe-${datePart}.png`;
                     link.href = result.toDataURL('image/png');
                     document.body.appendChild(link);
                     link.click();
@@ -14155,6 +14158,9 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
                     alert('Det gick inte att spara diagrammet som bild.');
                 }
             });
+            }
+            bindExport('export-chart-image', 'points-chart', false);
+            bindExport('export-line-image', 'rank-canvas', true);
         })();
     </script>
 <style>
