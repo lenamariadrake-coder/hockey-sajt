@@ -3332,11 +3332,33 @@ function barResultInk(color){
             root.querySelectorAll('.team-item-wrapper').forEach(w=>w.remove()); root.append(fragment);
         }
         let deluxeSegmentHistories = new Map();
+        const deluxeMonths=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+        function deluxeMonthSet(interval){
+            if(!interval)return null;
+            const out=new Set();
+            for(const part of interval.toLowerCase().split(',')){
+                const names=part.split('-');
+                if(names.length>2||names.some(n=>!deluxeMonths.includes(n)))return null;
+                const a=deluxeMonths.indexOf(names[0]), b=deluxeMonths.indexOf(names[names.length-1]);
+                for(let i=a;;i=(i+1)%12){out.add(i+1);if(i===b)break;}
+            }
+            return out;
+        }
+        function deluxePeriodNumbers(interval,source){
+            const months=deluxeMonthSet(interval);
+            return months?source.flatMap((g,i)=>months.has(Number(String(g.date||'').slice(5,7)))?[i+1]:[]):[...parseMatchNumberText(interval,source.length)].sort((a,b)=>a-b);
+        }
+        function deluxeMonthDone(entry,source){
+            return entry?.monthPeriod && entry.games>=entry.summaryGames && source.some(other=>other!==entry && other.monthPeriod && other.summaryGames!==entry.summaryGames);
+        }
+        function deluxeMonthText(entry){
+            return `${entry.points}/${entry.games*3} p · ${entry.games?(entry.points/entry.games).toFixed(2).replace('.',','):'–'} p/m`;
+        }
         function deluxeSegmentHistory(item) {
             const source = TEAM_SEASON_HISTORY[item.key] || [];
             const fields = ['points','goalDiff','goalsFor','goalsAgainst'];
             const history = [{games:0,points:0,goalDiff:0,goalsFor:0,goalsAgainst:0}];
-            for (const n of [...parseMatchNumberText(item.interval, source.length-1)].sort((a,b)=>a-b)) {
+            for (const n of deluxePeriodNumbers(item.interval,source.slice(1))) {
                 const prev=history[history.length-1], a=source[n], b=source[n-1];
                 if(!a || !b) continue;
                 const next={games:prev.games+1};
@@ -5051,6 +5073,7 @@ function barResultInk(color){
                     // Lägg in i match-historiken (per spelad match) – samma logik som förut
                     teamSeasonHistory[homeKey].push({
                         games: homeGames,
+                        date: match.date,
                         points: homePoints,
                         goalDiff: homeGoalDiff,
                         goalsFor: homeLast.goalsFor + match.homeGoals,
@@ -5059,6 +5082,7 @@ function barResultInk(color){
 
                     teamSeasonHistory[awayKey].push({
                         games: awayGames,
+                        date: match.date,
                         points: awayPoints,
                         goalDiff: awayGoalDiff,
                         goalsFor: awayLast.goalsFor + match.awayGoals,
@@ -5345,7 +5369,7 @@ function barResultInk(color){
         const barLabelPlugin = {
             id: 'barLabelPlugin',
             afterDatasetsDraw(chart, args, options) {
-                if (!showBarLabels) return; // styrs av "Visa slutplacering på staplarna"
+                if (!showBarLabels && !chartRenderDataByKey.some(d=>d.monthPeriod)) return;
 
                 const { ctx } = chart;
                 const xAxis = chart.scales.x;
@@ -5366,9 +5390,10 @@ function barResultInk(color){
                         source[index] ? (source[index].seasonLabel || source[index].label) : chart.data.labels[index];
                     const meta = seasonSummaryByLabel[label];
 
-                    if (!meta) return;
+                    const entry=source[index];
+                    if (!entry?.monthPeriod && (!showBarLabels || !meta)) return;
 
-                    const isOngoingSeason = !meta.playoffResult;
+                    const isOngoingSeason = !meta?.playoffResult;
                     let text = '';
 
                     if (isOngoingSeason) {
@@ -5413,6 +5438,7 @@ function barResultInk(color){
                         text = `Plats ${meta.regularSeasonRank} / ${playoffSymbol}`;
                     }
 
+                    if(entry?.monthPeriod) text=deluxeMonthText(entry)+(deluxeMonthDone(entry,source)?" ✓":"")+(showBarLabels&&meta?" · "+text:"");
                     const x = zeroX;        // börja vid stapelns "start"
                     const y = barElement.y; // mitt på stapeln i höjdled
 
@@ -5862,6 +5888,12 @@ function barResultInk(color){
                                         line2 += ` (efter ${games} matcher)`;
                                     }
                                     lines.push(line2);
+                                    if(entry?.monthPeriod){
+                                        lines.push(`Matcher i perioden: ${games} av ${entry.summaryGames}`);
+                                        lines.push(`Poäng: ${value} av ${games*3} möjliga`);
+                                        lines.push(`Poängsnitt: ${games?(value/games).toFixed(2).replace('.',','):'–'}`);
+                                        if(deluxeMonthDone(entry,chartRenderDataByKey))lines.push('✓ Alla tillgängliga matcher i perioden visas');
+                                    }
 
                                     // Samma villkor som målflaggan: ingen text innan
                                     // stapeln nått den avslutade, kortare säsongens sista match.
@@ -6594,7 +6626,7 @@ function barResultInk(color){
                     const history=deluxeSegmentHistories.get(item.barKey);
                     if(!history) continue;
                     const snap=history[Math.min(step,history.length-1)], last=history[history.length-1];
-                    expanded.push({...base,...snap,key:item.barKey,seasonLabel:base.label,label:`${base.label} (${item.interval})`,summaryPoints:last.points,summaryGames:last.games});
+                    expanded.push({...base,...snap,key:item.barKey,seasonLabel:base.label,label:`${base.label} (${item.interval})`,summaryPoints:last.points,summaryGames:last.games,monthPeriod:!!deluxeMonthSet(item.interval)});
                 }
                 for(const base of originals.values()) if(!deluxeSegmentRows.some(item=>item.key===base.key)) expanded.push(base);
                 chartDataByKey=expanded;
@@ -7043,11 +7075,12 @@ function barResultInk(color){
 
             // Uppdatera Chart.js data utifrån renderordningen
             pointsChart.data.labels = chartRenderData.map(d => {
-                if (!showLeagueOnAxis) return d.label;
+                const axisLabel=d.monthPeriod?`${d.label.slice(0,-1)} · ${d.games}/${d.summaryGames} m)`:d.label;
+                if (!showLeagueOnAxis) return axisLabel;
 
                 const meta = seasonSummaryByLabel[d.seasonLabel || d.label];
                 const lg = meta?.league || null;
-                return lg ? `${d.label} (${lg})` : d.label;
+                return lg ? `${axisLabel} (${lg})` : axisLabel;
             });
 
             // Själva poängen är total points i aktuell tidsaxel
@@ -14007,7 +14040,7 @@ function refreshRankVisual() {
  const lists=entries.map(m=>index.get(`${m.league}::${m.seasonId}`));
  const games=entries.map(m=>{
  const source=gameIndex.get(JSON.stringify([m.league,m.seasonId,m.team]))||[];
- const nums=m.interval?[...parseMatchNumberText(m.interval,source.length)].sort((a,b)=>a-b):source.map((_,i)=>i+1);
+ const nums=m.interval?deluxePeriodNumbers(m.interval,source):source.map((_,i)=>i+1);
  return nums.filter(n=>source[n-1]).map(n=>({...source[n-1],originalMatch:n}));
  });
  const maxN=Math.max(1,...games.map(g=>g.length));
@@ -15287,8 +15320,8 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       const key=candidates[0].dataset.teamSeasonKey;
       let interval=null;
       if(intervalRaw!==undefined){
-        interval=intervalRaw.replace(/[–—]/g,'-').replace(/\s/g,'');
-        if(!/^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/.test(interval) || interval.split(/[-,]/).some(n=>Number(n)<1 || Number(n)>10000)) {errors.push(`Rad ${index+1}: Ogiltigt matchintervall.`);return;}
+        interval=intervalRaw.replace(/[–—]/g,'-').replace(/\s/g,'').toLowerCase();
+        if(!deluxeMonthSet(interval) && (!/^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/.test(interval) || interval.split(/[-,]/).some(n=>Number(n)<1 || Number(n)>10000))) {errors.push(`Rad ${index+1}: Ogiltigt matchintervall eller månadsurval.`);return;}
       }
       const barKey=interval?`${key}::segment:${interval}`:key;
       if(seen.has(barKey))return;
