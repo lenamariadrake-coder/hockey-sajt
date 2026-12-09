@@ -2944,10 +2944,10 @@
 <label>Statistik: <select id="line-metric"></select></label>
 <label id="line-calc-wrap">Beräkning: <select id="line-calc"><option value="sum">Ackumulerat</option><option value="avg">Genomsnitt hittills</option><option value="rolling">Rullande summa</option><option value="rollingavg">Rullande genomsnitt</option><option value="single">Enskild match</option></select></label>
 <label id="line-window-wrap">Fönster: <input id="line-window" type="number" min="1" step="1" value="5" style="width:65px"> matcher</label>
-<label id="rank-mode-wrap">Beräkning: <select id="rank-mode"><option value="equal">Lika antal matcher</option><option value="date">Faktisk tabell</option><option value="both">Båda samtidigt</option></select></label>
+<label id="rank-mode-wrap" hidden>Beräkning: <select id="rank-mode"><option value="equal">Lika antal matcher</option><option value="date">Faktisk tabell</option><option value="both">Båda samtidigt</option></select></label>
 <label>Matcher: <input id="rank-range" placeholder="Alla, t.ex. 40-52" size="19"></label>
 <label id="rank-top-wrap"><input type="checkbox" id="rank-top" checked> Markera topp 6</label>
-<label><input type="checkbox" id="line-marker"> Visa aktuell match</label>
+<label><input type="checkbox" id="line-marker"> Visa aktuell position</label>
 <label><input type="checkbox" id="line-overlap" checked> Visa överlappningar</label><span id="line-overlap-options"><label>Färgsegment (px): <input id="line-overlap-length" type="number" min="2" max="30" step="1" value="8" style="width:55px"></label> <label><input type="checkbox" id="line-overlap-focus" checked> Prioritera framhävda vid överlappning</label></span>
 <label><input type="checkbox" id="line-gray"> Visa övriga kurvor i grått</label>
 <label>Färger: <select id="line-colors"><option value="mixed">Egna + automatiska</option><option value="auto">Automatiska</option><option value="bars" selected>Som stapeldiagrammet</option></select></label>
@@ -14008,8 +14008,8 @@ function renderLineFocus(){
  check.addEventListener('change',()=>{if(check.checked)lineFocusKeys.add(m.key);else lineFocusKeys.delete(m.key);refreshRankVisual();});
  }
 }
-function lineMarkerStep(){return document.querySelector('input[name="timeline-mode"]:checked')?.value==='matches'?Number(slider.value):null;}
-const lineMarkerPlugin={id:'lineCurrentMatch',afterDatasetsDraw(c){if(!document.getElementById('line-marker').checked)return;const n=lineMarkerStep(),a=c.chartArea;if(n===null||n<1||!a)return;const x=c.scales.x.getPixelForValue(n);if(x<a.left||x>a.right)return;const ctx=c.ctx;ctx.save();ctx.strokeStyle='#555';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,a.top);ctx.lineTo(x,a.bottom);ctx.stroke();ctx.restore();}};
+function lineMarkerStep(){return Number(slider.value);}
+const lineMarkerPlugin={id:'lineCurrentMatch',afterDatasetsDraw(c){if(!document.getElementById('line-marker').checked)return;const n=lineMarkerStep(),a=c.chartArea;if(n===null||n<0||!a)return;const x=c.scales.x.getPixelForValue(n);if(x<a.left||x>a.right)return;const ctx=c.ctx;ctx.save();ctx.strokeStyle='#555';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,a.top);ctx.lineTo(x,a.bottom);ctx.stroke();ctx.restore();}};
 
 // Register: add a metric here to expose it in the common line chart.
 const lineMetrics = {
@@ -14064,13 +14064,15 @@ function refreshRankVisual() {
  const el=id=>document.getElementById(id);
  if (!el('rank-visual').open || !window.Chart) return;
  const metric=lineMetrics[el('line-metric').value]||lineMetrics.rank;
+ const byDate=document.querySelector('input[name="timeline-mode"]:checked')?.value==='date';
+ const dates=byDate?activeDateKeysNoYear.slice():[];
  const calcControl=el('line-calc');
  for(const opt of calcControl.options)opt.disabled=!!metric.average&&!['avg','rollingavg'].includes(opt.value);
  if(calcControl.selectedOptions[0]?.disabled)calcControl.value=calcControl.value.startsWith('rolling')?'rollingavg':'avg';
  const calc=calcControl.value;
  el('line-overlap-options').hidden=!el('line-overlap').checked;
  const rolling=!metric.table&&calc.startsWith('rolling'), w=Number(el('line-window').value);
- for(const [id,show] of [['line-calc-wrap',!metric.table],['line-window-wrap',rolling],['rank-mode-wrap',!!metric.table],['rank-top-wrap',!!metric.table&&!metric.distance]])el(id).style.display=show?'':'none';
+ for(const [id,show] of [['line-calc-wrap',!metric.table],['line-window-wrap',rolling],['rank-mode-wrap',false],['rank-top-wrap',!!metric.table&&!metric.distance]])el(id).style.display=show?'':'none';
  const segmentByKey=new Map((deluxeSegmentRows||[]).map(item=>[item.barKey,item]));
  const entries=Array.from(document.querySelectorAll('#team-selection .team-item-wrapper')).filter(w=>w.querySelector('.team-checkbox')?.checked).map(w=>{
  const baseKey=w.dataset.teamSeasonKey, key=w.dataset.barKey||baseKey, interval=segmentByKey.get(key)?.interval||null, meta=mainViewSelectedMeta[baseKey];
@@ -14085,21 +14087,40 @@ function refreshRankVisual() {
  });
  const maxN=Math.max(1,...games.map(g=>g.length));
  const maxRank=Math.max(6,...lists.map(t=>t?.size||0));
- const raw=el('rank-range').value.trim();
+ el('rank-range').parentElement.style.display=byDate?'none':'';
+ const raw=byDate?'':el('rank-range').value.trim();
  if((raw&&!validateMatchNumberText(raw).valid)||(rolling&&(!Number.isSafeInteger(w)||w<1))){el('rank-status').textContent='Ogiltigt matchintervall eller fönster.';if(rankVisualChart){rankVisualChart.destroy();rankVisualChart=null;}return;}
- const nums=raw?[...parseMatchNumberText(raw,maxN)].sort((a,b)=>a-b):Array.from({length:maxN},(_,i)=>i+1);
+ const nums=byDate?dates.map((_,i)=>i):raw?[...parseMatchNumberText(raw,maxN)].sort((a,b)=>a-b):Array.from({length:maxN},(_,i)=>i+1);
  lineFocusEntries=entries;entries.forEach(lineColor);renderLineFocus();
  const activeFocus=entries.some(m=>lineFocusKeys.has(m.key));
  const num=(id,fallback,min,max)=>Math.min(max,Math.max(min,Number(el(id).value)||fallback));
  const normalWidth=num('line-width',1.5,.5,6), focusWidth=num('line-focus-width',3,.5,8), opacity=num('line-opacity',20,5,100)/100;
  el('line-canvas-wrap').style.height=num('line-height',460,240,1600)+'px';
- const mode=el('rank-mode').value, modes=metric.table?(mode==='both'?['equal','date']:[mode]):['stat'];
+ const mode=byDate?'date':'equal', modes=metric.table?[mode]:['stat'];
  const datasets=entries.flatMap((m,i)=>{
  const values=metric.table?[]:lineValues(games[i],metric,calc,w);
  return modes.map(method=>{
  const focused=lineFocusKeys.has(m.key), muted=activeFocus&&!focused;
  const rankHistory=[];
- if(metric.table){let best=Infinity,worst=-Infinity,sum=0,count=0;
+ const dateHistory=[];
+ if(byDate){
+  const startYear=Number(String(m.seasonId).slice(0,4));
+  let count=0,best=Infinity,worst=-Infinity,sum=0,rankCount=0;
+  for(const key of dates){
+   const date=key==='Start'?'':`${startYear+(Number(key.slice(0,2))<8?1:0)}-${key}`;
+   const previous=count;
+   while(count<games[i].length&&games[i][count].date<=date)count++;
+   let y=null, row;
+   if(metric.table&&date){
+    row=interimPlacementTable(m.league,m.seasonId,0,'date',date)?.find(r=>r.team===m.team);
+    if(row&&row.games>0){const rank=row.rank;best=Math.min(best,rank);worst=Math.max(worst,rank);sum+=rank;rankCount++;
+     y=({best,worst,avg:sum/rankCount,span:worst-best,drop:rank-best,recovery:worst-rank})[metric.rankCalc]??rank;}
+   }else if(!metric.table){y=calc==='single'?(count>previous?values.slice(previous,count).reduce((a,b)=>a+b,0):null):count?values[count-1]??null:calc==='sum'?0:null;}
+   dateHistory.push({y,date,games:count,points:row?.points});
+  }
+ }
+
+ if(metric.table&&!byDate){let best=Infinity,worst=-Infinity,sum=0,count=0;
  for(let n=1;n<=games[i].length;n++){
  const snap=interimPlacementForTeam(m.team,m.league,m.seasonId,games[i][n-1].originalMatch,method), rank=snap?.rank;
  if(rank==null){rankHistory.push(null);continue;}
@@ -14110,7 +14131,8 @@ function refreshRankVisual() {
  if(muted&&el('line-only').checked)return null;
  const base=muted&&el('line-gray').checked?'#888888':lineColor(m);
  const color=Chart.helpers.color(base).alpha(muted&&el('line-fade').checked?opacity:diagramOpacity.line/100).rgbString();
- return {label:m.teamLabel+' ('+m.league+')'+(metric.table&&mode==='both'?(method==='equal'?' – lika':' – faktisk'):''),seriesKey:m.key+'::'+method,focused,data:nums.map(n=>{
+ return {label:m.teamLabel+' ('+m.league+')'+(metric.table&&mode==='both'?(method==='equal'?' – lika':' – faktisk'):''),seriesKey:m.key,focused,data:nums.map(n=>{
+ if(byDate)return {x:n,...dateHistory[n]};
  if(!metric.table)return {x:n,y:values[n-1]??null,date:games[i][n-1]?.date,originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};
  return {x:n,y:null,...rankHistory[n-1],originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};}),borderColor:color,backgroundColor:color,borderWidth:focused?focusWidth:normalWidth,pointRadius:el('line-dots').checked?(focused?num('line-focus-dot-size',3,.5,8):num('line-dot-size',2,.5,6)):0,pointHoverRadius:5,borderDash:method==='date'&&mode==='both'?[6,4]:[],clip:7,spanGaps:false,order:focused?0:1};
  });}).filter(Boolean);
@@ -14159,9 +14181,9 @@ function refreshRankVisual() {
  const q=chart.data.datasets[meta.index].data[i];if(q&&q.x===p.x&&q.y===p.y&&!meta.data[i].skip)out.push({element:meta.data[i],datasetIndex:meta.index,index:i});}
  return out.length?out:nearest;
  };
- rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,overlapPlugin,lineMarkerPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:{type:'linear',min:(nums[0]||1)-.35,max:(nums.at(-1)||1)+.35,afterBuildTicks:scale=>{scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];},ticks:{precision:0},title:{display:true,text:entries.some(m=>m.interval)?'Match inom vald del':'Spelad match'}},y:{reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{min:.75,max:maxRank+.25,afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{...(metric.average?{min:0,max:3}:metric.distance?{min:0}:{}),grace:metric.average?0:'5%',afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2}),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[])]}}}}});
+ rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,overlapPlugin,lineMarkerPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:{type:'linear',min:(nums[0]??1)-.35,max:(nums.at(-1)??1)+.35,afterBuildTicks:scale=>{scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];},ticks:{precision:0,callback:v=>byDate?(dates[v]==='Start'?'Start':dateKeyToLabel[dates[v]]||dates[v]):v},title:{display:true,text:byDate?'Datum':entries.some(m=>m.interval)?'Match inom vald del':'Spelad match'}},y:{reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{min:.75,max:maxRank+.25,afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{...(metric.average?{min:0,max:3}:metric.distance?{min:0}:{}),grace:metric.average?0:'5%',afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>byDate?(dateKeyToLabel[dates[items[0].parsed.x]]||dates[items[0].parsed.x]):'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2}),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(byDate&&!metric.table?[c.raw.games+' matcher']:[]),...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[])]}}}}});
  datasets.forEach((d,i)=>{if(hidden.has(d.seriesKey))rankVisualChart.setDatasetVisibility(i,false);});rankVisualChart.update('none');
- el('rank-status').textContent=entries.length?`${entries.length} kurvobjekt · ${nums.length} matchnummer${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
+ el('rank-status').textContent=entries.length?`${entries.length} kurvobjekt · ${nums.length} ${byDate?'datumhållpunkter':'matchnummer'}${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
 }
 document.getElementById('line-reset-look').addEventListener('click',()=>{
  for(const [id,value] of Object.entries({'line-width':1.5,'line-focus-width':3,'line-opacity':20,'line-dot-size':2,'line-focus-dot-size':3,'line-height':460}))document.getElementById(id).value=value;
@@ -15261,7 +15283,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     ['Rullande fönster','line','line-window','5'],
     ['Matcher linjer','line','rank-range',''],
     ['Markera topp 6','line','rank-top',true],
-    ['Visa aktuell match','line','line-marker',false],
+    ['Visa aktuell position','line','line-marker',false],
     ['Visa överlappningar','line','line-overlap',true],
     ['Färgsegmentens längd','line','line-overlap-length','8'],
     ['Prioritera framhävda vid överlappning','line','line-overlap-focus',true],
@@ -15269,7 +15291,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     ['Tona ned övriga','line','line-fade',true],
     ['Visa endast framhävda','line','line-only',false]
   ];
-  function viewVisible(id){const m=lineMetrics[document.getElementById('line-metric').value];return ['line-overlap-length','line-overlap-focus'].includes(id)?document.getElementById('line-overlap').checked:id==='line-calc'?!m.table:id==='rank-mode'?!!m.table:id==='rank-top'?!!m.table&&!m.distance:id==='line-window'?!m.table&&document.getElementById('line-calc').value.startsWith('rolling'):true;}
+  function viewVisible(id){const m=lineMetrics[document.getElementById('line-metric').value];return ['line-overlap-length','line-overlap-focus'].includes(id)?document.getElementById('line-overlap').checked:id==='line-calc'?!m.table:id==='rank-mode'?false:id==='rank-range'?document.querySelector('input[name="timeline-mode"]:checked')?.value!=='date':id==='rank-top'?!!m.table&&!m.distance:id==='line-window'?!m.table&&document.getElementById('line-calc').value.startsWith('rolling'):true;}
   function viewText(section){return viewFields.filter(f=>f[1]===section&&viewVisible(f[2])).map(([name,group,id,def,choices])=>{const el=document.getElementById(id);const v=group==='sort'?document.querySelector('input[name="sort-order"]:checked').value:typeof def==='boolean'?(el.tagName==='DETAILS'?el.open:el.checked):el.value;return `${name}: ${choices?choices[v]:typeof v==='boolean'?(v?'Ja':'Nej'):v||'Alla'};`;}).join('\n');}
   function applyView(settings,group){if(group==='bar'){const p=settings.find(x=>x[0]==='view'&&x[1]==='bar-extra-points'), m=settings.find(x=>x[0]==='view'&&x[1]==='bar-extra-possible');if(m?.[2]===true){if(p?.[2]===false)m[2]=false;else if(!p)settings.push(['view','bar-extra-points',true]);}}for(const [name,g,id,def] of viewFields){if(g!==group)continue;const v=settings.find(x=>x[0]==='view'&&x[1]===id)?.[2]??def;const el=g==='sort'?document.querySelector(`input[name="sort-order"][value="${v}"]`):document.getElementById(id);if(g==='sort')el.checked=true;else if(el.tagName==='DETAILS')el.open=v;else if(typeof def==='boolean')el.checked=v;else el.value=v;if(g!=='line')el.dispatchEvent(new Event('change',{bubbles:true}));}}
   const modeNames={fixed:'Fast stapelhöjd',fit:'Fast diagramhöjd',auto:'Automatiskt'};
@@ -15305,7 +15327,8 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       if(standalone){const hex=normalize(standalone[1]);if(!deluxePalette.validHex(hex))errors.push(`Rad ${index+1}: Ange färg som #RRGGBB.`);else paletteActions.push(hex);return;}
       if(normalize(line.replace(/;\s*$/,''))==='rensa egna färger som inte används'){paletteActions.push(null);return;}
       const setting=line.match(/^([^:]+):\s*(.*?)\s*;?$/);
-      const view=setting&&viewFields.find(f=>normalize(f[0])===normalize(setting[1]));
+      if(setting&&normalize(setting[1])==='tabellberäkning linjer')return;
+      const view=setting&&viewFields.find(f=>normalize(f[0])===normalize(setting[1])||(f[2]==='line-marker'&&normalize(setting[1])==='visa aktuell match'));
       if(view){const [name,g,id,def,choices]=view;const raw=normalize(setting[2]);let v=choices?Object.keys(choices).find(k=>normalize(choices[k])===raw):typeof def==='boolean'?(raw==='ja'?true:raw==='nej'?false:undefined):raw;
         if(id==='bar-extra-matches'&&raw==='automatiskt (månader)')v='no';
         if(id==='line-overlap-length'&&(!/^\d+$/.test(raw)||Number(raw)<2||Number(raw)>30))v=undefined;
