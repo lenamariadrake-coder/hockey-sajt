@@ -3244,8 +3244,7 @@ Lag 14</pre>
                 }
 
                 try {
-                    if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                    else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                    renderHeatmapForRound();
                 } catch (e) {
                     console.warn("[custom][refresh] renderHeatmapForRound failed", e);
                 }
@@ -3389,12 +3388,16 @@ Lag 14</pre>
 
 
 
+        function isHeatTimelineNeutral() {
+            return state.timelineMode === 'date'
+                ? Number(state.currentDateIndex || 0) === 0
+                : state.currentRound === null;
+        }
+
         function updateHeatSortDisabledByRound() {
             if (!heatSortWrap || !heatSortPlacement) return;
 
-            const isNeutral = state.timelineMode === 'date'
-                ? Number(state.currentDateIndex || 0) === 0
-                : ((Number(timelineSlider?.value || 0) === 0) || (state.currentRound === null));
+            const isNeutral = isHeatTimelineNeutral();
 
             heatSortPlacement.disabled = isNeutral;
             heatSortWrap.classList.toggle('is-disabled-placement', isNeutral);
@@ -3410,10 +3413,9 @@ Lag 14</pre>
 
 
             // Om man råkar stå på placement i neutral läge: tvinga tillbaka till tippad
-            if (isNeutral && state.heatSortMode === 'placement') {
-                state.heatSortMode = 'tippad';
-                if (heatSortTippad) heatSortTippad.checked = true;
-            }
+            if (isNeutral) state.heatSortMode = 'tippad';
+            if (heatSortTippad) heatSortTippad.checked = state.heatSortMode === 'tippad';
+            if (heatSortPlacement) heatSortPlacement.checked = state.heatSortMode === 'placement';
         }
 
 
@@ -4855,14 +4857,7 @@ Lag 14</pre>
             if (state.activeView === 'table') {
                 renderTableForRound(state.currentRound);
             } else {
-                // I neutralt läge – lås sorteringsväljaren och visa tippningsordning
-                if (round === null) {
-                    // heatSortWrap.style.display = 'none'; // dölj väljaren
-                    renderHeatmapForRound(null, 'tippad'); // neutral: alltid tippad ordning
-                } else {
-                    // heatSortWrap.style.display = ''; // visa väljaren igen
-                    renderHeatmapForRound(state.currentRound, state.heatSortMode);
-                }
+                renderHeatmapForRound();
             }
             syncSliderWidthToTable();
         }
@@ -5010,8 +5005,7 @@ Lag 14</pre>
                         if (state.activeView === 'table') {
                             renderTableForRound(state.currentRound);
                         } else {
-                            if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                            else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                            renderHeatmapForRound();
                         }
                     } catch (err) {
                         console.warn("[tipsSources][storage] kunde inte läsa/apply", err);
@@ -5039,8 +5033,7 @@ Lag 14</pre>
                     if (state.activeView === 'table') {
                         renderTableForRound(state.currentRound);
                     } else {
-                        if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                        else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                        renderHeatmapForRound();
                     }
                     return;
                 }
@@ -5113,12 +5106,10 @@ Lag 14</pre>
 
             // I neutralt läge får man inte sortera – lås till "tippad".
             // Datumläget är neutralt endast före säsongsstart.
-            const isNeutral = state.timelineMode === 'date'
-                ? Number(state.currentDateIndex || 0) === 0
-                : state.currentRound === null;
+            const isNeutral = isHeatTimelineNeutral();
             if (isNeutral) {
-                if (heatSortTippad) heatSortTippad.checked = true;
-                if (heatSortPlacement) heatSortPlacement.checked = false;
+                state.heatSortMode = 'tippad';
+                updateHeatSortDisabledByRound();
                 return;
             }
 
@@ -5130,7 +5121,7 @@ Lag 14</pre>
             if (heatSortPlacement) heatSortPlacement.checked = (mode === 'placement');
 
             if (state.activeView === 'heat') {
-                renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                renderHeatmapForRound();
             }
         }
 
@@ -5266,20 +5257,7 @@ Lag 14</pre>
                 renderTableForRound(state.currentRound);
             } else {
                 // VÄRMEKARTA – samma vy fungerar med båda tidsaxlarna.
-                const isNeutral = state.timelineMode === 'date'
-                    ? Number(state.currentDateIndex || 0) === 0
-                    : state.currentRound === null;
-
-                if (isNeutral) {
-                    if (heatSortTippad) heatSortTippad.checked = true;
-                    if (heatSortPlacement) heatSortPlacement.checked = false;
-                    state.heatSortMode = 'tippad';
-                    renderHeatmapForRound(null, 'tippad');
-                    console.log('[SLIDER WIDTH] cachedHeatTableWidth:', cachedHeatTableWidth);
-                } else {
-                    renderHeatmapForRound(state.currentRound, state.heatSortMode);
-                }
-                updateHeatSortDisabledByRound();
+                renderHeatmapForRound();
             }
 
             // VIKTIGT: Flikbyte ska ALDRIG stoppa uppspelningen.
@@ -5707,7 +5685,11 @@ Lag 14</pre>
         /* ===========================================================
            8) HEATMAP – rita i befintlig #tableHeat
            =========================================================== */
-        function renderHeatmapForRound(round, mode) {
+        function renderHeatmapForRound() {
+            // En gemensam källa för sortering, oavsett vad som triggar renderingen.
+            updateHeatSortDisabledByRound();
+            const round = state.currentRound;
+            const mode = isHeatTimelineNeutral() ? 'tippad' : state.heatSortMode;
             dlog(DEBUG.heat, "[heat][SRC] matrices in window", {
                 hasHobbyMatrix: !!window.TIPS_MATRIX_HOBBY,
                 hasExpertMatrix: !!window.TIPS_MATRIX_EXPERT,
@@ -5987,7 +5969,7 @@ Lag 14</pre>
             if (state.activeView === 'table') {
                 renderTableForRound(null, buildStandingsForDateIndex(index));
             } else if (state.activeView === 'heat') {
-                renderHeatmapForRound(null, state.heatSortMode);
+                renderHeatmapForRound();
             }
 
             renderCurrentStepLabel();
@@ -6193,11 +6175,7 @@ Lag 14</pre>
             if (state.activeView === 'table') {
                 renderTableForRound(state.currentRound);
             } else {
-                if (state.currentRound === null) {
-                    renderHeatmapForRound(null, 'tippad');
-                } else {
-                    renderHeatmapForRound(state.currentRound, state.heatSortMode);
-                }
+                renderHeatmapForRound();
             }
 
             renderCurrentStepLabel();
@@ -6579,8 +6557,7 @@ Lag 14</pre>
                 if (state.activeView === 'table') {
                     renderTableForRound(state.currentRound);
                 } else {
-                    if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                    else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                    renderHeatmapForRound();
                 }
             }
 
@@ -6769,8 +6746,7 @@ Lag 14</pre>
                     if (!cache) return;
                     hydrateFromSharedCache(cache);
                     if (state.activeView === 'table') renderTableForRound(state.currentRound);
-                    else if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                    else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                    else renderHeatmapForRound();
                     return;
                 }
 

@@ -3231,8 +3231,7 @@ function stripCustomTeamLinePrefix(line) {
                 }
 
                 try {
-                    if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                    else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                    renderHeatmapForRound();
                 } catch (e) {
                     console.warn("[custom][refresh] renderHeatmapForRound failed", e);
                 }
@@ -3376,12 +3375,16 @@ function stripCustomTeamLinePrefix(line) {
 
 
 
+        function isHeatTimelineNeutral() {
+            return state.timelineMode === 'date'
+                ? Number(state.currentDateIndex || 0) === 0
+                : state.currentRound === null;
+        }
+
         function updateHeatSortDisabledByRound() {
             if (!heatSortWrap || !heatSortPlacement) return;
 
-            const isNeutral = state.timelineMode === 'date'
-                ? Number(state.currentDateIndex || 0) === 0
-                : ((Number(timelineSlider?.value || 0) === 0) || (state.currentRound === null));
+            const isNeutral = isHeatTimelineNeutral();
 
             heatSortPlacement.disabled = isNeutral;
             heatSortWrap.classList.toggle('is-disabled-placement', isNeutral);
@@ -3397,10 +3400,9 @@ function stripCustomTeamLinePrefix(line) {
 
 
             // Om man råkar stå på placement i neutral läge: tvinga tillbaka till tippad
-            if (isNeutral && state.heatSortMode === 'placement') {
-                state.heatSortMode = 'tippad';
-                if (heatSortTippad) heatSortTippad.checked = true;
-            }
+            if (isNeutral) state.heatSortMode = 'tippad';
+            if (heatSortTippad) heatSortTippad.checked = state.heatSortMode === 'tippad';
+            if (heatSortPlacement) heatSortPlacement.checked = state.heatSortMode === 'placement';
         }
 
 
@@ -4842,14 +4844,7 @@ function stripCustomTeamLinePrefix(line) {
             if (state.activeView === 'table') {
                 renderTableForRound(state.currentRound);
             } else {
-                // I neutralt läge – lås sorteringsväljaren och visa tippningsordning
-                if (round === null) {
-                    // heatSortWrap.style.display = 'none'; // dölj väljaren
-                    renderHeatmapForRound(null, 'tippad'); // neutral: alltid tippad ordning
-                } else {
-                    // heatSortWrap.style.display = ''; // visa väljaren igen
-                    renderHeatmapForRound(state.currentRound, state.heatSortMode);
-                }
+                renderHeatmapForRound();
             }
             syncSliderWidthToTable();
         }
@@ -4997,8 +4992,7 @@ function stripCustomTeamLinePrefix(line) {
                         if (state.activeView === 'table') {
                             renderTableForRound(state.currentRound);
                         } else {
-                            if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                            else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                            renderHeatmapForRound();
                         }
                     } catch (err) {
                         console.warn("[tipsSources][storage] kunde inte läsa/apply", err);
@@ -5026,8 +5020,7 @@ function stripCustomTeamLinePrefix(line) {
                     if (state.activeView === 'table') {
                         renderTableForRound(state.currentRound);
                     } else {
-                        if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                        else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                        renderHeatmapForRound();
                     }
                     return;
                 }
@@ -5100,12 +5093,10 @@ function stripCustomTeamLinePrefix(line) {
 
             // I neutralt läge får man inte sortera – lås till "tippad".
             // Datumläget är neutralt endast före säsongsstart.
-            const isNeutral = state.timelineMode === 'date'
-                ? Number(state.currentDateIndex || 0) === 0
-                : state.currentRound === null;
+            const isNeutral = isHeatTimelineNeutral();
             if (isNeutral) {
-                if (heatSortTippad) heatSortTippad.checked = true;
-                if (heatSortPlacement) heatSortPlacement.checked = false;
+                state.heatSortMode = 'tippad';
+                updateHeatSortDisabledByRound();
                 return;
             }
 
@@ -5117,7 +5108,7 @@ function stripCustomTeamLinePrefix(line) {
             if (heatSortPlacement) heatSortPlacement.checked = (mode === 'placement');
 
             if (state.activeView === 'heat') {
-                renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                renderHeatmapForRound();
             }
         }
 
@@ -5258,20 +5249,7 @@ function stripCustomTeamLinePrefix(line) {
                 renderTableForRound(state.currentRound);
             } else {
                 // VÄRMEKARTA – samma vy fungerar med båda tidsaxlarna.
-                const isNeutral = state.timelineMode === 'date'
-                    ? Number(state.currentDateIndex || 0) === 0
-                    : state.currentRound === null;
-
-                if (isNeutral) {
-                    if (heatSortTippad) heatSortTippad.checked = true;
-                    if (heatSortPlacement) heatSortPlacement.checked = false;
-                    state.heatSortMode = 'tippad';
-                    renderHeatmapForRound(null, 'tippad');
-                    console.log('[SLIDER WIDTH] cachedHeatTableWidth:', cachedHeatTableWidth);
-                } else {
-                    renderHeatmapForRound(state.currentRound, state.heatSortMode);
-                }
-                updateHeatSortDisabledByRound();
+                renderHeatmapForRound();
             }
 
             // VIKTIGT: Flikbyte ska ALDRIG stoppa uppspelningen.
@@ -5699,7 +5677,11 @@ function stripCustomTeamLinePrefix(line) {
         /* ===========================================================
            8) HEATMAP – rita i befintlig #tableHeat
            =========================================================== */
-        function renderHeatmapForRound(round, mode) {
+        function renderHeatmapForRound() {
+            // En gemensam källa för sortering, oavsett vad som triggar renderingen.
+            updateHeatSortDisabledByRound();
+            const round = state.currentRound;
+            const mode = isHeatTimelineNeutral() ? 'tippad' : state.heatSortMode;
             dlog(DEBUG.heat, "[heat][SRC] matrices in window", {
                 hasHobbyMatrix: !!window.TIPS_MATRIX_HOBBY,
                 hasExpertMatrix: !!window.TIPS_MATRIX_EXPERT,
@@ -5979,7 +5961,7 @@ function stripCustomTeamLinePrefix(line) {
             if (state.activeView === 'table') {
                 renderTableForRound(null, buildStandingsForDateIndex(index));
             } else if (state.activeView === 'heat') {
-                renderHeatmapForRound(null, state.heatSortMode);
+                renderHeatmapForRound();
             }
 
             renderCurrentStepLabel();
@@ -6185,11 +6167,7 @@ function stripCustomTeamLinePrefix(line) {
             if (state.activeView === 'table') {
                 renderTableForRound(state.currentRound);
             } else {
-                if (state.currentRound === null) {
-                    renderHeatmapForRound(null, 'tippad');
-                } else {
-                    renderHeatmapForRound(state.currentRound, state.heatSortMode);
-                }
+                renderHeatmapForRound();
             }
 
             renderCurrentStepLabel();
@@ -6597,8 +6575,7 @@ function stripCustomTeamLinePrefix(line) {
                 if (state.activeView === 'table') {
                     renderTableForRound(state.currentRound);
                 } else {
-                    if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                    else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                    renderHeatmapForRound();
                 }
             }
 
@@ -6786,8 +6763,7 @@ function stripCustomTeamLinePrefix(line) {
                     if (!cache) return;
                     hydrateFromSharedCache(cache);
                     if (state.activeView === 'table') renderTableForRound(state.currentRound);
-                    else if (state.currentRound === null) renderHeatmapForRound(null, 'tippad');
-                    else renderHeatmapForRound(state.currentRound, state.heatSortMode);
+                    else renderHeatmapForRound();
                     return;
                 }
 
