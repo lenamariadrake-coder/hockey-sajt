@@ -1984,6 +1984,16 @@
 .filter-groups-toolbar { justify-content:flex-start; }
 .filter-remaining-group { margin-right:auto; }
 .filter-color-hidden-notice[hidden], .deluxe-table-extra-notice[hidden] { display:none !important; }
+.diagram-heading-controls {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0;font-size:inherit}
+.diagram-heading-controls button,.diagram-heading-dialog button {font:inherit;border:1px solid #cbd2d9;border-radius:6px;padding:5px 10px;background:#fff;cursor:pointer}
+.diagram-heading-dialog {width:min(580px,90vw);border:1px solid #cbd2d9;border-radius:10px;padding:20px;box-sizing:border-box;font:inherit}
+.diagram-heading-dialog::backdrop {background:#0005}
+.diagram-heading-dialog label {display:block;font-weight:600;margin:12px 0 4px}
+.diagram-heading-dialog input,.diagram-heading-dialog textarea {width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #cbd2d9;border-radius:6px}
+.diagram-heading-dialog p {background:#f4f6f8;padding:8px;margin:4px 0;overflow-wrap:anywhere}
+.diagram-heading-dialog div {margin-top:12px;text-align:right}
+.diagram-heading-display h3 {font-size:17px;font-weight:600;color:#263344;margin:12px 0 6px;overflow-wrap:anywhere}
+.diagram-heading-body {white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 12px;font-size:14px;line-height:1.5}
 </style>
 <style>
 /* Färgfilter – separat, kompakt verktygsrad ovanför tabellen. */
@@ -2145,7 +2155,7 @@
           <div class="deluxe-text-inner">
             <div class="deluxe-text-title-row"><h2 id="deluxe-text-title">Redigera urval som text</h2><div class="deluxe-text-title-buttons"><button type="button" id="deluxe-text-copy">Kopiera</button> <button type="button" id="deluxe-text-copy-link">Kopiera länk</button></div></div>
             <p>Ett lag och en säsong per rad. Färg är valfri. Textens ordning blir manuell ordning. Du kan även klistra in tidsaxel, låsning av stapelordning och position i samma text. Exempel: <code>Djurgården 2024/2025 [gul];</code></p>
-            <div id="deluxe-text-nav" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-text-section="Tidsaxel">Tidsaxel</button><button type="button" data-text-section="Stapeldiagram">Staplar</button><button type="button" data-text-section="Stapeltext">Stapeltext</button><button type="button" data-text-section="Linjediagram">Linjer</button><button type="button" data-text-section="Egna färger">Egna färger</button><button type="button" data-text-section="Lagsäsonger">Lagsäsonger</button></div>
+            <div id="deluxe-text-nav" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-text-section="Tidsaxel">Tidsaxel</button><button type="button" data-text-section="Stapeldiagram">Staplar</button><button type="button" data-text-section="Stapeltext">Stapeltext</button><button type="button" data-text-section="Linjediagram">Linjer</button><button type="button" data-text-section="Rubriker och beskrivningar">Rubriker</button><button type="button" data-text-section="Egna färger">Egna färger</button><button type="button" data-text-section="Lagsäsonger">Lagsäsonger</button></div>
             <p>Avsnittet Egna färger anger palettens ordning. Färger som fortfarande används läggs tillbaka automatiskt. Utelämnade inställningar återställs till standardvärden. Saknade eller tomma avsnitt återställs. Tom text återställer hela textkonfigurationen.</p>
             <textarea id="deluxe-text-input" spellcheck="false" aria-label="Lagurval som text"></textarea>
             <p>Färger: blå, röd, grön, orange, lila, gul, turkos, rosa, brun, lime, grå, svart. Skriv <code>HA:</code> eller <code>SHL:</code> före lagnamnet om samma lag och säsong finns i båda ligorna. En tom ruta innebär inget valt lag.</p>
@@ -2967,6 +2977,9 @@
         <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary style="cursor:pointer;font-weight:bold">Stapeldiagram</summary>
 <div class="diagram-photo-row"><button id="export-chart-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av stapeldiagrammet" title="Ta bild av stapeldiagrammet">📸</button></div>
 <details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Opacitet staplar <input id="bar-opacity" type="range" min="10" max="100" value="70" style="vertical-align:middle"> <output id="bar-opacity-value">70 %</output></label><button type="button" id="bar-reset-look">Återställ utseende</button></div><div id="bar-look-controls" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0"><label>Höjdläge <select id="bl-mode"><option value="fixed">Fast stapelhöjd</option><option value="fit">Fast diagramhöjd</option><option value="auto">Automatiskt</option></select></label><label id="bl-wrap-thick">Stapelhöjd <input id="bl-thick" type="number" min="8" max="80" value="20" style="width:65px"></label><label id="bl-wrap-height">Diagramhöjd <input id="bl-height" type="number" min="200" max="3000" value="600" style="width:65px"></label><label id="bl-wrap-space">Höjdutrymme per lagsäsong <input id="bl-space" type="number" min="8" max="150" value="28" style="width:65px"></label><label id="bl-wrap-padding">Extra diagramutrymme <input id="bl-padding" type="number" min="0" max="300" value="50" style="width:65px"></label><label id="bl-wrap-minimum">Minsta diagramhöjd <input id="bl-minimum" type="number" min="100" max="3000" value="200" style="width:65px"></label><label id="bl-wrap-gap">Mellanrum <input id="bl-gap" type="number" min="0" max="30" value="8" style="width:65px"></label><label id="bl-wrap-radius">Rundade hörn <input id="bl-radius" type="number" min="0" max="30" value="0" style="width:65px"></label><label id="bl-wrap-label">Lagsäsongstext <input id="bl-label" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-result">Resultattext <input id="bl-result" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-border">Kantlinje <input id="bl-border" type="number" min="0" max="4" value="0" style="width:65px"></label><label id="bl-wrap-grid">Stödlinjer (%) <input id="bl-grid" type="number" min="0" max="100" value="10" style="width:65px"></label><label><input id="bl-bold" type="checkbox"> Fet resultattext</label><label><input id="bl-gridY" type="checkbox" checked> Vågräta stödlinjer</label><label>Snabbval <select id="bl-preset"><option value="">Välj utseende</option><option value="compact">Kompakt</option><option value="airy">Luftigt</option><option value="presentation">Presentation</option></select></label></div></details>
+<div class="diagram-heading-controls"><label><input type="checkbox" id="bar-heading-enabled" checked> Inkludera rubrik</label> <button type="button" id="bar-heading-edit">Anpassa rubrik och beskrivning</button></div>
+<dialog class="diagram-heading-dialog" id="bar-heading-dialog"><h3>Rubrik och beskrivning</h3><label>Aktuell standardrubrik</label><p id="bar-heading-standard"></p><label for="bar-heading-own">Egen rubrik (tom = standardrubrik)</label><input id="bar-heading-own" type="text"><label for="bar-heading-description">Beskrivning (frivillig)</label><textarea id="bar-heading-description" rows="4"></textarea><div><button type="button" id="bar-heading-reset">Återställ</button> <button type="button" id="bar-heading-close">Klar</button></div></dialog>
+<div class="diagram-heading-display"><h3 id="bar-heading-title"></h3><div id="bar-heading-body" class="diagram-heading-body" hidden></div></div>
         <div class="chart-container">
             <div id="loading-indicator" class="loading-indicator">
                 🏒 Uppvärmningen snart avklarad…
@@ -2996,6 +3009,9 @@
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0"><label><input type="checkbox" id="line-fade" checked> Tona ned övriga</label><label><input type="checkbox" id="line-only"> Visa endast framhävda</label></div></details>
 <details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0"><label>Normal linje <input id="line-width" type="number" min="0.5" max="6" step="0.5" value="1.5" style="width:55px"></label><label>Framhävd linje <input id="line-focus-width" type="number" min="0.5" max="8" step="0.5" value="3" style="width:55px"></label><label>Opacitet linjer <input id="line-main-opacity" type="range" min="10" max="100" value="100" style="vertical-align:middle"> <output id="line-main-opacity-value">100 %</output></label><label>Opacitet nedtonade linjer <input id="line-opacity" type="range" min="5" max="100" value="20" style="vertical-align:middle"> <output id="line-opacity-value">20 %</output></label><label><input type="checkbox" id="line-dots" checked> Punktmarkörer</label><label id="wrap-line-dot-size">Normal punktradie <input id="line-dot-size" type="number" min="0.5" max="6" step="0.5" value="2" style="width:55px"></label><label id="wrap-line-focus-dot-size">Framhävd punktradie <input id="line-focus-dot-size" type="number" min="0.5" max="8" step="0.5" value="3" style="width:55px"></label><label>Diagramhöjd (px) <input id="line-height" type="number" min="240" max="1600" step="20" value="460" style="width:75px"></label><button type="button" id="line-reset-look">Återställ utseende</button></div></details><div>
 </div><div id="rank-status" aria-live="polite" style="font-size:.9em;margin-bottom:8px"></div>
+<div class="diagram-heading-controls"><label><input type="checkbox" id="line-heading-enabled" checked> Inkludera rubrik</label> <button type="button" id="line-heading-edit">Anpassa rubrik och beskrivning</button></div>
+<dialog class="diagram-heading-dialog" id="line-heading-dialog"><h3>Rubrik och beskrivning</h3><label>Aktuell standardrubrik</label><p id="line-heading-standard"></p><label for="line-heading-own">Egen rubrik (tom = standardrubrik)</label><input id="line-heading-own" type="text"><label for="line-heading-description">Beskrivning (frivillig)</label><textarea id="line-heading-description" rows="4"></textarea><div><button type="button" id="line-heading-reset">Återställ</button> <button type="button" id="line-heading-close">Klar</button></div></dialog>
+<div class="diagram-heading-display"><h3 id="line-heading-title"></h3><div id="line-heading-body" class="diagram-heading-body" hidden></div></div>
 <div id="line-canvas-wrap" style="position:relative;height:460px"><canvas id="rank-canvas"></canvas></div>
 <small>Hela grundseriens matchnummer, oberoende av globalt matchurval. Klicka på en lagsäsong i teckenförklaringen för att dölja/visa kurvan.</small>
 </details>
@@ -3385,6 +3401,25 @@ function barResultInk(color){
             return !!entry?.monthPeriod && document.getElementById("bar-month-auto").checked;
         }
 const barSortNames = {"base": "Följ lagbrickorna", "points": "Poäng", "avg": "Poäng/match", "gf": "Gjorda mål", "gfa": "Gjorda mål/match", "ga": "Insläppta mål", "gaa": "Insläppta mål/match", "gd": "Målskillnad", "gda": "Målskillnad/match", "games": "Spelade matcher", "wins": "Vinster", "winpct": "Vinstprocent", "losses": "Förluster", "losspct": "Förlustprocent", "three": "Trepoängare", "zero": "Nollpoängare"};
+function diagramStandardHeading(k){
+ if(k==='line'){
+ const metric=document.getElementById('line-metric');const m=metric.selectedOptions[0]?.textContent||'Linjediagram';
+ const info=typeof lineMetrics!=='undefined'?lineMetrics[metric.value]:null;
+ const calc=document.getElementById('line-calc');const c=calc.selectedOptions[0]?.textContent||'';
+ return m+(info&&!info.table&&c?' – '+c.toLocaleLowerCase('sv-SE')+(calc.value.startsWith('rolling')?' ('+document.getElementById('line-window').value+' matcher)':''):'');
+ }
+ const time=document.getElementById('current-step-display').textContent.trim()||'Start';
+ const date=document.querySelector('input[name="timeline-mode"]:checked')?.value==='date';
+ let title=date&&time!=='Start'?'Efter '+time:time;
+ const lock=placementOrderLock;const metric=lock?.metric||barSortMetric();
+ if(metric!=='base'){
+ const asc=['ga','gaa','losses','losspct','zero'].includes(metric)!==!!(lock?lock.reverse:barSortReverse());
+ title+=', sorterat efter '+barSortNames[metric].toLocaleLowerCase('sv-SE')+' ('+(asc?'stigande':'fallande')+(lock?', '+getPlacementLockDescription(lock).toLocaleLowerCase('sv-SE'):'')+')';
+ }return title;
+}
+function refreshDiagramHeading(k){const get=s=>document.getElementById(k+'-heading-'+s);const standard=diagramStandardHeading(k);get('standard').textContent=standard;get('title').textContent=get('own').value.trim()||standard;get('title').hidden=!get('enabled').checked;get('body').textContent=get('description').value;get('body').hidden=!get('description').value.trim();}
+function diagramHeadingText(k){const get=s=>document.getElementById(k+'-heading-'+s);return [get('enabled').checked?'Ja':'Nej',get('own').value,get('description').value];}
+function applyDiagramHeading(k,values){const get=s=>document.getElementById(k+'-heading-'+s);get('enabled').checked=values[0]!=='Nej';get('own').value=values[1]||'';get('description').value=values[2]||'';}
 function barSortMetric(){return document.getElementById('bar-sort').value;}
 function barSortReverse(){return document.getElementById('bar-sort-reverse').checked;}
 function barSortValue(entry,metric=barSortMetric()){
@@ -6594,6 +6629,7 @@ function deluxeBarExtra(entry,endText=''){
             dateSnapshotByKey = dateSnapshotByKeyLocal;
 
             document.getElementById('current-step-display').innerHTML = displayLabel;
+            refreshDiagramHeading('bar');
 
             // Skapa dataobjekt för Chart.js
             let chartData = selectedTeamNames.map(team => {
@@ -14136,6 +14172,7 @@ function refreshRankVisual() {
  for(const opt of calcControl.options)opt.disabled=!!metric.average&&!['avg','rollingavg'].includes(opt.value);
  if(calcControl.selectedOptions[0]?.disabled)calcControl.value=calcControl.value.startsWith('rolling')?'rollingavg':'avg';
  const calc=calcControl.value;
+ refreshDiagramHeading('line');
  el('line-overlap-options').hidden=!el('line-overlap').checked;
  const rolling=!metric.table&&calc.startsWith('rolling'), w=Number(el('line-window').value);
  for(const [id,show] of [['line-calc-wrap',!metric.table],['line-window-wrap',rolling],['rank-mode-wrap',false],['rank-top-wrap',!!metric.table&&!metric.distance]])el(id).style.display=show?'':'none';
@@ -14305,7 +14342,14 @@ for(const k of Object.keys(barLookDefaults)){const el=document.getElementById('b
 document.getElementById('bl-preset').addEventListener('change',e=>{const presets={compact:{thick:12,gap:3,label:10,result:9},airy:{thick:30,gap:9,label:13,result:12,radius:3},presentation:{thick:38,gap:12,label:14,result:14,radius:6,bold:true}};if(presets[e.target.value]){barLook={...barLookDefaults,mode:'fixed',...presets[e.target.value]};refreshBarLook();}e.target.value='';});
 document.getElementById('bar-reset-look').addEventListener('click',()=>{barLook={...barLookDefaults};diagramOpacity.bar=70;syncOpacityControls();saveDiagramOpacity();refreshBarLook();repaintBarOpacity();});
 document.getElementById('line-metric').replaceChildren(...Object.entries(lineMetrics).map(([k,v])=>new Option(v.label,k,k==='points',k==='points')));
-document.getElementById('bar-visual').addEventListener('toggle',()=>{if(document.getElementById('bar-visual').open&&pointsChart)requestAnimationFrame(()=>pointsChart.resize());});
+for(const k of ['bar','line']){
+ const get=s=>document.getElementById(k+'-heading-'+s);
+ get('edit').addEventListener('click',()=>{refreshDiagramHeading(k);get('dialog').showModal();});
+ get('close').addEventListener('click',()=>get('dialog').close());
+ get('reset').addEventListener('click',()=>{get('own').value='';get('description').value='';refreshDiagramHeading(k);});
+ for(const field of ['enabled','own','description'])get(field).addEventListener('input',()=>refreshDiagramHeading(k));
+}
+document.getElementById('bar-visual').addEventListener('toggle' ,()=>{if(document.getElementById('bar-visual').open&&pointsChart)requestAnimationFrame(()=>pointsChart.resize());});
 document.getElementById('rank-visual').addEventListener('toggle',refreshRankVisual);
 document.getElementById('line-focus-search').addEventListener('input',renderLineFocus);
 for(const [id,action] of [['line-focus-all',()=>lineVisibleFocusEntries().forEach(m=>lineFocusKeys.add(m.key))],['line-focus-invert',()=>lineVisibleFocusEntries().forEach(m=>lineFocusKeys.has(m.key)?lineFocusKeys.delete(m.key):lineFocusKeys.add(m.key))],['line-focus-clear',()=>lineFocusKeys.clear()]])document.getElementById(id).addEventListener('click',()=>{action();refreshRankVisual();});
@@ -14341,7 +14385,14 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
                 const height = source.height;
                 const ratio = width / Math.max(source.getBoundingClientRect().width, 1);
                 const padding = Math.round(24 * ratio);
-                const topHeight = Math.round(64 * ratio);
+                const k=isLine?'line':'bar';refreshDiagramHeading(k);
+                const titleEl=document.getElementById(k+'-heading-title'),bodyEl=document.getElementById(k+'-heading-body');
+                const measure=document.createElement('canvas').getContext('2d');
+                const lines=[];
+                function wrap(text,size,bold){const font=`${bold?'600 ':''}${Math.round(size*ratio)}px Arial, sans-serif`;measure.font=font;for(const paragraph of text.split('\n')){let line='';for(const word of paragraph.split(/\s+/)){const next=line?line+' '+word:word;if(line&&measure.measureText(next).width>width){lines.push({text:line,font,size});line=word;}else line=next;}lines.push({text:line,font,size});}}
+                if(!titleEl.hidden)wrap(titleEl.textContent,17,true);
+                if(!bodyEl.hidden)wrap(bodyEl.textContent,14,false);
+                const topHeight = Math.round((lines.length?24+lines.reduce((n,l)=>n+l.size*1.5,0):12)*ratio);
                 const bottomHeight = Math.round(55 * ratio);
 
                 const result = document.createElement('canvas');
@@ -14352,13 +14403,8 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
                 ctx.fillRect(0, 0, result.width, result.height);
 
                 // Använd samma tidsangivelse som sidan visar, men utan HTML-taggar.
-                const timelineText = isLine ? (document.getElementById('line-metric')?.selectedOptions[0]?.textContent || 'Linjediagram') : document.getElementById('current-step-display')
-                    ?.textContent?.replace(/\s+/g, ' ').trim() || '';
-                ctx.fillStyle = '#263344';
-                ctx.font = `600 ${Math.round(17 * ratio)}px Arial, sans-serif`;
-                ctx.textBaseline = 'middle';
-                ctx.textAlign = 'left';
-                ctx.fillText(timelineText, padding, topHeight / 2, width);
+                ctx.fillStyle='#263344';ctx.textBaseline='middle';ctx.textAlign='left';
+                let y=12*ratio;for(const l of lines){ctx.font=l.font;ctx.fillText(l.text,padding,y+l.size*.75*ratio,width);y+=l.size*1.5*ratio;}
 
                 // Återanvänd den färdigrenderade canvasen, inklusive ordning och färger.
                 ctx.drawImage(source, padding, topHeight, width, height);
@@ -15407,9 +15453,16 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     const settings=[], paletteActions=[], seenSettings=new Set(), sections=new Set();let currentSection='';
     input.value.split(/\r?\n/).forEach((raw,index)=>{
       const line=raw.trim(); if(!line)return;
-      const heading=line.match(/^\[(Tidsaxel|Stapeldiagram|Stapeltext|Linjediagram|Egna färger|Lagsäsonger)\]\s*;?$/i);
+      const heading=line.match(/^\[(Tidsaxel|Stapeldiagram|Stapeltext|Linjediagram|Rubriker och beskrivningar|Egna färger|Lagsäsonger)\]\s*;?$/i);
       if(heading){currentSection=normalize(heading[1]);sections.add(currentSection);if(currentSection==='stapeltext')settings.push(['bartext','section',true]);return;}
       if(currentSection==='stapeltext'&&!line.includes(':')){const m=line.match(/^(.+?)\s*(?:\[([^\]]+)\])?\s*;?$/);const k=m&&Object.keys(barTextNames).find(k=>normalize(barTextNames[k])===normalize(m[1]));const fmt=m?.[2]?Object.keys(barTextFormats).find(k=>normalize(barTextFormats[k])===normalize(m[2])):null;if(!k||(m?.[2]&&!fmt)||settings.some(x=>x[0]==='bartext'&&x[1]===k))errors.push(`Rad ${index+1}: Ogiltig eller upprepad stapeltext.`);else settings.push(['bartext',k,fmt]);return;}
+      if(currentSection==='rubriker och beskrivningar'){
+        const m=line.match(/^(Stapeldiagram|Linjediagram) (Inkludera rubrik|Egen rubrik|Beskrivning):\s*(.*?)\s*;?$/i);
+        if(!m){errors.push(`Rad ${index+1}: Ogiltig rubrikinställning.`);return;}
+        const k=normalize(m[1])==='stapeldiagram'?'bar':'line',field=['inkludera rubrik','egen rubrik','beskrivning'].indexOf(normalize(m[2]));
+        let v=m[3];try{if(field===0){if(!['ja','nej'].includes(normalize(v)))throw Error();v=normalize(v)==='ja'?'Ja':'Nej';}else if(v.startsWith('"')){v=JSON.parse(v);if(typeof v!=='string')throw Error();}}catch(e){errors.push(`Rad ${index+1}: Ogiltigt rubrikvärde.`);return;}
+        settings.push(['heading',k,field,v]);return;
+      }
       const standalone=line.match(/^\[([^\]]+)\]\s*;?$/);
       if(standalone){const hex=normalize(standalone[1]);if(!deluxePalette.validHex(hex))errors.push(`Rad ${index+1}: Ange färg som #RRGGBB.`);else paletteActions.push(hex);return;}
       if(normalize(line.replace(/;\s*$/,''))==='rensa egna färger som inte används'){paletteActions.push(null);return;}
@@ -15526,7 +15579,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
       const chosenColor=item.interval?(segmentColor?(segmentIndex>=0?colorNames[segmentIndex]:deluxePalette.toHex(segmentColor)):null):colorText;
       return `${prefix}${labelFor(row)}${item.interval?' ('+item.interval+')':''}${chosenColor?' ['+chosenColor+']':''} {${item.checked?'Ikryssad':'Avkryssad'}${lineFocusKeys.has(item.barKey)?', Framhävd':''}};`;
     }).filter(Boolean).join('\n');
-    input.value=['[Tidsaxel]\n'+settings,'[Stapeldiagram]\n'+viewText('bar')+'\n'+appearanceText('bar'),'[Stapeltext]\nTextformat: '+barTextFormats[document.getElementById('bar-text-format').value]+';\nVisa sorteringsvärdet: '+(document.getElementById('bar-sort-value').checked?'Ja':'Nej')+';\nSorteringsvärdets position: '+(document.getElementById('bar-text-position').value==='first'?'Först':'Sist')+';\n'+barTextOrder.map(k=>barTextNames[k]+(barTextOverrides[k]?' ['+barTextFormats[barTextOverrides[k]]+']':'')+';').join('\n'),'[Linjediagram]\n'+viewText('line')+'\n'+appearanceText('line'),'[Egna färger]\n'+deluxePalette.customHexes().map(c=>`[${c.toUpperCase()}];`).join('\n'),'[Lagsäsonger]\n'+viewText('sort')+'\n'+teamText].join('\n\n');
+    input.value=['[Tidsaxel]\n'+settings,'[Stapeldiagram]\n'+viewText('bar')+'\n'+appearanceText('bar'),'[Stapeltext]\nTextformat: '+barTextFormats[document.getElementById('bar-text-format').value]+';\nVisa sorteringsvärdet: '+(document.getElementById('bar-sort-value').checked?'Ja':'Nej')+';\nSorteringsvärdets position: '+(document.getElementById('bar-text-position').value==='first'?'Först':'Sist')+';\n'+barTextOrder.map(k=>barTextNames[k]+(barTextOverrides[k]?' ['+barTextFormats[barTextOverrides[k]]+']':'')+';').join('\n'),'[Linjediagram]\n'+viewText('line')+'\n'+appearanceText('line'),'[Rubriker och beskrivningar]\n'+['bar','line'].map(k=>{const n=k==='bar'?'Stapeldiagram':'Linjediagram',v=diagramHeadingText(k);return n+' Inkludera rubrik: '+v[0]+';\n'+n+' Egen rubrik: '+JSON.stringify(v[1])+';\n'+n+' Beskrivning: '+JSON.stringify(v[2])+';';}).join('\n'),'[Egna färger]\n'+deluxePalette.customHexes().map(c=>`[${c.toUpperCase()}];`).join('\n'),'[Lagsäsonger]\n'+viewText('sort')+'\n'+teamText].join('\n\n');
     validate();dialog.showModal();input.focus();
   });
   document.getElementById('deluxe-text-nav').addEventListener('click',event=>{
@@ -15720,6 +15773,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     }
 
     applyView(settings,'line');
+    for(const k of ['bar','line']){const v=['Ja','',''];for(const x of settings.filter(x=>x[0]==='heading'&&x[1]===k))v[x[2]]=x[3];applyDiagramHeading(k,v);}
     // Utelämnad position återställs till noll.
     if(requestedStep!==null || (requestedLock!==undefined && requestedLock!==null)){
       const timelineSlider=document.getElementById('timeline-slider') ||
