@@ -14129,6 +14129,8 @@ function refreshRankVisual() {
  const focused=lineFocusKeys.has(m.key), muted=activeFocus&&!focused;
  const rankHistory=[];
  const dateHistory=[];
+ const leagueTeams=lists[i];
+ const lastReportedDate=leagueTeams?[...leagueTeams.values()].reduce((last,list)=>list.at(-1)?.date>last?list.at(-1).date:last,''):'';
  if(byDate){
   const startYear=Number(String(m.seasonId).slice(0,4));
   let count=0,best=Infinity,worst=-Infinity,sum=0,rankCount=0;
@@ -14137,19 +14139,22 @@ function refreshRankVisual() {
    const previous=count;
    while(count<games[i].length&&games[i][count].date<=date)count++;
    let y=null, row;
+   if(date&&(!lastReportedDate||date>lastReportedDate)){
+    dateHistory.push({y:null,date,games:count,missingReason:'Resultat saknas efter senaste inrapporterade matchdatum'+(lastReportedDate?' ('+lastReportedDate+')':'')+'.'});continue;
+   }
    if(metric.table&&date){
     row=interimPlacementTable(m.league,m.seasonId,0,'date',date)?.find(r=>r.team===m.team);
     if(row&&row.games>0){const rank=row.rank;best=Math.min(best,rank);worst=Math.max(worst,rank);sum+=rank;rankCount++;
      y=({best,worst,avg:sum/rankCount,span:worst-best,drop:rank-best,recovery:worst-rank})[metric.rankCalc]??rank;}
    }else if(!metric.table){y=calc==='single'?(count>previous?values.slice(previous,count).reduce((a,b)=>a+b,0):null):count?values[count-1]??null:calc==='sum'?0:null;}
-   dateHistory.push({y,date,games:count,points:row?.points});
+   dateHistory.push({y,date,games:count,points:row?.points,missingReason:y==null&&rolling&&count<w?`Otillräckligt antal matcher för ett fönster på ${w} matcher.`:null});
   }
  }
 
  if(metric.table&&!byDate){let best=Infinity,worst=-Infinity,sum=0,count=0;
  for(let n=1;n<=games[i].length;n++){
  const snap=interimPlacementForTeam(m.team,m.league,m.seasonId,games[i][n-1].originalMatch,method), rank=snap?.rank;
- if(rank==null){rankHistory.push(null);continue;}
+ if(rank==null){rankHistory.push({y:null,missingReason:leagueTeams&&[...leagueTeams.values()].some(list=>list.length<games[i][n-1].originalMatch)?`Jämförelsen är ännu inte avgjord: alla lag i ligan har inte spelat ${games[i][n-1].originalMatch} matcher.`:'Statistikvärdet kan ännu inte beräknas.'});continue;}
  best=Math.min(best,rank);worst=Math.max(worst,rank);sum+=rank;count++;
  const y=({best,worst,avg:sum/count,span:worst-best,drop:rank-best,recovery:worst-rank})[metric.rankCalc]??rank;
  const row=snap.table.find(r=>r.team===m.team);rankHistory.push({y,date:snap.date,points:row?.points,games:row?.games});
@@ -14159,9 +14164,20 @@ function refreshRankVisual() {
  const color=Chart.helpers.color(base).alpha(muted&&el('line-fade').checked?opacity:diagramOpacity.line/100).rgbString();
  return {label:m.teamLabel+' ('+m.league+')'+(metric.table&&mode==='both'?(method==='equal'?' – lika':' – faktisk'):''),seriesKey:m.key,focused,data:nums.map(n=>{
  if(byDate)return {x:n,...dateHistory[n]};
- if(!metric.table)return {x:n,y:values[n-1]??null,date:games[i][n-1]?.date,originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};
+ if(!metric.table)return {x:n,y:values[n-1]??null,missingReason:rolling&&n<w&&n<=games[i].length?`Otillräckligt antal matcher för ett fönster på ${w} matcher.`:null,date:games[i][n-1]?.date,originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};
  return {x:n,y:null,...rankHistory[n-1],originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};}),borderColor:color,backgroundColor:color,borderWidth:focused?focusWidth:normalWidth,pointRadius:el('line-dots').checked?(focused?num('line-focus-dot-size',3,.5,8):num('line-dot-size',2,.5,6)):0,pointHoverRadius:5,borderDash:method==='date'&&mode==='both'?[6,4]:[],clip:7,spanGaps:false,order:focused?0:1};
  });}).filter(Boolean);
+ // Annotate the last valid displayed point only when subsequent displayed values lack comparison data.
+ for(const d of datasets){
+  const last=d.data.findLastIndex(p=>Number.isFinite(p.y));
+  if(last>=0){const next=d.data.slice(last+1).find(p=>p.missingReason);if(next)d.data[last].endReason=next.missingReason;}
+ }
+ const missingEndPlugin={id:'missingLineEnd',afterDatasetsDraw(c){
+  const ctx=c.ctx;ctx.save();
+  for(const meta of c.getSortedVisibleDatasetMetas()){
+   const d=c.data.datasets[meta.index];d.data.forEach((p,i)=>{if(!p.endReason||meta.data[i]?.skip)return;const pt=meta.data[i];ctx.strokeStyle=d.borderColor;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,6,0,Math.PI*2);ctx.stroke();});
+  }ctx.restore();
+ }};
  const hidden=new Set(rankVisualChart?.data.datasets.filter((d,i)=>!rankVisualChart.isDatasetVisible(i)).map(d=>d.seriesKey)||[]);
  if(rankVisualChart)rankVisualChart.destroy();
  const overlapGroups=new Map();
@@ -14207,7 +14223,7 @@ function refreshRankVisual() {
  const q=chart.data.datasets[meta.index].data[i];if(q&&q.x===p.x&&q.y===p.y&&!meta.data[i].skip)out.push({element:meta.data[i],datasetIndex:meta.index,index:i});}
  return out.length?out:nearest;
  };
- rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,overlapPlugin,lineMarkerPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:{type:'linear',min:(nums[0]??1)-.35,max:(nums.at(-1)??1)+.35,afterBuildTicks:scale=>{scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];},ticks:{precision:0,callback:v=>byDate?(dates[v]==='Start'?'Start':dateKeyToLabel[dates[v]]||dates[v]):v},title:{display:true,text:byDate?'Datum':entries.some(m=>m.interval)?'Match inom vald del':'Spelad match'}},y:{reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{min:.75,max:maxRank+.25,afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{...(metric.average?{min:0,max:3}:metric.distance?{min:0}:{}),grace:metric.average?0:'5%',afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>byDate?(dateKeyToLabel[dates[items[0].parsed.x]]||dates[items[0].parsed.x]):'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2}),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(byDate&&!metric.table?[c.raw.games+' matcher']:[]),...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[])]}}}}});
+ rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,overlapPlugin,lineMarkerPlugin,missingEndPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:{type:'linear',min:(nums[0]??1)-.35,max:(nums.at(-1)??1)+.35,afterBuildTicks:scale=>{scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];},ticks:{precision:0,callback:v=>byDate?(dates[v]==='Start'?'Start':dateKeyToLabel[dates[v]]||dates[v]):v},title:{display:true,text:byDate?'Datum':entries.some(m=>m.interval)?'Match inom vald del':'Spelad match'}},y:{reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{min:.75,max:maxRank+.25,afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{...(metric.average?{min:0,max:3}:metric.distance?{min:0}:{}),grace:metric.average?0:'5%',afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>byDate?(dateKeyToLabel[dates[items[0].parsed.x]]||dates[items[0].parsed.x]):'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2}),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(byDate&&!metric.table?[c.raw.games+' matcher']:[]),...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[]),...(c.raw.endReason?[c.raw.endReason]:[])]}}}}});
  datasets.forEach((d,i)=>{if(hidden.has(d.seriesKey))rankVisualChart.setDatasetVisibility(i,false);});rankVisualChart.update('none');
  el('rank-status').textContent=entries.length?`${entries.length} kurvobjekt · ${nums.length} ${byDate?'datumhållpunkter':'matchnummer'}${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
 }
