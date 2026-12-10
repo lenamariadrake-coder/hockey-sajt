@@ -14140,7 +14140,7 @@ function refreshRankVisual() {
    while(count<games[i].length&&games[i][count].date<=date)count++;
    let y=null, row;
    if(date&&(!lastReportedDate||date>lastReportedDate)){
-    dateHistory.push({y:null,date,games:count,missingReason:'Resultat saknas efter senaste inrapporterade matchdatum'+(lastReportedDate?' ('+lastReportedDate+')':'')+'.'});continue;
+    dateHistory.push({y:null,date,games:count,missingReason:null});continue;
    }
    if(metric.table&&date){
     row=interimPlacementTable(m.league,m.seasonId,0,'date',date)?.find(r=>r.team===m.team);
@@ -14154,7 +14154,7 @@ function refreshRankVisual() {
  if(metric.table&&!byDate){let best=Infinity,worst=-Infinity,sum=0,count=0;
  for(let n=1;n<=games[i].length;n++){
  const snap=interimPlacementForTeam(m.team,m.league,m.seasonId,games[i][n-1].originalMatch,method), rank=snap?.rank;
- if(rank==null){rankHistory.push({y:null,missingReason:leagueTeams&&[...leagueTeams.values()].some(list=>list.length<games[i][n-1].originalMatch)?`Jämförelsen är ännu inte avgjord: alla lag i ligan har inte spelat ${games[i][n-1].originalMatch} matcher.`:'Statistikvärdet kan ännu inte beräknas.'});continue;}
+ if(rank==null){rankHistory.push({y:null,missingReason:leagueTeams&&[...leagueTeams.values()].some(list=>list.length<games[i][n-1].originalMatch)?`Jämförelsen är ännu inte avgjord. ${m.team} har spelat ${leagueTeams.get(m.team)?.length ?? games[i].at(-1).originalMatch} matcher i grundserien, men alla lag har ännu inte spelat ${games[i][n-1].originalMatch} matcher.`:'Statistikvärdet kan ännu inte beräknas.'});continue;}
  best=Math.min(best,rank);worst=Math.max(worst,rank);sum+=rank;count++;
  const y=({best,worst,avg:sum/count,span:worst-best,drop:rank-best,recovery:worst-rank})[metric.rankCalc]??rank;
  const row=snap.table.find(r=>r.team===m.team);rankHistory.push({y,date:snap.date,points:row?.points,games:row?.games});
@@ -14170,7 +14170,7 @@ function refreshRankVisual() {
  // Annotate the last valid displayed point only when subsequent displayed values lack comparison data.
  for(const d of datasets){
   const last=d.data.findLastIndex(p=>Number.isFinite(p.y));
-  if(last>=0){const next=d.data.slice(last+1).find(p=>p.missingReason);if(next)d.data[last].endReason=next.missingReason;}
+  if(last>=0){const next=d.data.slice(last+1).find(p=>p.missingReason);if(next){const point=d.data[last];point.endReason=next.missingReason+(next.missingReason.startsWith('Jämförelsen')?` Kurvan slutar därför här, efter match ${point.originalMatch??point.x}${point.segment?' i grundserien':''}, vid den sista giltiga jämförelsepunkten.`:'');}}
  }
  const missingEndPlugin={id:'missingLineEnd',afterDatasetsDraw(c){
   const ctx=c.ctx;ctx.save();
