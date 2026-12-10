@@ -6724,7 +6724,7 @@ function deluxeBarExtra(entry,endText=''){
                         games: effectiveGames,
 
                         // Behåll extra fälten för debug om vi vill kika senare
-                        summaryPoints: safeSummaryPoints,
+                        summaryPoints: Number.isFinite(summaryPoints) ? summaryPoints : null,
                         summaryGames: safeSummaryGames
                     });
 
@@ -6832,7 +6832,10 @@ function deluxeBarExtra(entry,endText=''){
                         lastFromHistory && typeof lastFromHistory.games === 'number'
                             ? lastFromHistory.games
                             : (typeof d.games === 'number' ? d.games : 0);
-                    const theoreticalMax = finalGames > 0 ? finalGames * 3 : 0;
+                    const isSegment = deluxeSegmentHistories.has(key);
+                    const scheduledGames = window.__deluxeSeasonFormats?.get(`${String(d.league || '').toUpperCase()}::${d.seasonId}`)?.gamesPerTeam;
+                    const maxGames = isSegment ? finalGames : Math.max(finalGames, scheduledGames || 0);
+                    const theoreticalMax = maxGames > 0 ? maxGames * 3 : 0;
                     if (theoreticalMax > seasonMaxPoints) {
                         seasonMaxPoints = theoreticalMax;
                     }
@@ -6843,9 +6846,8 @@ function deluxeBarExtra(entry,endText=''){
                             ? lastFromHistory.points
                             : 0;
                     const finalPoints =
-                        typeof d.summaryPoints === 'number'
-                            ? d.summaryPoints
-                            : (finalPointsFromHistory || (typeof d.points === 'number' ? d.points : 0));
+                        Math.max(Number.isFinite(d.summaryPoints) ? d.summaryPoints : 0,
+                            finalPointsFromHistory, Number.isFinite(d.points) ? d.points : 0);
 
                     if (finalPoints > leaderMaxPoints) {
                         leaderMaxPoints = finalPoints;
@@ -6896,10 +6898,10 @@ function deluxeBarExtra(entry,endText=''){
             if (axisOption === 'seasonMax') {
                 xMax = seasonMaxPoints > 0 ? seasonMaxPoints : 156;
             } else if (axisOption === 'currentLeader') {
-                xMax = leaderMaxPoints > 0 ? leaderMaxPoints : 156;
+                xMax = Math.max(3, leaderMaxPoints);
             } else {
                 // "dynamic" eller okänt värde → fall tillbaka på flexibel skala
-                xMax = dynamicMaxPoints > 0 ? dynamicMaxPoints : 156;
+                xMax = Math.max(3, dynamicMaxPoints);
             }
 
             // Applicera på Chart.js-axeln
