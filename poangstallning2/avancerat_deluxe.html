@@ -2975,7 +2975,8 @@
         </div>
 
         <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary style="cursor:pointer;font-weight:bold">Stapeldiagram</summary>
-<div class="diagram-photo-row"><button id="export-chart-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av stapeldiagrammet" title="Ta bild av stapeldiagrammet">📸</button></div>
+<div class="diagram-photo-row"><button id="export-chart-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av stapeldiagrammet" title="Ta bild av stapeldiagrammet">📸</button><button id="export-bar-film" class="title-icon title-icon-button" type="button" title="Exportera animation" aria-label="Exportera animation">🎬</button></div>
+<dialog id="bar-film-dialog" class="diagram-heading-dialog"><h3>Exportera animation</h3><p id="film-axis"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label>Från steg<input id="film-from" type="number" min="0" value="0"></label><label>Till steg<input id="film-to" type="number" min="0"></label><label>Sekunder per steg<select id="film-speed"><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option></select></label><label>Paus vid slutbild<select id="film-end"><option>0</option><option>1</option><option selected>3</option><option>5</option></select></label><label>Upplösning<select id="film-scale"><option value="1">1×</option><option value="2" selected>2×</option></select></label><label>Format<select disabled><option>WebM</option></select></label></div><p>Inspelningen sker i realtid. Behåll fliken synlig under exporten.</p><p id="film-status" role="status" aria-live="polite"></p><progress id="film-progress" hidden style="width:100%"></progress><div><button id="film-start" type="button">Spela in och spara</button> <button id="film-close" type="button">Stäng</button></div></dialog>
 <details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Opacitet staplar <input id="bar-opacity" type="range" min="10" max="100" value="70" style="vertical-align:middle"> <output id="bar-opacity-value">70 %</output></label><button type="button" id="bar-reset-look">Återställ utseende</button></div><div id="bar-look-controls" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0"><label>Höjdläge <select id="bl-mode"><option value="fixed">Fast stapelhöjd</option><option value="fit">Fast diagramhöjd</option><option value="auto">Automatiskt</option></select></label><label id="bl-wrap-thick">Stapelhöjd <input id="bl-thick" type="number" min="8" max="80" value="20" style="width:65px"></label><label id="bl-wrap-height">Diagramhöjd <input id="bl-height" type="number" min="200" max="3000" value="600" style="width:65px"></label><label id="bl-wrap-space">Höjdutrymme per lagsäsong <input id="bl-space" type="number" min="8" max="150" value="28" style="width:65px"></label><label id="bl-wrap-padding">Extra diagramutrymme <input id="bl-padding" type="number" min="0" max="300" value="50" style="width:65px"></label><label id="bl-wrap-minimum">Minsta diagramhöjd <input id="bl-minimum" type="number" min="100" max="3000" value="200" style="width:65px"></label><label id="bl-wrap-gap">Mellanrum <input id="bl-gap" type="number" min="0" max="30" value="8" style="width:65px"></label><label id="bl-wrap-radius">Rundade hörn <input id="bl-radius" type="number" min="0" max="30" value="0" style="width:65px"></label><label id="bl-wrap-label">Lagsäsongstext <input id="bl-label" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-result">Resultattext <input id="bl-result" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-border">Kantlinje <input id="bl-border" type="number" min="0" max="4" value="0" style="width:65px"></label><label id="bl-wrap-grid">Stödlinjer (%) <input id="bl-grid" type="number" min="0" max="100" value="10" style="width:65px"></label><label><input id="bl-bold" type="checkbox"> Fet resultattext</label><label><input id="bl-gridY" type="checkbox" checked> Vågräta stödlinjer</label><label>Snabbval <select id="bl-preset"><option value="">Välj utseende</option><option value="compact">Kompakt</option><option value="airy">Luftigt</option><option value="presentation">Presentation</option></select></label></div></details>
 <div class="diagram-heading-controls"><label><input type="checkbox" id="bar-heading-enabled" checked> Inkludera rubrik</label> <button type="button" id="bar-heading-edit">Anpassa rubrik och beskrivning</button></div>
 <dialog class="diagram-heading-dialog" id="bar-heading-dialog"><h3>Rubrik och beskrivning</h3><label>Aktuell standardrubrik</label><p id="bar-heading-standard"></p><label for="bar-heading-own">Egen rubrik (tom = standardrubrik)</label><input id="bar-heading-own" type="text"><label for="bar-heading-description">Beskrivning (frivillig)</label><textarea id="bar-heading-description" rows="4"></textarea><div><button type="button" id="bar-heading-reset">Återställ</button> <button type="button" id="bar-heading-close">Klar</button></div></dialog>
@@ -15932,6 +15933,50 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     panel.addEventListener('toggle', () => {
         try { localStorage.setItem(key, String(panel.open)); } catch (_) {}
     });
+})();
+</script>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id), dlg=el('bar-film-dialog'), status=el('film-status'), progress=el('film-progress');
+ let running=false,cancelled=false;
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const controls=['film-from','film-to','film-speed','film-end','film-scale','film-start'];
+ function setStep(n){slider.value=String(n);updateChart();}
+ el('export-bar-film').onclick=()=>{
+ if(!pointsChart||!pointsChart.data.labels.length){alert('Välj lagsäsonger först.');return;}
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){alert('Webbläsaren stöder inte filminspelning.');return;}
+ stopPlayback();el('film-from').max=el('film-to').max=slider.max;el('film-from').value=0;el('film-to').value=slider.max;
+ el('film-axis').textContent=document.querySelector('input[name="timeline-mode"]:checked').value==='date'?'Datumaxel: stegnummer motsvarar datumhållpunkter.':'Matchaxel: stegnummer motsvarar antal matcher.';
+ status.textContent='';progress.hidden=true;dlg.showModal();};
+ el('film-close').onclick=()=>{if(running){cancelled=true;status.textContent='Avbryter…';}else dlg.close();};
+ dlg.addEventListener('cancel',e=>{if(running){e.preventDefault();cancelled=true;}});
+ el('film-start').onclick=async()=>{
+ if(running)return;
+ const a=el('film-from').valueAsNumber,b=el('film-to').valueAsNumber,ms=Number(el('film-speed').value)*1000,hold=Number(el('film-end').value)*1000,scale=Number(el('film-scale').value);
+ if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<a||b>Number(slider.max)){status.textContent='Ange ett giltigt intervall.';return;}
+ const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime){status.textContent='WebM stöds inte i denna webbläsare.';return;}
+ running=true;cancelled=false;controls.forEach(id=>el(id).disabled=true);el('film-close').textContent='Avbryt';progress.hidden=false;progress.max=b-a+1;progress.value=0;
+ const original=Number(slider.value),source=el('points-chart');let stream,rec,raf=0,blobPromise,recordError;
+ try{
+ stopPlayback();setStep(a);pointsChart.stop();pointsChart.update('none');await new Promise(requestAnimationFrame);
+ const w=Math.round(source.getBoundingClientRect().width),h=Math.round(source.getBoundingClientRect().height),pad=24;
+ if(!w||!h)throw Error('Diagrammet saknar storlek.');
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ function lines(){refreshDiagramHeading('bar');const out=[];for(const [id,size,bold] of [['bar-heading-title',17,true],['bar-heading-body',14,false]]){const node=el(id);if(node.hidden)continue;const font=`${bold?'600 ':''}${size}px Arial`;ctx.font=font;for(const paragraph of node.textContent.split('\n')){let line='';for(const word of paragraph.split(/\s+/)){const next=line?line+' '+word:word;if(line&&ctx.measureText(next).width>w){out.push({line,font,size});line=word;}else line=next;}out.push({line,font,size});}}return out;}
+ // Reserve fixed header space across all positions, avoiding moving the chart during recording.
+ const initial=lines();const top=Math.ceil(24+initial.reduce((n,l)=>n+l.size*1.5,0)+(el('bar-heading-enabled').checked&&!el('bar-heading-own').value.trim()?51:0));
+ const bottom=55;canvas.width=Math.ceil((w+pad*2)*scale/2)*2;canvas.height=Math.ceil((h+top+bottom)*scale/2)*2;
+ if(canvas.width>4096||canvas.height>4096||canvas.width*canvas.height>12000000)throw Error('Diagrammet är för stort för denna upplösning. Prova 1× eller färre lag.');
+ function paint(){ctx.setTransform(scale,0,0,scale,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width/scale,canvas.height/scale);ctx.fillStyle='#263344';ctx.textBaseline='middle';ctx.textAlign='left';let y=12;for(const l of lines()){ctx.font=l.font;ctx.fillText(l.line,pad,y+l.size*.75,w);y+=l.size*1.5;}ctx.drawImage(source,pad,top,w,h);ctx.fillStyle='#667085';ctx.font='13px Arial';ctx.textAlign='right';ctx.fillText('Avbytarnas avbytarbänk',w+pad,top+h+bottom/2);}
+ paint();stream=canvas.captureStream(30);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.min(16000000,4000000*scale*scale)});const chunks=[];
+ blobPromise=new Promise(resolve=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};rec.onstop=()=>resolve(new Blob(chunks,{type:rec.mimeType}));rec.onerror=e=>{recordError=e.error||Error('Inspelningsfel');cancelled=true;};});
+ rec.start(250);function frame(){try{paint();raf=requestAnimationFrame(frame);}catch(e){recordError=e;cancelled=true;}}frame();
+ for(let n=a;n<=b&&!cancelled;n++){if(document.hidden)throw Error('Fliken måste vara synlig under inspelningen.');if(n!==a)setStep(n);status.textContent=`Spelar in steg ${n} av ${b}…`;progress.value=n-a+1;const until=performance.now()+ms;while(!cancelled&&performance.now()<until)await wait(40);}
+ if(!cancelled){status.textContent='Spelar in slutbild…';const until=performance.now()+hold;while(!cancelled&&performance.now()<until)await wait(40);}
+ cancelAnimationFrame(raf);rec.stop();const blob=await blobPromise;if(recordError)throw recordError;
+ if(!cancelled){if(!blob.size)throw Error('Inspelningen blev tom.');const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`avancerat-deluxe-animation-${a}-${b}.webm`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='Filmen är färdig.';}else status.textContent='Inspelningen avbröts.';
+ }catch(e){status.textContent='Kunde inte exportera: '+e.message;console.error(e);}finally{cancelAnimationFrame(raf);if(rec&&rec.state!=='inactive')rec.stop();stream?.getTracks().forEach(t=>t.stop());try{setStep(original);}finally{running=false;controls.forEach(id=>el(id).disabled=false);el('film-close').textContent='Stäng';}}
+ };
 })();
 </script>
 </body>
