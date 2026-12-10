@@ -2083,6 +2083,8 @@
 .bar-display-section > strong { display:block; margin-bottom:.55rem; }
 .bar-display-row { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem 1.15rem; }
 .bar-text-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px}.bar-text-list{border:1px solid #cbd2d9;border-radius:6px;background:white;padding:5px;max-height:240px;min-height:80px;overflow:auto}.bar-text-item{display:flex;align-items:center;gap:5px;padding:3px}.bar-text-item span{flex:1}.bar-text-item button{font:inherit;cursor:pointer}.bar-text-grid input{font:inherit;margin:5px 0;width:100%;box-sizing:border-box}
+
+#bar-text-dialog{width:min(850px,calc(100vw - 48px));max-height:85vh;overflow:auto;box-sizing:border-box;border:1px solid #cbd2d9;border-radius:10px;padding:20px;background:#fff;color:inherit;font:inherit}#bar-text-dialog::backdrop{background:rgba(0,0,0,.35)}.bar-text-dialog-head,.bar-text-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.bar-text-dialog-footer{justify-content:flex-end;margin-top:16px}#bar-text-dialog .bar-text-list{min-height:180px;max-height:45vh}#bar-text-dialog button,#bar-text-open{font:inherit;border:1px solid #cbd2d9;border-radius:6px;background:#fff;padding:.3rem .6rem;cursor:pointer}#bar-text-dialog button:disabled{opacity:.45;cursor:default}#bar-text-dialog input{border:1px solid #cbd2d9;border-radius:6px;padding:.3rem .5rem}#bar-text-dialog .bar-text-item button{min-width:28px;padding:2px 5px}#bar-text-summary{overflow-wrap:anywhere;min-width:0}
 .bar-display-row select, .controls-wrapper #bar-sort { border:1px solid #cbd2d9; border-radius:6px; background:white; padding:.3rem .5rem; font:inherit; max-width:100%; }
 .bar-display-row [hidden] { display:none !important; }
 </style>
@@ -2944,7 +2946,8 @@
                             <strong>Stapeltext</strong>
 <div class="bar-display-row"><label><input type="checkbox" id="bar-sort-value"> Visa alltid sorteringsvärdet</label><label>Position: <select id="bar-text-position"><option value="first">Först</option><option value="last">Sist</option></select></label><label>Standardformat för stapeltext: <select id="bar-text-format"><option value="full">Utförligt</option><option value="compact">Kompakt</option><option value="short">Förkortat</option></select></label></div>
 <div id="bar-text-overrides" style="font-size:.85em;color:#555" hidden></div>
-<div class="bar-text-grid"><div><strong>Tillgänglig statistik</strong><input id="bar-text-search" placeholder="Sök statistik…" type="search"><div id="bar-text-available" class="bar-text-list"></div></div><div><strong>Vald statistik</strong><div id="bar-text-selected" class="bar-text-list"></div></div></div>
+<div class="bar-display-row"><button type="button" id="bar-text-open">Välj statistik (0)</button><span id="bar-text-summary" style="font-size:.85em;color:#555"></span></div>
+<dialog id="bar-text-dialog" aria-labelledby="bar-text-dialog-title"><div class="bar-text-dialog-head"><strong id="bar-text-dialog-title">Anpassa stapeltext</strong><button type="button" id="bar-text-close" aria-label="Stäng">×</button></div><div class="bar-text-grid"><div><strong>Tillgänglig statistik</strong><input id="bar-text-search" placeholder="Sök statistik…" type="search"><div id="bar-text-available" class="bar-text-list"></div></div><div><strong>Vald statistik</strong><div id="bar-text-selected" class="bar-text-list"></div></div></div><div class="bar-text-dialog-footer"><button type="button" id="bar-text-done">Klar</button></div></dialog>
 <div hidden><input type="checkbox" id="bar-extra-points"><input type="checkbox" id="bar-extra-possible"><input type="checkbox" id="bar-extra-avg"><input type="checkbox" id="bar-extra-percent"><input type="checkbox" id="show-bar-labels"></div>
                         </div>
                         <div class="bar-display-section">
@@ -3412,7 +3415,8 @@ function barTextRender(){
  if(i<0)button('+','Lägg till',()=>{barTextOrder.push(k);if(k==='possible'&&!barTextOrder.includes('points'))barTextOrder.splice(barTextOrder.length-1,0,'points');});
  else {button('↑','Flytta upp',()=>{[barTextOrder[i-1],barTextOrder[i]]=[barTextOrder[i],barTextOrder[i-1]];},i===0);button('↓','Flytta ned',()=>{[barTextOrder[i+1],barTextOrder[i]]=[barTextOrder[i],barTextOrder[i+1]];},i===barTextOrder.length-1);button('×','Ta bort',()=>{barTextOrder=barTextOrder.filter(x=>x!==k&&(k!=='points'||x!=='possible'));delete barTextOverrides[k];if(k==='points')delete barTextOverrides.possible;});}parent.append(row);};
  Object.keys(barTextNames).filter(k=>!barTextOrder.includes(k)&&barTextNames[k].toLowerCase().includes(el('bar-text-search').value.toLowerCase())).forEach(k=>make(available,k,-1));barTextOrder.forEach((k,i)=>make(selected,k,i));
- const count=Object.keys(barTextOverrides).length;el('bar-text-overrides').hidden=!count;el('bar-text-overrides').textContent=count+' statistikvärden har individuella textformat som styrs via textredigeraren.';
+ const count=Object.keys(barTextOverrides).length;el('bar-text-overrides').hidden=!count;el('bar-text-overrides').textContent=count===1?'1 statistikvärde har individuellt textformat som styrs via textredigeraren.':count+' statistikvärden har individuella textformat som styrs via textredigeraren.';
+ el('bar-text-open').textContent='Välj statistik ('+barTextOrder.length+')';el('bar-text-summary').textContent=barTextOrder.map(k=>barTextNames[k]+(barTextOverrides[k]?' ['+barTextFormats[barTextOverrides[k]]+']':'')).join(' · ')||'Ingen vald statistik';
 }
 function barTextValue(entry,k,fmt,endText){
  const n=entry.games||0,p=entry.points||0,v=k==='pct'?(n?100*p/(3*n):null):barSortValue(entry,k), decimal=['avg','gfa','gaa','gda'].includes(k), percent=['pct','winpct','losspct'].includes(k);
@@ -5528,13 +5532,22 @@ function deluxeBarExtra(entry,endText=''){
                     const y = barElement.y; // mitt på stapeln i höjdled
 
                     if(barElement.height < barLook.result + 2)return;
-                    const width=ctx.measureText(text).width;
-                    const end=Math.max(barElement.x,barElement.base);
-                    const inside=end-zeroX>=width+8;
-                    const tx=inside?zeroX+4:end+(!entry.seasonLabel && (completedShortSeasonFlagGames(entry)!=null || (!meta?.playoffResult && entry.games>=deluxeAvailableGames(entry)))?28:8);
-                    ctx.fillStyle=inside?barResultInk(chart.data.datasets[0].backgroundColor[index]):'#333';
-                    const available=chart.chartArea.right-tx;
-                    if(available>12)ctx.fillText(text,tx,y,available);
+                    const tx=zeroX+4;
+                    const area=chart.chartArea;
+                    const left=Math.min(barElement.x,barElement.base),right=Math.max(barElement.x,barElement.base);
+                    if(area.right<=tx)return;
+                    ctx.save();
+                    ctx.beginPath();ctx.rect(area.left,area.top,area.right-area.left,area.bottom-area.top);ctx.clip();
+                    ctx.save();ctx.beginPath();ctx.rect(Math.max(area.left,right),area.top,Math.max(0,area.right-Math.max(area.left,right)),area.bottom-area.top);ctx.clip();ctx.fillStyle='#333';ctx.fillText(text,tx,y);ctx.restore();
+                    if(right>left){
+                        ctx.save();ctx.beginPath();
+                        const props=barElement.getProps(['x','base','y','height'],false);
+                        ctx.rect(left,props.y-props.height/2,right-left,props.height);ctx.clip();
+                        ctx.fillStyle=barResultInk(chart.data.datasets[0].backgroundColor[index]);
+                        ctx.fillText(text,tx,y);
+                        ctx.restore();
+                    }
+                    ctx.restore();
                 });
 
                 ctx.restore();
@@ -13265,6 +13278,9 @@ function deluxeBarExtra(entry,endText=''){
             // Kryssruta för stapel-etiketter – ska inte stoppa uppspelningen
             barTextRender();
             document.getElementById('bar-text-search').addEventListener('input',barTextRender);
+            const barTextDialog=document.getElementById('bar-text-dialog');
+            document.getElementById('bar-text-open').addEventListener('click',()=>{barTextRender();barTextDialog.showModal();});
+            for(const id of ['bar-text-close','bar-text-done'])document.getElementById(id).addEventListener('click',()=>barTextDialog.close());
             for(const id of ['bar-text-format','bar-text-position'])document.getElementById(id).addEventListener('change',()=>updateChart());
             const showBarLabelsCheckbox = document.getElementById('show-bar-labels');
             if (showBarLabelsCheckbox) {
