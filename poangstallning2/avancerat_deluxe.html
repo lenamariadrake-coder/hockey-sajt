@@ -6834,7 +6834,12 @@ function deluxeBarExtra(entry,endText=''){
                             : (typeof d.games === 'number' ? d.games : 0);
                     const isSegment = deluxeSegmentHistories.has(key);
                     const scheduledGames = window.__deluxeSeasonFormats?.get(`${String(d.league || '').toUpperCase()}::${d.seasonId}`)?.gamesPerTeam;
-                    const maxGames = isSegment ? finalGames : Math.max(finalGames, scheduledGames || 0);
+                    const segment = isSegment ? deluxeSegmentRows?.find(item => item.barKey === key) : null;
+                    const baseHistory = segment ? TEAM_SEASON_HISTORY[segment.key] : history;
+                    const knownSeasonGames = Math.max(scheduledGames || 0, baseHistory?.[baseHistory.length - 1]?.games || 0);
+                    const maxGames = segment && !deluxeMonthSet(segment.interval) && knownSeasonGames > 0
+                        ? Math.max(finalGames, parseMatchNumberText(segment.interval, knownSeasonGames)?.size || 0)
+                        : isSegment ? finalGames : Math.max(finalGames, scheduledGames || 0);
                     const theoreticalMax = maxGames > 0 ? maxGames * 3 : 0;
                     if (theoreticalMax > seasonMaxPoints) {
                         seasonMaxPoints = theoreticalMax;
@@ -6842,12 +6847,11 @@ function deluxeBarExtra(entry,endText=''){
 
                     // --- 2) Slutpoäng för poängledare-läget ---
                     const finalPointsFromHistory =
-                        lastFromHistory && typeof lastFromHistory.points === 'number'
+                        lastFromHistory && (isSegment || lastFromHistory.games > 0) && Number.isFinite(lastFromHistory.points)
                             ? lastFromHistory.points
-                            : 0;
-                    const finalPoints =
-                        Math.max(Number.isFinite(d.summaryPoints) ? d.summaryPoints : 0,
-                            finalPointsFromHistory, Number.isFinite(d.points) ? d.points : 0);
+                            : null;
+                    const finalPoints = finalPointsFromHistory ??
+                        (Number.isFinite(d.summaryPoints) ? d.summaryPoints : (Number.isFinite(d.points) ? d.points : 0));
 
                     if (finalPoints > leaderMaxPoints) {
                         leaderMaxPoints = finalPoints;
@@ -6896,7 +6900,7 @@ function deluxeBarExtra(entry,endText=''){
             let xMax = 156;
 
             if (axisOption === 'seasonMax') {
-                xMax = seasonMaxPoints > 0 ? seasonMaxPoints : 156;
+                xMax = seasonMaxPoints > 0 ? seasonMaxPoints : (chartDataByKey.length ? 3 : 156);
             } else if (axisOption === 'currentLeader') {
                 xMax = Math.max(3, leaderMaxPoints);
             } else {
@@ -15930,11 +15934,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
 <script>
 (() => {
     const panel = document.getElementById('bar-display-options');
-    const key = 'DELUXE_BAR_DISPLAY_OPTIONS_OPEN_V1';
-    try { panel.open = localStorage.getItem(key) === 'true'; } catch (_) {}
-    panel.addEventListener('toggle', () => {
-        try { localStorage.setItem(key, String(panel.open)); } catch (_) {}
-    });
+    if (panel) panel.open = false;
 })();
 </script>
 <script>
