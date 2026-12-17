@@ -1053,7 +1053,7 @@ function buildPlayersAll(playersList) {
  */
 function buildTeamsConfig(teamsList) {
     // teamsList är: [{ team_id: "...", team_name: "...", league: "..." }]
-    // Vi behöver: { "Hockeyallsvenskan": [{ id: "...", name: "..." }], ... }
+    // Vi behöver: { "HockeyAllsvenskan": [{ id: "...", name: "..." }], ... }
     const newConfig = {};
     teamsList.forEach(team => {
         const leagueName = team.league;
