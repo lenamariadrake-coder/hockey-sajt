@@ -2100,6 +2100,21 @@
 .bar-display-row select, .controls-wrapper #bar-sort { border:1px solid #cbd2d9; border-radius:6px; background:white; padding:.3rem .5rem; font:inherit; max-width:100%; }
 .bar-display-row [hidden] { display:none !important; }
 </style>
+
+<style>
+.diagram-settings {border:1px solid #dce1e6;border-radius:7px;padding:8px 12px;margin:8px 0;}
+.diagram-settings > summary {cursor:pointer;font-weight:600;}
+.shared-diagram-settings .controls-wrapper,.diagram-local-controls {margin:8px 0 0;}
+.diagram-summary {cursor:pointer;font-weight:bold;}
+.diagram-summary-label {overflow-wrap:anywhere;}
+.diagram-summary-title {font-weight:500;}
+.diagram-summary .diagram-photo-row {display:inline-flex;vertical-align:middle;float:right;gap:6px;margin:0;}
+details:not([open]) > .diagram-summary .diagram-photo-row {display:none;}
+.diagram-summary::after {content:'';display:block;clear:both;}
+.diagram-heading-display h3 {display:none;}
+.local-diagram-settings > summary {font-weight:normal;}
+#bar-visual,#rank-visual {margin:8px 0!important;}
+</style>
 </head>
 
 <body>
@@ -2926,7 +2941,7 @@
         </details>
 
 
-        <div class="controls-wrapper">
+        <details class="diagram-settings shared-diagram-settings"><summary>Gemensamma diagraminställningar</summary><div class="controls-wrapper">
             <div class="main-control-groups">
                 <div class="control-group">
                     <strong>Tidsaxel:</strong>
@@ -2939,7 +2954,7 @@
                     <label><input type="radio" name="axis-scale" value="seasonMax"> Max för säsongen</label>
                     <label><input type="radio" name="axis-scale" value="dynamic"> Flexibel</label>
                 </div>
-<div class="control-group" style="flex-wrap:wrap"><strong>Stapeldiagrammets sortering:</strong><select id="bar-sort"><option value="base">Följ lagbrickorna</option><option value="points">Poäng</option><option value="avg">Poäng/match</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select><button type="button" id="bar-sort-direction" title="Vänd sorteringsordningen" aria-label="Vänd sorteringsordningen">↓↑</button><input type="checkbox" id="bar-sort-reverse" hidden><input type="checkbox" id="sort-by-placement" hidden>                <span class="placement-lock-control">
+<div class="control-group"><strong>Stapelordning:</strong><span class="placement-lock-control">
                     <button type="button" id="lock-placement-order" disabled>
                         <span aria-hidden="true">🔒</span>
                         <span>Lås ordningen</span>
@@ -2951,7 +2966,15 @@
                     <button type="button" id="unlock-placement-order">Lås upp</button>
                 </span>
 </div>
-                <details id="bar-display-options" class="bar-display-options">
+
+            </div>
+        </div>
+
+</details>
+        <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary class="diagram-summary"><span class="diagram-summary-label">Stapeldiagram<span id="bar-summary-title" class="diagram-summary-title"></span></span><span class="diagram-photo-row"><button id="export-chart-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av stapeldiagrammet" title="Ta bild av stapeldiagrammet">📸</button><button id="export-bar-film" class="title-icon title-icon-button" type="button" title="Exportera animation" aria-label="Exportera animation">🎬</button></span></summary>
+
+<dialog id="bar-film-dialog" class="diagram-heading-dialog"><h3>Exportera animation</h3><p id="film-axis"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label>Från steg<input id="film-from" type="number" min="0" value="0"></label><label>Till steg<input id="film-to" type="number" min="0"></label><label>Sekunder per steg<select id="film-speed"><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option></select></label><label>Paus vid slutbild<select id="film-end"><option>0</option><option>1</option><option selected>3</option><option>5</option></select></label><label>Upplösning<select id="film-scale"><option value="1">1×</option><option value="2" selected>2×</option></select></label><label>Format<select disabled><option>WebM</option></select></label></div><p>Inspelningen sker i realtid. Behåll fliken synlig under exporten.</p><p id="film-status" role="status" aria-live="polite"></p><progress id="film-progress" hidden style="width:100%"></progress><div><button id="film-start" type="button">Spela in och spara</button> <button id="film-close" type="button">Stäng</button></div></dialog>
+<details class="diagram-settings local-diagram-settings"><summary>Inställningar för stapeldiagrammet</summary><div class="controls-wrapper diagram-local-controls"><div class="control-group" style="flex-wrap:wrap"><strong>Stapeldiagrammets sortering:</strong><select id="bar-sort"><option value="base">Följ lagbrickorna</option><option value="points">Poäng</option><option value="avg">Poäng/match</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select><button type="button" id="bar-sort-direction" title="Vänd sorteringsordningen" aria-label="Vänd sorteringsordningen">↓↑</button><input type="checkbox" id="bar-sort-reverse" hidden><input type="checkbox" id="sort-by-placement" hidden></div></div>                <details id="bar-display-options" class="bar-display-options">
                     <summary>Visningsalternativ för stapeldiagrammet</summary>
                     <div class="bar-display-content">
                         <div class="bar-display-section">
@@ -2972,16 +2995,10 @@
                             </div>
                         </div>
                     </div>
-                </details>
-            </div>
-        </div>
-
-        <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary style="cursor:pointer;font-weight:bold">Stapeldiagram</summary>
-<div class="diagram-photo-row"><button id="export-chart-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av stapeldiagrammet" title="Ta bild av stapeldiagrammet">📸</button><button id="export-bar-film" class="title-icon title-icon-button" type="button" title="Exportera animation" aria-label="Exportera animation">🎬</button></div>
-<dialog id="bar-film-dialog" class="diagram-heading-dialog"><h3>Exportera animation</h3><p id="film-axis"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label>Från steg<input id="film-from" type="number" min="0" value="0"></label><label>Till steg<input id="film-to" type="number" min="0"></label><label>Sekunder per steg<select id="film-speed"><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option></select></label><label>Paus vid slutbild<select id="film-end"><option>0</option><option>1</option><option selected>3</option><option>5</option></select></label><label>Upplösning<select id="film-scale"><option value="1">1×</option><option value="2" selected>2×</option></select></label><label>Format<select disabled><option>WebM</option></select></label></div><p>Inspelningen sker i realtid. Behåll fliken synlig under exporten.</p><p id="film-status" role="status" aria-live="polite"></p><progress id="film-progress" hidden style="width:100%"></progress><div><button id="film-start" type="button">Spela in och spara</button> <button id="film-close" type="button">Stäng</button></div></dialog>
-<details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Opacitet staplar <input id="bar-opacity" type="range" min="10" max="100" value="70" style="vertical-align:middle"> <output id="bar-opacity-value">70 %</output></label><button type="button" id="bar-reset-look">Återställ utseende</button></div><div id="bar-look-controls" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0"><label>Höjdläge <select id="bl-mode"><option value="fixed">Fast stapelhöjd</option><option value="fit">Fast diagramhöjd</option><option value="auto">Automatiskt</option></select></label><label id="bl-wrap-thick">Stapelhöjd <input id="bl-thick" type="number" min="8" max="80" value="20" style="width:65px"></label><label id="bl-wrap-height">Diagramhöjd <input id="bl-height" type="number" min="200" max="3000" value="600" style="width:65px"></label><label id="bl-wrap-space">Höjdutrymme per lagsäsong <input id="bl-space" type="number" min="8" max="150" value="28" style="width:65px"></label><label id="bl-wrap-padding">Extra diagramutrymme <input id="bl-padding" type="number" min="0" max="300" value="50" style="width:65px"></label><label id="bl-wrap-minimum">Minsta diagramhöjd <input id="bl-minimum" type="number" min="100" max="3000" value="200" style="width:65px"></label><label id="bl-wrap-gap">Mellanrum <input id="bl-gap" type="number" min="0" max="30" value="8" style="width:65px"></label><label id="bl-wrap-radius">Rundade hörn <input id="bl-radius" type="number" min="0" max="30" value="0" style="width:65px"></label><label id="bl-wrap-label">Lagsäsongstext <input id="bl-label" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-result">Resultattext <input id="bl-result" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-border">Kantlinje <input id="bl-border" type="number" min="0" max="4" value="0" style="width:65px"></label><label id="bl-wrap-grid">Stödlinjer (%) <input id="bl-grid" type="number" min="0" max="100" value="10" style="width:65px"></label><label><input id="bl-bold" type="checkbox"> Fet resultattext</label><label><input id="bl-gridY" type="checkbox" checked> Vågräta stödlinjer</label><label>Snabbval <select id="bl-preset"><option value="">Välj utseende</option><option value="compact">Kompakt</option><option value="airy">Luftigt</option><option value="presentation">Presentation</option></select></label></div></details>
+                </details><details style="margin:8px 0"><summary style="cursor:pointer">Diagramutseende</summary><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0"><label>Opacitet staplar <input id="bar-opacity" type="range" min="10" max="100" value="70" style="vertical-align:middle"> <output id="bar-opacity-value">70 %</output></label><button type="button" id="bar-reset-look">Återställ utseende</button></div><div id="bar-look-controls" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0"><label>Höjdläge <select id="bl-mode"><option value="fixed">Fast stapelhöjd</option><option value="fit">Fast diagramhöjd</option><option value="auto">Automatiskt</option></select></label><label id="bl-wrap-thick">Stapelhöjd <input id="bl-thick" type="number" min="8" max="80" value="20" style="width:65px"></label><label id="bl-wrap-height">Diagramhöjd <input id="bl-height" type="number" min="200" max="3000" value="600" style="width:65px"></label><label id="bl-wrap-space">Höjdutrymme per lagsäsong <input id="bl-space" type="number" min="8" max="150" value="28" style="width:65px"></label><label id="bl-wrap-padding">Extra diagramutrymme <input id="bl-padding" type="number" min="0" max="300" value="50" style="width:65px"></label><label id="bl-wrap-minimum">Minsta diagramhöjd <input id="bl-minimum" type="number" min="100" max="3000" value="200" style="width:65px"></label><label id="bl-wrap-gap">Mellanrum <input id="bl-gap" type="number" min="0" max="30" value="8" style="width:65px"></label><label id="bl-wrap-radius">Rundade hörn <input id="bl-radius" type="number" min="0" max="30" value="0" style="width:65px"></label><label id="bl-wrap-label">Lagsäsongstext <input id="bl-label" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-result">Resultattext <input id="bl-result" type="number" min="8" max="24" value="12" style="width:65px"></label><label id="bl-wrap-border">Kantlinje <input id="bl-border" type="number" min="0" max="4" value="0" style="width:65px"></label><label id="bl-wrap-grid">Stödlinjer (%) <input id="bl-grid" type="number" min="0" max="100" value="10" style="width:65px"></label><label><input id="bl-bold" type="checkbox"> Fet resultattext</label><label><input id="bl-gridY" type="checkbox" checked> Vågräta stödlinjer</label><label>Snabbval <select id="bl-preset"><option value="">Välj utseende</option><option value="compact">Kompakt</option><option value="airy">Luftigt</option><option value="presentation">Presentation</option></select></label></div></details>
 <div class="diagram-heading-controls"><label><input type="checkbox" id="bar-heading-enabled" checked> Inkludera rubrik</label> <button type="button" id="bar-heading-edit">Anpassa rubrik och beskrivning</button></div>
 <dialog class="diagram-heading-dialog" id="bar-heading-dialog"><h3>Rubrik och beskrivning</h3><label>Aktuell standardrubrik</label><p id="bar-heading-standard"></p><label for="bar-heading-own">Egen rubrik (tom = standardrubrik)</label><input id="bar-heading-own" type="text"><label for="bar-heading-description">Beskrivning (frivillig)</label><textarea id="bar-heading-description" rows="4"></textarea><label>Rubrikjustering</label><select id="bar-heading-align"><option value="left">Vänsterställd</option><option value="center">Centrerad</option></select><details><summary>Infoga dynamiska platshållare</summary><div id="bar-heading-tokens" class="heading-tokens"></div><small>Klicka för att infoga i senast valt textfält.</small></details><label>Förhandsvisning</label><p id="bar-heading-preview" style="white-space:pre-wrap"></p><p id="bar-heading-warning" hidden></p><div><button type="button" id="bar-heading-reset">Återställ</button> <button type="button" id="bar-heading-close">Klar</button></div></dialog>
+</details>
 <div class="diagram-heading-display"><h3 id="bar-heading-title"></h3><div id="bar-heading-body" class="diagram-heading-body" hidden></div></div>
         <div class="chart-container">
             <div id="loading-indicator" class="loading-indicator">
@@ -2993,9 +3010,9 @@
 
 
 <details id="rank-visual" style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px">
-<summary style="cursor:pointer;font-weight:bold">Linjediagram</summary>
-<div class="diagram-photo-row"><button id="export-line-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av linjediagrammet" title="Ta bild av linjediagrammet">📸</button></div>
-<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0">
+<summary class="diagram-summary"><span class="diagram-summary-label">Linjediagram<span id="line-summary-title" class="diagram-summary-title"></span></span><span class="diagram-photo-row"><button id="export-line-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av linjediagrammet" title="Ta bild av linjediagrammet">📸</button></span></summary>
+
+<details class="diagram-settings local-diagram-settings"><summary>Inställningar för linjediagrammet</summary><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0">
 <label>Statistik: <select id="line-metric"></select></label>
 <label id="line-calc-wrap">Beräkning: <select id="line-calc"><option value="sum">Ackumulerat</option><option value="avg">Genomsnitt hittills</option><option value="rolling">Rullande summa</option><option value="rollingavg">Rullande genomsnitt</option><option value="single">Enskild match</option></select></label>
 <label id="line-window-wrap">Fönster: <input id="line-window" type="number" min="1" step="1" value="5" style="width:65px"> matcher</label>
@@ -3014,6 +3031,7 @@
 </div><div id="rank-status" aria-live="polite" style="font-size:.9em;margin-bottom:8px"></div>
 <div class="diagram-heading-controls"><label><input type="checkbox" id="line-heading-enabled" checked> Inkludera rubrik</label> <button type="button" id="line-heading-edit">Anpassa rubrik och beskrivning</button></div>
 <dialog class="diagram-heading-dialog" id="line-heading-dialog"><h3>Rubrik och beskrivning</h3><label>Aktuell standardrubrik</label><p id="line-heading-standard"></p><label for="line-heading-own">Egen rubrik (tom = standardrubrik)</label><input id="line-heading-own" type="text"><label for="line-heading-description">Beskrivning (frivillig)</label><textarea id="line-heading-description" rows="4"></textarea><label>Rubrikjustering</label><select id="line-heading-align"><option value="left">Vänsterställd</option><option value="center">Centrerad</option></select><details><summary>Infoga dynamiska platshållare</summary><div id="line-heading-tokens" class="heading-tokens"></div><small>Klicka för att infoga i senast valt textfält.</small></details><label>Förhandsvisning</label><p id="line-heading-preview" style="white-space:pre-wrap"></p><p id="line-heading-warning" hidden></p><div><button type="button" id="line-heading-reset">Återställ</button> <button type="button" id="line-heading-close">Klar</button></div></dialog>
+</details>
 <div class="diagram-heading-display"><h3 id="line-heading-title"></h3><div id="line-heading-body" class="diagram-heading-body" hidden></div></div>
 <div id="line-canvas-wrap" style="position:relative;height:460px"><canvas id="rank-canvas"></canvas></div>
 <small>Hela grundseriens matchnummer, oberoende av globalt matchurval. Klicka på en lagsäsong i teckenförklaringen för att dölja/visa kurvan.</small>
@@ -3427,7 +3445,7 @@ function diagramStandardHeading(k,context=headingContext(k)){
  return 'Poäng '+context.tidsposition+(context.sorteringstext?', '+context.sorteringstext:'');
 }
 function headingResolve(text,context,missing){return text.replace(/\{\{([^{}]+)\}\}/g,(token,key)=>{key=key.trim();if(!Object.hasOwn(context,key)||context[key]===null){missing.add(key);return token;}return context[key];});}
-function refreshDiagramHeading(k){const get=s=>document.getElementById(k+'-heading-'+s),context=headingContext(k),missing=new Set();const standard=diagramStandardHeading(k,context);get('standard').textContent=standard;get('title').textContent=headingResolve(get('own').value.trim()||standard,context,missing);get('title').hidden=!get('enabled').checked;get('title').style.textAlign=get('align').value;get('body').textContent=headingResolve(get('description').value,context,missing);get('body').hidden=!get('description').value.trim();get('preview').textContent=[get('title').hidden?'':get('title').textContent,get('body').textContent].filter(Boolean).join('\n');get('warning').textContent=missing.size?'Otillgängliga eller okända platshållare: '+[...missing].join(', '):'';get('warning').hidden=!missing.size;}
+function refreshDiagramHeading(k){const get=s=>document.getElementById(k+'-heading-'+s),context=headingContext(k),missing=new Set();const standard=diagramStandardHeading(k,context);get('standard').textContent=standard;get('title').textContent=headingResolve(get('own').value.trim()||standard,context,missing);get('title').hidden=!get('enabled').checked;const summaryTitle=document.getElementById(k+'-summary-title');if(summaryTitle)summaryTitle.textContent=get('title').hidden?'':' – '+get('title').textContent;get('title').style.textAlign=get('align').value;get('body').textContent=headingResolve(get('description').value,context,missing);get('body').hidden=!get('description').value.trim();get('preview').textContent=[get('title').hidden?'':get('title').textContent,get('body').textContent].filter(Boolean).join('\n');get('warning').textContent=missing.size?'Otillgängliga eller okända platshållare: '+[...missing].join(', '):'';get('warning').hidden=!missing.size;}
 function diagramHeadingText(k){const get=s=>document.getElementById(k+'-heading-'+s);return [get('enabled').checked?'Ja':'Nej',get('own').value,get('description').value,get('align').value==='center'?'Centrerad':'Vänsterställd'];}
 function applyDiagramHeading(k,values){const get=s=>document.getElementById(k+'-heading-'+s);get('enabled').checked=values[0]!=='Nej';get('own').value=values[1]||'';get('description').value=values[2]||'';get('align').value=values[3]==='Centrerad'?'center':'left';}
 function barSortMetric(){return document.getElementById('bar-sort').value;}
@@ -16020,6 +16038,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
  };
 })();
 </script>
+<script>document.querySelectorAll(".diagram-summary button").forEach(button=>button.addEventListener("click",event=>event.preventDefault()));</script>
 </body>
 
 </html>
