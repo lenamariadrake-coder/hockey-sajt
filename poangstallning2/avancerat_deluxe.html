@@ -2951,7 +2951,7 @@
         </details>
 
 
-        <details class="diagram-settings shared-diagram-settings"><summary>Gemensamma diagraminställningar</summary><div class="controls-wrapper">
+        <details class="diagram-settings shared-diagram-settings" open><summary>Gemensamma diagraminställningar</summary><div class="controls-wrapper">
             <div class="main-control-groups">
                 <div class="control-group">
                     <strong>Tidsaxel:</strong>
@@ -14319,6 +14319,10 @@ function refreshRankVisual() {
    // A manually shortened display is not an unfinished season endpoint.
    if(byDate){if(p.games!==games[i].length||p.date<games[i].at(-1).date)continue;}
    else if(p.x!==games[i].length)continue;
+   // Visa först när reglaget har passerat kurvans sista giltiga punkt.
+   // Datumlägets giltiga tabell-/statistikvärden mellan matcher är inte ett avbrott.
+   const timelineStep=Number(slider.value);
+   if(!Number.isFinite(timelineStep)||timelineStep<=p.x)continue;
    if(!Number.isFinite(pt.x)||!Number.isFinite(pt.y))continue;
    ctx.fillText(NO_ENTRY_ICON,Math.max(9,Math.min(c.width-9,pt.x)),Math.max(9,Math.min(c.height-9,pt.y)));
   }ctx.restore();
