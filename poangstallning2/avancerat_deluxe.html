@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Poängutveckling: Avancerat (Hockeyallsvenskan + SHL)</title>
+    <title>Poängutveckling: Avancerat (HockeyAllsvenskan + SHL)</title>
     <script src="../js/analytics.js" defer></script>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -2109,20 +2109,20 @@
             <h1 class="page-title">
                 <div class="title-dropdown">
                     <button id="dropdown-toggle-button" class="dropdown-toggle">
-                        Poängutveckling: Avancerat (Hockeyallsvenskan + SHL)
+                        Poängutveckling: Avancerat (HockeyAllsvenskan + SHL)
                         <span class="dropdown-arrow">&#9660;</span>
                     </button>
                     <div id="dropdown-menu-content" class="dropdown-menu">
                         <a href="../index.html" target="_self">&#127968; Till startsidan</a>
                         <hr>
-                        <a class="chosen">Avancerat (Hockeyallsvenskan + SHL)</a>
+                        <a class="chosen">Avancerat (HockeyAllsvenskan + SHL)</a>
                         <hr>
-                        <a href="ha_2021-2022.html" target="_self">Hockeyallsvenskan 2021/2022</a>
-                        <a href="ha_2022-2023.html" target="_self">Hockeyallsvenskan 2022/2023</a>
-                        <a href="ha_2023-2024.html" target="_self">Hockeyallsvenskan 2023/2024</a>
-                        <a href="ha_2024-2025.html" target="_self">Hockeyallsvenskan 2024/2025</a>
-                        <a href="ha_2025-2026.html" target="_self">Hockeyallsvenskan 2025/2026</a>
-                        <a href="ha_2026-2027.html" target="_self">Hockeyallsvenskan 2026/2027</a>
+                        <a href="ha_2021-2022.html" target="_self">HockeyAllsvenskan 2021/2022</a>
+                        <a href="ha_2022-2023.html" target="_self">HockeyAllsvenskan 2022/2023</a>
+                        <a href="ha_2023-2024.html" target="_self">HockeyAllsvenskan 2023/2024</a>
+                        <a href="ha_2024-2025.html" target="_self">HockeyAllsvenskan 2024/2025</a>
+                        <a href="ha_2025-2026.html" target="_self">HockeyAllsvenskan 2025/2026</a>
+                        <a href="ha_2026-2027.html" target="_self">HockeyAllsvenskan 2026/2027</a>
                         <hr>
                         <a href="nhl_2021-2022.html" target="_self">NHL 2021/2022</a>
                         <a href="nhl_2022-2023.html" target="_self">NHL 2022/2023</a>
@@ -2262,7 +2262,7 @@
                                                 <div class="series-format-heading">Serietillhörighet</div>
 
                                             <label><input type="checkbox" id="filter-league-all"> Alla</label>
-                                            <label><input type="checkbox" id="filter-league-ha" value="HA" checked> Hockeyallsvenskan</label>
+                                            <label><input type="checkbox" id="filter-league-ha" value="HA" checked> HockeyAllsvenskan</label>
                                             <label><input type="checkbox" id="filter-league-shl" value="SHL" checked> SHL</label>
                                                                                     </section>
                                             <section class="series-format-section" data-filter-group="season-length">
@@ -2830,11 +2830,11 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <!-- Hockeyallsvenskan 2024-2025, lag i alfabetisk ordning -->
+                                            <!-- HockeyAllsvenskan 2024-2025, lag i alfabetisk ordning -->
                                             <tr>
                                                 <td class="col-select"><input type="checkbox" disabled></td>
                                                 <td>AIK</td>
-                                                <td>Hockeyallsvenskan</td>
+                                                <td>HockeyAllsvenskan</td>
                                                 <td>2024-2025</td>
                                                 <td>5</td>
                                                 <td>final</td>
@@ -2842,7 +2842,7 @@
                                             <tr>
                                                 <td class="col-select"><input type="checkbox" disabled></td>
                                                 <td>Björklöven</td>
-                                                <td>Hockeyallsvenskan</td>
+                                                <td>HockeyAllsvenskan</td>
                                                 <td>2024-2025</td>
                                                 <td>4</td>
                                                 <td>kvart</td>
@@ -2850,7 +2850,7 @@
                                             <tr>
                                                 <td class="col-select"><input type="checkbox" disabled></td>
                                                 <td>Djurgården</td>
-                                                <td>Hockeyallsvenskan</td>
+                                                <td>HockeyAllsvenskan</td>
                                                 <td>2024-2025</td>
                                                 <td>1</td>
                                                 <td>mästare</td>
@@ -2858,7 +2858,7 @@
                                             <tr>
                                                 <td class="col-select"><input type="checkbox" disabled></td>
                                                 <td>Mora</td>
-                                                <td>Hockeyallsvenskan</td>
+                                                <td>HockeyAllsvenskan</td>
                                                 <td>2024-2025</td>
                                                 <td>7</td>
                                                 <td>kvart</td>
@@ -2866,7 +2866,7 @@
                                             <tr>
                                                 <td class="col-select"><input type="checkbox" disabled></td>
                                                 <td>Södertälje</td>
-                                                <td>Hockeyallsvenskan</td>
+                                                <td>HockeyAllsvenskan</td>
                                                 <td>2024-2025</td>
                                                 <td>3</td>
                                                 <td>semi</td>
@@ -7285,7 +7285,7 @@ function deluxeBarExtra(entry,endText=''){
         function mapLeagueCodeToLabel(leagueCode) {
             switch (leagueCode) {
                 case 'HA':
-                    return 'Hockeyallsvenskan';
+                    return 'HockeyAllsvenskan';
                 case 'SHL':
                     return 'SHL';
                 default:
@@ -8498,7 +8498,7 @@ function deluxeBarExtra(entry,endText=''){
                     <div class="historical-mini-block">
                         <h4>Ligor</h4>
                         <label><input type="checkbox" class="historical-all" data-group="league" checked> Alla</label>
-                        <label><input type="checkbox" class="historical-option" data-group="league" value="HA" checked> Hockeyallsvenskan</label>
+                        <label><input type="checkbox" class="historical-option" data-group="league" value="HA" checked> HockeyAllsvenskan</label>
                         <label><input type="checkbox" class="historical-option" data-group="league" value="SHL" checked> SHL</label>
                     </div>
                     <div class="historical-mini-block">
@@ -8632,7 +8632,7 @@ function deluxeBarExtra(entry,endText=''){
 
         function leagueNamesFromCodes(codes) {
             return Array.from(codes || []).map(code => {
-                if (code === 'HA') return 'Hockeyallsvenskan';
+                if (code === 'HA') return 'HockeyAllsvenskan';
                 if (code === 'SHL') return 'SHL';
                 return code;
             });
@@ -8886,7 +8886,7 @@ function deluxeBarExtra(entry,endText=''){
 
             // Basen beskriver alltid ligor + säsonger, även när allt är valt.
             const leagueText = ctx.activeLeagues.length === 2
-                ? 'SHL och Hockeyallsvenskan'
+                ? 'SHL och HockeyAllsvenskan'
                 : leagueNamesFromCodes(ctx.activeLeagues)[0];
 
             const seasons = ctx.hasSeasonFilters ? ctx.activeSeasons : [];
@@ -8967,10 +8967,10 @@ function deluxeBarExtra(entry,endText=''){
 
             // Liga ska alltid nämnas i historikförklaringen. Annars låter "spelade
             // säsongen före" som om vilken liga som helst vore godkänd, vilket inte
-            // stämmer: historiklagret gäller uttryckligen SHL och/eller Hockeyallsvenskan.
+            // stämmer: historiklagret gäller uttryckligen SHL och/eller HockeyAllsvenskan.
             const historicalLeagueNames = [];
             if (config.leagues.has('SHL')) historicalLeagueNames.push('SHL');
-            if (config.leagues.has('HA')) historicalLeagueNames.push('Hockeyallsvenskan');
+            if (config.leagues.has('HA')) historicalLeagueNames.push('HockeyAllsvenskan');
             const leagueText = joinSwedish(historicalLeagueNames, 'eller');
 
             if (!regularRestricted && !playoffRestricted) {
@@ -9155,10 +9155,10 @@ function deluxeBarExtra(entry,endText=''){
                 const regularText = Number.isFinite(rank) ? `Plats ${rank}` : 'ej avgjort';
 
                 // Resultatkolumnerna visar även vilken liga den historiska raden gäller.
-                // Hockeyallsvenskan förkortas till HA för att hålla tooltipen kompakt.
+                // HockeyAllsvenskan förkortas till HA för att hålla tooltipen kompakt.
                 const leagueLabelRaw = mapLeagueCodeToLabel(historyRow.league);
                 const leagueLabel = String(leagueLabelRaw || historyRow.league || '')
-                    .replace(/^Hockeyallsvenskan$/i, 'HA')
+                    .replace(/^HockeyAllsvenskan$/i, 'HA')
                     .trim();
                 const leagueSuffix = leagueLabel ? ` (${leagueLabel})` : '';
 
@@ -9171,7 +9171,7 @@ function deluxeBarExtra(entry,endText=''){
                 // Samma ligatillägg i slutspelsresultatet.
                 const leagueLabelRaw = mapLeagueCodeToLabel(historyRow.league);
                 const leagueLabel = String(leagueLabelRaw || historyRow.league || '')
-                    .replace(/^Hockeyallsvenskan$/i, 'HA')
+                    .replace(/^HockeyAllsvenskan$/i, 'HA')
                     .trim();
                 const leagueSuffix = leagueLabel ? ` (${leagueLabel})` : '';
 
@@ -10760,7 +10760,7 @@ function deluxeBarExtra(entry,endText=''){
                         const info = document.createElement('span');
                         info.className = 'format-info';
                         info.textContent = ' ⓘ';
-                        info.title = 'Hockeyallsvenskan 2005/2006 hade 15 lag eftersom ett lag uteslöts ur serien.';
+                        info.title = 'HockeyAllsvenskan 2005/2006 hade 15 lag eftersom ett lag uteslöts ur serien.';
                         info.setAttribute('aria-label', info.title);
                         label.append(info);
                     }
@@ -14817,7 +14817,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
     const openGroups = new Set(['Grunduppgifter']);
     const columnDescriptions = {
       "Lag": "Lagets namn och säsong.",
-      "Liga": "SHL eller Hockeyallsvenskan.",
+      "Liga": "SHL eller HockeyAllsvenskan.",
       "Säsong": "Säsongens beteckning.",
       "Grundserie": "Lagets slutplacering i grundserien.",
       "Antal lag": "Antal lag i samma liga och säsong.",
@@ -14992,7 +14992,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
         const matchBased=!['Lag','Liga','Säsong','Grundserie','Antal lag','Poäng','Poäng efter ettan','Poäng till ovanför','Poäng före nedanför','Poäng före jumbon','Poäng mot ligasnitt','Relativ placering %','Säsongsutfall','Slutspel','Slutspelsnivå','Utfallsvärde','Utfallskommentar','Seriesegrare','Mästare / uppflyttad','Nedflyttad','Kval nedåt','Ingenmansland','Målskillnad'].includes(id);
         if(!n && matchBased)return '–';
         const vals={
-          'Lag':r.teamLabel||r.team,'Liga':r.league==='HA'?'Hockeyallsvenskan':r.league==='SHL'?'SHL':r.league,
+          'Lag':r.teamLabel||r.team,'Liga':r.league==='HA'?'HockeyAllsvenskan':r.league==='SHL'?'SHL':r.league,
           'Säsong':r.seasonId,'Grundserie':r.regularSeasonRank,
           'Antal lag':o.leagueCount,'Seriematcher':n,'Första match':o.first,'Sista match':o.last,
           'Poäng':points,'Poäng/match':div(points,n),'Poängandel %':pct(points,3*n),
