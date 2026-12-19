@@ -2109,7 +2109,17 @@
 .diagram-summary-label {overflow-wrap:anywhere;}
 .diagram-summary-title {font-weight:500;}
 .diagram-summary .diagram-photo-row {display:inline-flex;vertical-align:middle;float:right;gap:6px;margin:0;}
-details:not([open]) > .diagram-summary .diagram-photo-row {display:none;}
+ .diagram-shell {border:1px solid #ccd3db;border-radius:8px;padding:12px;margin:8px 0;position:relative;}
+.diagram-shell > details {border:0!important;padding:0!important;margin:0!important;}
+.diagram-shell > details > summary {display:none;}
+.diagram-header {display:flex;align-items:center;gap:8px;}
+.diagram-header .diagram-toggle {flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;}
+.diagram-header .diagram-photo-row {display:flex;gap:6px;flex-shrink:0;margin:0;}
+.diagram-header button[aria-pressed="true"] {background:#dce8f5;}
+.diagram-shell > .local-diagram-settings[hidden] {display:none!important;}
+.diagram-shell > .export-offscreen {position:fixed!important;left:-100000px!important;top:0!important;visibility:hidden!important;pointer-events:none!important;}
+.diagram-shell > details[open]:not(.export-offscreen) {margin-top:8px!important;}
+
 .diagram-summary::after {content:'';display:block;clear:both;}
 .diagram-heading-display h3 {display:none;}
 .local-diagram-settings > summary {font-weight:normal;}
@@ -3445,7 +3455,7 @@ function diagramStandardHeading(k,context=headingContext(k)){
  return 'Poäng '+context.tidsposition+(context.sorteringstext?', '+context.sorteringstext:'');
 }
 function headingResolve(text,context,missing){return text.replace(/\{\{([^{}]+)\}\}/g,(token,key)=>{key=key.trim();if(!Object.hasOwn(context,key)||context[key]===null){missing.add(key);return token;}return context[key];});}
-function refreshDiagramHeading(k){const get=s=>document.getElementById(k+'-heading-'+s),context=headingContext(k),missing=new Set();const standard=diagramStandardHeading(k,context);get('standard').textContent=standard;get('title').textContent=headingResolve(get('own').value.trim()||standard,context,missing);get('title').hidden=!get('enabled').checked;const summaryTitle=document.getElementById(k+'-summary-title');if(summaryTitle)summaryTitle.textContent=get('title').hidden?'':' – '+get('title').textContent;get('title').style.textAlign=get('align').value;get('body').textContent=headingResolve(get('description').value,context,missing);get('body').hidden=!get('description').value.trim();get('preview').textContent=[get('title').hidden?'':get('title').textContent,get('body').textContent].filter(Boolean).join('\n');get('warning').textContent=missing.size?'Otillgängliga eller okända platshållare: '+[...missing].join(', '):'';get('warning').hidden=!missing.size;}
+function refreshDiagramHeading(k){const get=s=>document.getElementById(k+'-heading-'+s),context=headingContext(k),missing=new Set();const standard=diagramStandardHeading(k,context);get('standard').textContent=standard;get('title').textContent=headingResolve(get('own').value.trim()||standard,context,missing);get('title').hidden=!get('enabled').checked;const summaryTitle=document.getElementById(k+'-summary-title');if(summaryTitle)summaryTitle.textContent=' – '+get('title').textContent;get('title').style.textAlign=get('align').value;get('body').textContent=headingResolve(get('description').value,context,missing);get('body').hidden=!get('description').value.trim();get('preview').textContent=[get('title').hidden?'':get('title').textContent,get('body').textContent].filter(Boolean).join('\n');get('warning').textContent=missing.size?'Otillgängliga eller okända platshållare: '+[...missing].join(', '):'';get('warning').hidden=!missing.size;}
 function diagramHeadingText(k){const get=s=>document.getElementById(k+'-heading-'+s);return [get('enabled').checked?'Ja':'Nej',get('own').value,get('description').value,get('align').value==='center'?'Centrerad':'Vänsterställd'];}
 function applyDiagramHeading(k,values){const get=s=>document.getElementById(k+'-heading-'+s);get('enabled').checked=values[0]!=='Nej';get('own').value=values[1]||'';get('description').value=values[2]||'';get('align').value=values[3]==='Centrerad'?'center':'left';}
 function barSortMetric(){return document.getElementById('bar-sort').value;}
@@ -7255,7 +7265,7 @@ function deluxeBarExtra(entry,endText=''){
             );
 
             pointsChart.update();
-            if (document.getElementById("rank-visual")?.open) refreshRankVisual();
+            refreshRankVisual();
 
             // Uppdatera färgikonerna i filterlistan
             document.querySelectorAll('.color-picker-icon').forEach(icon => {
@@ -14201,6 +14211,7 @@ function lineValues(games,metric,calc,w){
 function refreshRankVisual() {
  for(const k of ['line-dot-size','line-focus-dot-size'])document.getElementById('wrap-'+k).hidden=!document.getElementById('line-dots').checked;
  const el=id=>document.getElementById(id);
+ refreshDiagramHeading('line');
  if (!el('rank-visual').open || !window.Chart) return;
  const metric=lineMetrics[el('line-metric').value]||lineMetrics.rank;
  const byDate=document.querySelector('input[name="timeline-mode"]:checked')?.value==='date';
@@ -14436,7 +14447,10 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
             const exportButton = document.getElementById(buttonId);
             if (!exportButton) return;
 
-            exportButton.addEventListener('click', function () {
+            exportButton.addEventListener('click', async function () {
+                let restore=()=>{};
+                try {
+                restore = await prepareDiagramExport(isLine?'line':'bar');
                 const source = document.getElementById(canvasId);
                 if (!source || !source.width || !source.height ||
                     !window.Chart || !Chart.getChart(source)) {
@@ -14491,6 +14505,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
                     console.error('Kunde inte exportera diagrammet:', error);
                     alert('Det gick inte att spara diagrammet som bild.');
                 }
+                } catch(error){console.error(error);alert('Det gick inte att förbereda diagrammet för export.');} finally { restore(); }
             });
             }
             bindExport('export-chart-image', 'points-chart', false);
@@ -16015,8 +16030,9 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
  if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<a||b>Number(slider.max)){status.textContent='Ange ett giltigt intervall.';return;}
  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime){status.textContent='WebM stöds inte i denna webbläsare.';return;}
  running=true;cancelled=false;controls.forEach(id=>el(id).disabled=true);el('film-close').textContent='Avbryt';progress.hidden=false;progress.max=b-a+1;progress.value=0;
- const original=Number(slider.value),source=el('points-chart');let stream,rec,raf=0,blobPromise,recordError;
+ const original=Number(slider.value),source=el('points-chart');let stream,rec,raf=0,blobPromise,recordError,restore=()=>{};
  try{
+ restore=await prepareDiagramExport('bar');
  stopPlayback();setStep(a);pointsChart.stop();pointsChart.update('none');await new Promise(requestAnimationFrame);
  const w=Math.round(source.getBoundingClientRect().width),h=Math.round(source.getBoundingClientRect().height),pad=24;
  if(!w||!h)throw Error('Diagrammet saknar storlek.');
@@ -16034,11 +16050,43 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-colors'
  if(!cancelled){status.textContent='Spelar in slutbild…';const until=performance.now()+hold;while(!cancelled&&performance.now()<until)await wait(40);}
  cancelAnimationFrame(raf);rec.stop();const blob=await blobPromise;if(recordError)throw recordError;
  if(!cancelled){if(!blob.size)throw Error('Inspelningen blev tom.');const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`avancerat-deluxe-animation-${a}-${b}.webm`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='Filmen är färdig.';}else status.textContent='Inspelningen avbröts.';
- }catch(e){status.textContent='Kunde inte exportera: '+e.message;console.error(e);}finally{cancelAnimationFrame(raf);if(rec&&rec.state!=='inactive')rec.stop();stream?.getTracks().forEach(t=>t.stop());try{setStep(original);}finally{running=false;controls.forEach(id=>el(id).disabled=false);el('film-close').textContent='Stäng';}}
+ }catch(e){status.textContent='Kunde inte exportera: '+e.message;console.error(e);}finally{cancelAnimationFrame(raf);if(rec&&rec.state!=='inactive')rec.stop();stream?.getTracks().forEach(t=>t.stop());try{setStep(original);}finally{restore();running=false;controls.forEach(id=>el(id).disabled=false);el('film-close').textContent='Stäng';}}
  };
 })();
 </script>
-<script>document.querySelectorAll(".diagram-summary button").forEach(button=>button.addEventListener("click",event=>event.preventDefault()));</script>
+<script>
+// Separera diagrammets synlighet från dess inställningar och exportknappar.
+const diagramShells = {};
+for (const [kind,id] of [['bar','bar-visual'],['line','rank-visual']]) {
+ const visual=document.getElementById(id), summary=visual.querySelector(':scope > summary');
+ const settings=visual.querySelector(':scope > .local-diagram-settings');
+ const shell=document.createElement('section');shell.className='diagram-shell';
+ visual.before(shell);shell.append(visual);
+ const header=document.createElement('div');header.className='diagram-header';shell.prepend(header);
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='diagram-toggle';toggle.setAttribute('aria-controls',id);
+ const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');toggle.append(arrow,summary.querySelector('.diagram-summary-label'));header.append(toggle);
+ const actions=summary.querySelector('.diagram-photo-row');header.append(actions);
+ const gear=document.createElement('button');gear.type='button';gear.className='title-icon title-icon-button';gear.textContent='⚙';gear.title='Diagraminställningar';gear.setAttribute('aria-label','Diagraminställningar');gear.setAttribute('aria-pressed','false');actions.prepend(gear);
+ const panel=document.createElement('div');panel.className=settings.className;panel.id=kind+'-local-settings';panel.hidden=true;settings.querySelector(':scope > summary').remove();while(settings.firstChild)panel.append(settings.firstChild);settings.remove();visual.before(panel);if(kind==='bar')shell.append(document.getElementById('bar-film-dialog'));gear.setAttribute('aria-controls',panel.id);
+ gear.onclick=()=>{panel.hidden=!panel.hidden;gear.setAttribute('aria-pressed',String(!panel.hidden));gear.setAttribute('aria-expanded',String(!panel.hidden));};gear.setAttribute('aria-expanded','false');
+ if(kind==='line'){const note=visual.querySelector(':scope > small');if(note)panel.append(note);}
+ const sync=()=>{const open=visual.open&&!visual.classList.contains('export-offscreen');arrow.textContent=open?'▾ ':'▸ ';toggle.setAttribute('aria-expanded',String(open));};
+ toggle.onclick=()=>{visual.open=!visual.open;sync();};visual.addEventListener('toggle',sync);sync();diagramShells[kind]={visual,shell,sync};
+}
+async function prepareDiagramExport(kind){
+ const {visual,shell,sync}=diagramShells[kind];
+ const hidden=!visual.open;
+ const restore=()=>{if(hidden){visual.open=false;visual.classList.remove('export-offscreen');visual.style.removeProperty('width');sync();}};
+ try {
+ if(hidden){visual.style.width=getComputedStyle(shell).width;visual.classList.add('export-offscreen');visual.open=true;sync();}
+ if(kind==='bar'){updateChart();if(pointsChart){pointsChart.resize();pointsChart.stop();pointsChart.update('none');}}
+ else {refreshRankVisual();}
+ await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+ const chart=Chart.getChart(document.getElementById(kind==='bar'?'points-chart':'rank-canvas'));if(chart){chart.resize();chart.stop();chart.update('none');}
+ return restore;
+ }catch(error){restore();throw error;}
+}
+</script>
 </body>
 
 </html>
