@@ -2124,6 +2124,13 @@
 .diagram-heading-display h3 {display:none;}
 .local-diagram-settings > summary {font-weight:normal;}
 #bar-visual,#rank-visual {margin:8px 0!important;}
+
+/* Keep page actions in normal layout flow, without overlapping. */
+.page-title-row > .title-icons {position:static;flex-shrink:0;order:-1;}
+.deluxe-page-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-shrink:0;}
+.deluxe-page-actions #deluxe-text-open,.deluxe-page-actions #deluxe-reset-storage {position:static;margin:0;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#5f2570;padding:7px 11px;font:inherit;font-size:.85rem;cursor:pointer;white-space:nowrap;}
+.deluxe-page-actions #deluxe-reset-storage:hover {background:#f7f2fa;border-color:#aa86b8;}
+@media(max-width:1000px){.page-title-row{flex-wrap:wrap;}.deluxe-page-actions{flex:1 0 100%;flex-wrap:wrap;}}
 </style>
 </head>
 
@@ -2175,7 +2182,10 @@
                 </a-->
                 <!--a href="faq.html" class="title-icon faq-icon faq-large"><span class="faq-icon-symbol">?</span></a-->
             </div>
+            <div class="deluxe-page-actions">
+            <button type="button" id="deluxe-reset-storage" title="Radera lokalt sparade inställningar för Avancerat Deluxe och ladda om sidan">↻ Återställ allt</button>
             <button type="button" id="deluxe-text-open" aria-haspopup="dialog">✎ Redigera urval som text</button>
+            </div>
         </div>
 
         <dialog id="deluxe-text-dialog" aria-labelledby="deluxe-text-title">
@@ -16092,6 +16102,26 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-display
 })();
 </script>
 <script>
+// Återställ endast Avancerat Deluxes lokalt sparade inställningar.
+function isDeluxeStorageKey(key) {
+ return typeof key === 'string' && /^(SHL_DELUXE_|DELUXE_|avancerat-deluxe-)/.test(key);
+}
+document.getElementById('deluxe-reset-storage').addEventListener('click', () => {
+ if (!window.confirm('Återställa Avancerat Deluxe?\n\nAlla lokalt sparade inställningar för Avancerat Deluxe, inklusive egna färger, raderas. Sidan laddas sedan om.')) return;
+ try {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+   const key = localStorage.key(i);
+   if (isDeluxeStorageKey(key)) keys.push(key);
+  }
+  for (const key of keys) localStorage.removeItem(key);
+ } catch (error) {
+  window.alert('Kunde inte återställa alla sparade inställningar: ' + error.message);
+  return;
+ }
+ window.location.reload();
+});
+
 // Separera diagrammets synlighet från dess inställningar och exportknappar.
 const diagramShells = {};
 for (const [kind,id] of [['bar','bar-visual'],['line','rank-visual']]) {
@@ -16103,7 +16133,7 @@ for (const [kind,id] of [['bar','bar-visual'],['line','rank-visual']]) {
  const toggle=document.createElement('button');toggle.type='button';toggle.className='diagram-toggle';toggle.setAttribute('aria-controls',id);
  const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');toggle.append(arrow,summary.querySelector('.diagram-summary-label'));header.append(toggle);
  const actions=summary.querySelector('.diagram-photo-row');header.append(actions);
- const gear=document.createElement('button');gear.type='button';gear.className='title-icon title-icon-button';gear.textContent='⚙';gear.title='Diagraminställningar';gear.setAttribute('aria-label','Diagraminställningar');gear.setAttribute('aria-pressed','false');actions.prepend(gear);
+ const gear=document.createElement('button');gear.type='button';gear.className='title-icon title-icon-button';gear.textContent='⚙';gear.title='Diagraminställningar';gear.setAttribute('aria-label','Diagraminställningar');gear.setAttribute('aria-pressed','false');header.prepend(gear);
  const panel=document.createElement('div');panel.className=settings.className;panel.id=kind+'-local-settings';panel.hidden=true;settings.querySelector(':scope > summary').remove();while(settings.firstChild)panel.append(settings.firstChild);settings.remove();visual.before(panel);if(kind==='bar')shell.append(document.getElementById('bar-film-dialog'));gear.setAttribute('aria-controls',panel.id);
  gear.onclick=()=>{panel.hidden=!panel.hidden;gear.setAttribute('aria-pressed',String(!panel.hidden));gear.setAttribute('aria-expanded',String(!panel.hidden));};gear.setAttribute('aria-expanded','false');
  if(kind==='line'){const note=visual.querySelector(':scope > small');if(note)panel.append(note);}
