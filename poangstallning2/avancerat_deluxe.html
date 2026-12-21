@@ -2105,6 +2105,8 @@
 .diagram-settings {border:1px solid #dce1e6;border-radius:7px;padding:8px 12px;margin:8px 0;}
 .diagram-settings > summary {cursor:pointer;font-weight:600;}
 .shared-diagram-settings .controls-wrapper,.diagram-local-controls {margin:8px 0 0;}
+.deluxe-sort-group {flex:1 1 100%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:8px;border:1px solid #e0e4e9;border-radius:6px;}
+.deluxe-sort-row {max-width:100%;}
 .diagram-summary {cursor:pointer;font-weight:bold;}
 .diagram-summary-label {overflow-wrap:anywhere;}
 .diagram-summary-title {font-weight:500;}
@@ -2974,7 +2976,7 @@
                     <label><input type="radio" name="axis-scale" value="seasonMax"> Max för säsongen</label>
                     <label><input type="radio" name="axis-scale" value="dynamic"> Flexibel</label>
                 </div>
-<div class="control-group"><strong>Stapelordning:</strong><span class="placement-lock-control">
+<div class="deluxe-sort-group"><strong>Stapeldiagrammens sortering</strong><div class="control-group deluxe-sort-row" data-chart-id="bar-1" style="flex-wrap:wrap"><strong id="bar-sort-heading">Stapeldiagrammets sortering:</strong><select id="bar-sort"><option value="base">Följ lagbrickorna</option><option value="points">Poäng</option><option value="avg">Poäng/match</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select><button type="button" id="bar-sort-direction" title="Vänd sorteringsordningen" aria-label="Vänd sorteringsordningen">↓↑</button><input type="checkbox" id="bar-sort-reverse" hidden><input type="checkbox" id="sort-by-placement" hidden></div><div class="control-group"><strong>Stapelordning:</strong><span class="placement-lock-control">
                     <button type="button" id="lock-placement-order" disabled>
                         <span aria-hidden="true">🔒</span>
                         <span>Lås ordningen</span>
@@ -2985,7 +2987,7 @@
                     <span class="placement-lock-status-text" id="placement-lock-status-text"></span>
                     <button type="button" id="unlock-placement-order">Lås upp</button>
                 </span>
-</div>
+</div></div>
 
             </div>
         </div>
@@ -2994,7 +2996,7 @@
         <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary class="diagram-summary"><span class="diagram-summary-label">Stapeldiagram<span id="bar-summary-title" class="diagram-summary-title"></span></span><span class="diagram-photo-row"><button id="export-chart-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av stapeldiagrammet" title="Ta bild av stapeldiagrammet">📸</button><button id="export-bar-film" class="title-icon title-icon-button" type="button" title="Exportera animation" aria-label="Exportera animation">🎬</button></span></summary>
 
 <dialog id="bar-film-dialog" class="diagram-heading-dialog"><h3>Exportera animation</h3><p id="film-axis"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label>Från steg<input id="film-from" type="number" min="0" value="0"></label><label>Till steg<input id="film-to" type="number" min="0"></label><label>Sekunder per steg<select id="film-speed"><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option></select></label><label>Paus vid slutbild<select id="film-end"><option>0</option><option>1</option><option selected>3</option><option>5</option></select></label><label>Upplösning<select id="film-scale"><option value="1">1×</option><option value="2" selected>2×</option></select></label><label>Format<select disabled><option>WebM</option></select></label></div><p>Inspelningen sker i realtid. Behåll fliken synlig under exporten.</p><p id="film-status" role="status" aria-live="polite"></p><progress id="film-progress" hidden style="width:100%"></progress><div><button id="film-start" type="button">Spela in och spara</button> <button id="film-close" type="button">Stäng</button></div></dialog>
-<details class="diagram-settings local-diagram-settings"><summary>Inställningar för stapeldiagrammet</summary><div class="controls-wrapper diagram-local-controls"><div class="control-group" style="flex-wrap:wrap"><strong>Stapeldiagrammets sortering:</strong><select id="bar-sort"><option value="base">Följ lagbrickorna</option><option value="points">Poäng</option><option value="avg">Poäng/match</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select><button type="button" id="bar-sort-direction" title="Vänd sorteringsordningen" aria-label="Vänd sorteringsordningen">↓↑</button><input type="checkbox" id="bar-sort-reverse" hidden><input type="checkbox" id="sort-by-placement" hidden></div></div>                <details id="bar-display-options" class="bar-display-options">
+<details class="diagram-settings local-diagram-settings"><summary>Inställningar för stapeldiagrammet</summary>                <details id="bar-display-options" class="bar-display-options">
                     <summary>Visningsalternativ för stapeldiagrammet</summary>
                     <div class="bar-display-content">
                         <div class="bar-display-section">
@@ -3196,7 +3198,14 @@
         const defaultBarChart = createDeluxeChartState('bar-1', 'bar', 'points-chart');
         const defaultLineChart = createDeluxeChartState('line-1', 'line', 'rank-canvas');
         const opacityStorageKey = 'DELUXE_DIAGRAM_OPACITY_V1';
-        let diagramOpacity = {bar:70, line:100, muted:20};
+        defaultBarChart.settings.opacity = 70;
+        defaultLineChart.settings.opacity = 100;
+        defaultLineChart.settings.mutedOpacity = 20;
+        const diagramOpacity = {
+            get bar(){return defaultBarChart.settings.opacity;}, set bar(v){defaultBarChart.settings.opacity=v;},
+            get line(){return defaultLineChart.settings.opacity;}, set line(v){defaultLineChart.settings.opacity=v;},
+            get muted(){return defaultLineChart.settings.mutedOpacity;}, set muted(v){defaultLineChart.settings.mutedOpacity=v;}
+        };
         try {
             const saved = JSON.parse(localStorage.getItem(opacityStorageKey) || '{}');
             for (const key of Object.keys(diagramOpacity)) {
@@ -3462,7 +3471,7 @@ function headingContext(k){
  const entries=Array.from(document.querySelectorAll('#team-selection .team-item-wrapper')).filter(w=>w.querySelector('.team-checkbox')?.checked).map(w=>({meta:mainViewSelectedMeta[w.dataset.teamSeasonKey],key:w.dataset.teamSeasonKey,barKey:w.dataset.barKey||w.dataset.teamSeasonKey})).filter(x=>x.meta);
  const periods=entries.some(x=>deluxeSegmentRows?.some(r=>r.barKey===x.barKey&&r.interval));
  const unique=a=>[...new Set(a.filter(Boolean))];const seasons=unique(entries.map(x=>x.meta.seasonId)).sort();const leagues=unique(entries.map(x=>x.meta.league)).map(x=>x==='HA'?'HockeyAllsvenskan':x);
- const lock=placementOrderLock, metric=lock?.metric||barSortMetric(), asc=['ga','gaa','losses','losspct','zero'].includes(metric)!==!!(lock?lock.reverse:barSortReverse());
+ const lock=defaultBarChart.settings.placementOrderLock, metric=lock?.metric||barSortMetric(), asc=['ga','gaa','losses','losspct','zero'].includes(metric)!==!!(lock?lock.reverse:barSortReverse());
  const sort=metric==='base'?'':(barSortNames[metric]||'').toLocaleLowerCase('sv-SE'), direction=sort?(asc?'stigande':'fallande'):'', sortText=sort?'sorterat efter '+sort+' ('+direction+(lock?', '+getPlacementLockDescription(lock).toLocaleLowerCase('sv-SE'):'')+')':'';
  const position=!n?'före första matchen':date?'till och med '+time:periods?'efter '+n+' matcher i respektive period':'efter varje lags '+headingOrdinal(n)+' match';
  return {match:date?null:String(n),matchordinal:date?null:headingOrdinal(n),matchordning:date?null:headingOrdinalWord(n),datum:date&&n?time:null,tidsposition:position,sortering:k==='bar'?sort:null,sorteringsriktning:k==='bar'?direction:null,sorteringstext:k==='bar'?sortText:null,antal_lagsäsonger:String(unique(entries.map(x=>x.key)).length),antal_lag:String(unique(entries.map(x=>x.meta.team)).length),liga:leagues.join(', '),säsonger:seasons.length>1?seasons[0]+'–'+seasons.at(-1):seasons[0]||'',statistik:k==='bar'?'Poäng':document.getElementById('line-metric').selectedOptions[0]?.textContent||'Linjediagram'};
@@ -3477,11 +3486,17 @@ function diagramStandardHeading(k,context=headingContext(k)){
  return 'Poäng '+context.tidsposition+(context.sorteringstext?', '+context.sorteringstext:'');
 }
 function headingResolve(text,context,missing){return text.replace(/\{\{([^{}]+)\}\}/g,(token,key)=>{key=key.trim();if(!Object.hasOwn(context,key)||context[key]===null){missing.add(key);return token;}return context[key];});}
-function refreshDiagramHeading(k){const get=s=>document.getElementById(k+'-heading-'+s),context=headingContext(k),missing=new Set();const standard=diagramStandardHeading(k,context);get('standard').textContent=standard;get('title').textContent=headingResolve(get('own').value.trim()||standard,context,missing);get('title').hidden=!get('enabled').checked;const summaryTitle=document.getElementById(k+'-summary-title');if(summaryTitle)summaryTitle.textContent=' – '+get('title').textContent;get('title').style.textAlign=get('align').value;get('body').textContent=headingResolve(get('description').value,context,missing);get('body').hidden=!get('description').value.trim();get('preview').textContent=[get('title').hidden?'':get('title').textContent,get('body').textContent].filter(Boolean).join('\n');get('warning').textContent=missing.size?'Otillgängliga eller okända platshållare: '+[...missing].join(', '):'';get('warning').hidden=!missing.size;}
+function refreshDiagramHeading(k){const get=s=>document.getElementById(k+'-heading-'+s),context=headingContext(k),missing=new Set();const standard=diagramStandardHeading(k,context);get('standard').textContent=standard;get('title').textContent=headingResolve(get('own').value.trim()||standard,context,missing);get('title').hidden=!get('enabled').checked;const summaryTitle=document.getElementById(k+'-summary-title');if(summaryTitle)summaryTitle.textContent=' – '+get('title').textContent;if(k==='bar'&&defaultBarChart.controls?.sortHeading)defaultBarChart.controls.sortHeading.textContent='Stapeldiagram – '+get('title').textContent;get('title').style.textAlign=get('align').value;get('body').textContent=headingResolve(get('description').value,context,missing);get('body').hidden=!get('description').value.trim();get('preview').textContent=[get('title').hidden?'':get('title').textContent,get('body').textContent].filter(Boolean).join('\n');get('warning').textContent=missing.size?'Otillgängliga eller okända platshållare: '+[...missing].join(', '):'';get('warning').hidden=!missing.size;}
 function diagramHeadingText(k){const get=s=>document.getElementById(k+'-heading-'+s);return [get('enabled').checked?'Ja':'Nej',get('own').value,get('description').value,get('align').value==='center'?'Centrerad':'Vänsterställd'];}
 function applyDiagramHeading(k,values){const get=s=>document.getElementById(k+'-heading-'+s);get('enabled').checked=values[0]!=='Nej';get('own').value=values[1]||'';get('description').value=values[2]||'';get('align').value=values[3]==='Centrerad'?'center':'left';}
-function barSortMetric(){return document.getElementById('bar-sort').value;}
-function barSortReverse(){return document.getElementById('bar-sort-reverse').checked;}
+function chartControl(instance, key){
+ const control=instance.controls?.[key];
+ if(!control) throw new Error('Diagramkontroll saknas: '+instance.id+'/'+key);
+ return control;
+}
+defaultBarChart.controls={sort:document.getElementById('bar-sort'), reverse:document.getElementById('bar-sort-reverse'), direction:document.getElementById('bar-sort-direction'), sortEnabled:document.getElementById('sort-by-placement'), sortHeading:document.getElementById('bar-sort-heading')};
+function barSortMetric(instance=defaultBarChart){return chartControl(instance,'sort').value;}
+function barSortReverse(instance=defaultBarChart){return chartControl(instance,'reverse').checked;}
 function barSortValue(entry,metric=barSortMetric()){
  const n=entry.games||0, h=deluxeChartHistory(entry.key)?.[n]||{}, p=entry.points||0, gf=h.goalsFor||0,ga=h.goalsAgainst||0,w=h.wins||0,l=h.losses||0,t=h.three||0,z=h.zero||0;
  switch(metric){case 'base':return 0;case 'points':return p;case 'avg':return n?p/n:null;case 'gf':return gf;case 'gfa':return n?gf/n:null;case 'ga':return ga;case 'gaa':return n?ga/n:null;case 'gd':return gf-ga;case 'gda':return n?(gf-ga)/n:null;case 'games':return n;case 'wins':return w;case 'winpct':return n?100*w/n:null;case 'losses':return l;case 'losspct':return n?100*l/n:null;case 'three':return t;case 'zero':return z;}return null;
@@ -3581,10 +3596,10 @@ function deluxeBarExtra(entry,endText=''){
         // Låst placeringssortering. null = levande placeringssortering/inget lås.
         // När låset är aktivt sparas REFERENSTIDPUNKTEN, inte bara en lista med lag.
         // Därför kan även lag som väljs senare placeras korrekt vid den låsta tidpunkten.
-        let placementOrderLock = null;
+        defaultBarChart.settings.placementOrderLock = null;
         // Läsbar brygga för textredigeraren; låsets befintliga funktioner ändras inte.
         window.__deluxeTextReadPlacement = () => ({
-            lock: placementOrderLock ? { ...placementOrderLock } : null,
+            lock: defaultBarChart.settings.placementOrderLock ? { ...placementOrderLock } : null,
             dateKeys: [...activeDateKeysNoYear]
         });
 
@@ -3945,9 +3960,9 @@ function deluxeBarExtra(entry,endText=''){
         }
 
         function compareByLockedPlacement(a, b) {
-            const aSnapshot = getPlacementSnapshotAtReference(a.key, placementOrderLock);
-            const bSnapshot = getPlacementSnapshotAtReference(b.key, placementOrderLock);
-            return barSortCompare({...aSnapshot,key:a.key,label:a.label},{...bSnapshot,key:b.key,label:b.label},placementOrderLock.metric||'points',!!placementOrderLock.reverse);
+            const aSnapshot = getPlacementSnapshotAtReference(a.key, defaultBarChart.settings.placementOrderLock);
+            const bSnapshot = getPlacementSnapshotAtReference(b.key, defaultBarChart.settings.placementOrderLock);
+            return barSortCompare({...aSnapshot,key:a.key,label:a.label},{...bSnapshot,key:b.key,label:b.label},defaultBarChart.settings.placementOrderLock.metric||'points',!!defaultBarChart.settings.placementOrderLock.reverse);
         }
 
         function getPlacementLockDescription(reference) {
@@ -3959,7 +3974,7 @@ function deluxeBarExtra(entry,endText=''){
         }
 
         function syncPlacementLockUI() {
-            const checkbox = document.getElementById('sort-by-placement');
+            const checkbox = chartControl(defaultBarChart,'sortEnabled');
             const checkboxWrap = document.getElementById('placement-sort-checkbox-wrap');
             const lockButton = document.getElementById('lock-placement-order');
             const lockControl = lockButton?.closest('.placement-lock-control');
@@ -3967,10 +3982,10 @@ function deluxeBarExtra(entry,endText=''){
             const lockStatusText = document.getElementById('placement-lock-status-text');
             if (!checkbox || !lockButton || !lockStatus || !lockStatusText) return;
 
-            const isLocked = !!placementOrderLock;
+            const isLocked = !!defaultBarChart.settings.placementOrderLock;
             checkbox.disabled = isLocked;
-            document.getElementById("bar-sort").disabled=isLocked;
-            const direction=document.getElementById("bar-sort-direction");direction.disabled=isLocked||barSortMetric()==="base";direction.setAttribute("aria-pressed",String(barSortReverse()));direction.textContent=barSortReverse()?"↑↓":"↓↑";
+            chartControl(defaultBarChart,'sort').disabled=isLocked;
+            const direction=chartControl(defaultBarChart,'direction');direction.disabled=isLocked||barSortMetric()==="base";direction.setAttribute("aria-pressed",String(barSortReverse()));direction.textContent=barSortReverse()?"↑↓":"↓↑";
             if (checkboxWrap) {
                 checkboxWrap.classList.toggle('is-disabled', isLocked);
                 checkboxWrap.title = isLocked
@@ -3987,21 +4002,21 @@ function deluxeBarExtra(entry,endText=''){
             lockStatus.classList.toggle('hidden', !isLocked);
 
             if (isLocked) {
-                lockStatusText.innerHTML = `<span aria-hidden="true">🔒</span><span>${getPlacementLockDescription(placementOrderLock)}</span>`;
+                lockStatusText.innerHTML = `<span aria-hidden="true">🔒</span><span>${getPlacementLockDescription(defaultBarChart.settings.placementOrderLock)}</span>`;
             } else {
                 lockStatusText.textContent = '';
             }
         }
 
         function lockPlacementOrderAtCurrentStep() {
-            const checkbox = document.getElementById('sort-by-placement');
+            const checkbox = chartControl(defaultBarChart,'sortEnabled');
             if (!checkbox || !checkbox.checked) return;
 
             const mode = document.querySelector('input[name="timeline-mode"]:checked')?.value || 'matches';
             const step = parseInt(slider.value, 10) || 0;
 
             if (mode === 'matches') {
-                placementOrderLock = { mode: 'matches', step };
+                defaultBarChart.settings.placementOrderLock = { mode: 'matches', step };
             } else {
                 const dateKeys = Array.isArray(activeDateKeysNoYear) ? activeDateKeysNoYear : ['Start'];
                 const safeIndex = Math.max(0, Math.min(step, dateKeys.length - 1));
@@ -4009,10 +4024,10 @@ function deluxeBarExtra(entry,endText=''){
                 const label = dateKey === 'Start'
                     ? 'start'
                     : ((dateKeyToLabel && dateKeyToLabel[dateKey]) || dateKey);
-                placementOrderLock = { mode: 'date', dateKey, label };
+                defaultBarChart.settings.placementOrderLock = { mode: 'date', dateKey, label };
             }
 
-            placementOrderLock.metric=barSortMetric();placementOrderLock.reverse=barSortReverse();
+            defaultBarChart.settings.placementOrderLock.metric=barSortMetric();defaultBarChart.settings.placementOrderLock.reverse=barSortReverse();
             // Låset sparar bara referenstidpunkten. Lagbrickor och manuell ordning ändras inte.
 
             syncPlacementLockUI();
@@ -4020,7 +4035,7 @@ function deluxeBarExtra(entry,endText=''){
         }
 
         function unlockPlacementOrder() {
-            placementOrderLock = null;
+            defaultBarChart.settings.placementOrderLock = null;
             syncPlacementLockUI();
             updateChart();
         }
@@ -7014,7 +7029,7 @@ function deluxeBarExtra(entry,endText=''){
             const sortOrder = sortOrderElement ? sortOrderElement.value : 'alpha';
 
             // Kryssruta: sortera staplar efter placering (på aktuell tidpunkt)
-            const sortByPlacementElement = document.getElementById('sort-by-placement');
+            const sortByPlacementElement = chartControl(defaultBarChart,'sortEnabled');
             const sortByPlacement = sortByPlacementElement ? sortByPlacementElement.checked : false;
 
             // --- Basordning (alpha / chrono / manual) ---
@@ -7073,7 +7088,7 @@ function deluxeBarExtra(entry,endText=''){
 
             // ...men kan sorteras om efter placering för staplarna.
             // Med aktivt lås används placeringen vid den sparade referenstidpunkten.
-            if (placementOrderLock) {
+            if (defaultBarChart.settings.placementOrderLock) {
                 // Låsningen har företräde oavsett vilken chip-sortering som valts.
                 chartRenderData.sort(compareByLockedPlacement);
             } else if (barSortMetric()!=='base') {
@@ -13351,10 +13366,10 @@ function deluxeBarExtra(entry,endText=''){
             });
 
             // Kryssruta – sortera efter placering på aktuell tidpunkt
-            document.getElementById('bar-sort').addEventListener('change',()=>{document.getElementById('sort-by-placement').checked=barSortMetric()!=='base';syncPlacementLockUI();updateChart();});
-            document.getElementById('bar-sort-direction').addEventListener('click',()=>{const r=document.getElementById('bar-sort-reverse');r.checked=!r.checked;syncPlacementLockUI();updateChart();});
-            document.getElementById('bar-sort-reverse').addEventListener('change',()=>{syncPlacementLockUI();updateChart();});
-            const sortByPlacementCheckbox = document.getElementById('sort-by-placement');
+            chartControl(defaultBarChart,'sort').addEventListener('change',()=>{chartControl(defaultBarChart,'sortEnabled').checked=barSortMetric()!=='base';syncPlacementLockUI();updateChart();});
+            chartControl(defaultBarChart,'direction').addEventListener('click',()=>{const r=chartControl(defaultBarChart,'reverse');r.checked=!r.checked;syncPlacementLockUI();updateChart();});
+            chartControl(defaultBarChart,'reverse').addEventListener('change',()=>{syncPlacementLockUI();updateChart();});
+            const sortByPlacementCheckbox = chartControl(defaultBarChart,'sortEnabled');
             if (sortByPlacementCheckbox) {
                 sortByPlacementCheckbox.addEventListener('change', () => {
                     syncPlacementLockUI();
@@ -15823,7 +15838,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-display
     if(nextSegmentRows){
       requestedAxis='matches';
       if(requestedLock?.mode==='date') requestedLock=null;
-      if(placementOrderLock?.mode==='date') placementOrderLock=null;
+      if(defaultBarChart.settings.placementOrderLock?.mode==='date') defaultBarChart.settings.placementOrderLock=null;
     }
     // Kryssrutorna är arbetsurvalets befintliga gränssnitt.
     allRows.forEach(row=>{
@@ -15884,7 +15899,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-display
     barTextOverrides=Object.fromEntries(settings.filter(x=>x[0]==='bartext'&&x[1]!=='section'&&x[2]).map(x=>[x[1],x[2]]));
     if(barTextOrder.includes('possible')&&!barTextOrder.includes('points'))barTextOrder.splice(barTextOrder.indexOf('possible'),0,'points');barTextRender();updateChart();
     if(requestedLock!==undefined){
-      const checkbox=document.getElementById('sort-by-placement');
+      const checkbox=chartControl(defaultBarChart,'sortEnabled');
       const lockButton=document.getElementById('lock-placement-order');
       const unlockButton=document.getElementById('unlock-placement-order');
       const timelineSlider=document.getElementById('timeline-slider');
@@ -15899,7 +15914,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-display
           const radio=document.querySelector(`input[name="timeline-mode"][value="${lockAxis}"]`);
           if(radio){radio.checked=true;radio.dispatchEvent(new Event('change',{bubbles:true}));}
         }
-        if(!checkbox.checked){document.getElementById('bar-sort').value='points';document.getElementById('bar-sort').dispatchEvent(new Event('change',{bubbles:true}));}
+        if(!checkbox.checked){chartControl(defaultBarChart,'sort').value='points';chartControl(defaultBarChart,'sort').dispatchEvent(new Event('change',{bubbles:true}));}
         const max=Number(timelineSlider.max)||0;
         timelineSlider.value=Math.max(0,Math.min(max,requestedLock.step));
         timelineSlider.dispatchEvent(new Event('input',{bubbles:true}));
