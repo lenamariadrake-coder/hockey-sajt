@@ -3184,7 +3184,18 @@
             '#007bff', '#e61919', '#009e49', '#ff8000', '#8033cc', '#f2d000',
             '#00b8b8', '#ef509f', '#996033', '#8acc00', '#808080', '#000000'
         ];
-        const opacityStorageKey = 'SHL_DELUXE_DIAGRAM_OPACITY_V1';
+        // Diagraminstanser: identitet, renderingsobjekt och individuella inställningar.
+        // Tills vidare skapas ett diagram av varje typ; befintliga kontroller återanvänds.
+        const deluxeCharts = new Map();
+        function createDeluxeChartState(id, kind, canvasId) {
+            if (deluxeCharts.has(id)) throw new Error('Diagram-ID finns redan: ' + id);
+            const state = {id, kind, canvasId, chart: null, settings: {}, ui: null};
+            deluxeCharts.set(id, state);
+            return state;
+        }
+        const defaultBarChart = createDeluxeChartState('bar-1', 'bar', 'points-chart');
+        const defaultLineChart = createDeluxeChartState('line-1', 'line', 'rank-canvas');
+        const opacityStorageKey = 'DELUXE_DIAGRAM_OPACITY_V1';
         let diagramOpacity = {bar:70, line:100, muted:20};
         try {
             const saved = JSON.parse(localStorage.getItem(opacityStorageKey) || '{}');
@@ -3203,7 +3214,7 @@
 
         /* Gemensam palett: standardfärger + egna färger i localStorage. */
         const deluxePalette = (() => {
-            const STORAGE = 'SHL_DELUXE_CUSTOM_PALETTE_V1';
+            const STORAGE = 'DELUXE_CUSTOM_PALETTE_V1';
             const names = ['blå','röd','grön','orange','lila','gul','turkos','rosa','brun','lime','grå','svart'];
             const validHex = value => /^#[0-9a-f]{6}$/i.test(String(value));
             const toRgba = hex => renderPaletteColor(hex);
@@ -3273,7 +3284,7 @@
 
 const barLookDefaults = {"thick": 20, "height": 600, "space": 28, "padding": 50, "minimum": 200, "gap": 8, "radius": 0, "label": 12, "result": 12, "border": 0, "grid": 10, "mode": "auto", "bold": false, "gridY": true};
 const barLookBounds = {"thick": [8, 80], "height": [200, 3000], "space": [8, 150], "padding": [0, 300], "minimum": [100, 3000], "gap": [0, 30], "radius": [0, 30], "label": [8, 24], "result": [8, 24], "border": [0, 4], "grid": [0, 100]};
-let barLook = {...barLookDefaults};
+defaultBarChart.settings.look = {...barLookDefaults};
 function normalizeBarLook(raw){
  const out={...barLookDefaults};
  for(const [k,[lo,hi]] of Object.entries(barLookBounds)) if(Number.isFinite(raw?.[k]))out[k]=Math.max(lo,Math.min(hi,Math.round(raw[k])));
@@ -3281,17 +3292,17 @@ function normalizeBarLook(raw){
  for(const k of ['bold','gridY'])if(typeof raw?.[k]==='boolean')out[k]=raw[k];
  return out;
 }
-try{barLook=normalizeBarLook(JSON.parse(localStorage.getItem('DELUXE_BAR_LOOK_V1')));}catch(_){}
-function saveBarLook(){try{localStorage.setItem('DELUXE_BAR_LOOK_V1',JSON.stringify(barLook));}catch(_){}}
+try{defaultBarChart.settings.look=normalizeBarLook(JSON.parse(localStorage.getItem('DELUXE_BAR_LOOK_V1')));}catch(_){}
+function saveBarLook(){try{localStorage.setItem('DELUXE_BAR_LOOK_V1',JSON.stringify(defaultBarChart.settings.look));}catch(_){}}
 function applyBarLook(count){
- if(!pointsChart)return;
- const n=Math.max(1,count), b=barLook;
+ if(!defaultBarChart.chart)return;
+ const n=Math.max(1,count), b=defaultBarChart.settings.look;
  let thick=b.mode==='fixed'?b.thick:Math.max(1,(b.height-50)/n-b.gap);
  const total=b.mode==='auto'?Math.max(b.minimum,count*b.space+b.padding):b.mode==='fit'?Math.max(b.height,n+50):Math.max(200,Math.ceil(n*(thick+b.gap)+50));
  chartContainer.style.height=total+'px';
- const ds=pointsChart.data.datasets[0];
+ const ds=defaultBarChart.chart.data.datasets[0];
  if(b.mode==='auto'){delete ds.barThickness;delete ds.maxBarThickness;}else{ds.barThickness=thick;ds.maxBarThickness=thick;}ds.borderRadius=b.radius;ds.borderWidth=b.border;ds.borderColor='rgba(0,0,0,.45)';
- const scales=pointsChart.options.scales;
+ const scales=defaultBarChart.chart.options.scales;
  scales.y.ticks.font={size:b.label};scales.y.ticks.autoSkip=false;
  scales.x.grid.color='rgba(0,0,0,'+b.grid/100+')';
  scales.y.grid.color='rgba(0,0,0,'+b.grid/100+')';scales.y.grid.display=b.gridY;
@@ -3685,17 +3696,17 @@ function deluxeBarExtra(entry,endText=''){
         const chartCanvas = document.getElementById('points-chart');
         const chartCtx = chartCanvas.getContext('2d');
         const loadingIndicator = document.getElementById('loading-indicator');
-        let pointsChart; // Deklareras här, initieras efter datahämtning
+        // Stapeldiagrammets renderingsobjekt lagras i defaultBarChart.chart.
         // --- NYTT: Stäng/öppna Chart.js tooltip när paletten är öppen ---
         let chartTooltipWasEnabled = true;
 
         function setChartTooltipEnabled(enabled, reason) {
-            if (!pointsChart || !pointsChart.options || !pointsChart.options.plugins || !pointsChart.options.plugins.tooltip) {
+            if (!defaultBarChart.chart || !defaultBarChart.chart.options || !defaultBarChart.chart.options.plugins || !defaultBarChart.chart.options.plugins.tooltip) {
                 console.log('[TOOLTIP][TOGGLE] skip (chart/options not ready)', { enabled, reason });
                 return;
             }
 
-            const tooltipOpt = pointsChart.options.plugins.tooltip;
+            const tooltipOpt = defaultBarChart.chart.options.plugins.tooltip;
 
             // Spara ursprungsläget när vi stänger av första gången
             if (!enabled) {
@@ -3709,7 +3720,7 @@ function deluxeBarExtra(entry,endText=''){
                 clearChartTooltip('tooltip disabled: ' + reason);
             }
 
-            pointsChart.update('none');
+            defaultBarChart.chart.update('none');
 
             // console.log('[TOOLTIP][TOGGLE]', { enabled, reason, chartTooltipWasEnabled });
         }
@@ -3722,23 +3733,23 @@ function deluxeBarExtra(entry,endText=''){
 
         // --- TOOLTIP HELPERS (NYTT) ---
         function clearChartTooltip(reason) {
-            // if (!pointsChart || !pointsChart.tooltip) {
+            // if (!defaultBarChart.chart || !defaultBarChart.chart.tooltip) {
             // console.log('[TOOLTIP][CLEAR] skip', { reason });
             // return;
             // }
 
             // 1) Nollställ aktiva element
-            pointsChart.tooltip.setActiveElements([], { x: 0, y: 0 });
+            defaultBarChart.chart.tooltip.setActiveElements([], { x: 0, y: 0 });
 
             // 2) Tvinga tooltip till "osynligt" läge
-            pointsChart.tooltip.opacity = 0;
+            defaultBarChart.chart.tooltip.opacity = 0;
 
             // 3) Rensa interna positioner (viktigt!)
-            pointsChart.tooltip._active = [];
-            pointsChart.tooltip._eventPosition = undefined;
+            defaultBarChart.chart.tooltip._active = [];
+            defaultBarChart.chart.tooltip._eventPosition = undefined;
 
             // 4) Rita om utan animation
-            pointsChart.update('none');
+            defaultBarChart.chart.update('none');
 
             // console.log('[TOOLTIP][CLEAR] force-cleared', { reason });
         }
@@ -5548,7 +5559,7 @@ function deluxeBarExtra(entry,endText=''){
                 const yAxis = chart.scales.y;
 
                 ctx.save();
-                ctx.font = `${barLook.bold?'bold ':''}${barLook.result}px system-ui, sans-serif`;
+                ctx.font = `${defaultBarChart.settings.look.bold?'bold ':''}${defaultBarChart.settings.look.result}px system-ui, sans-serif`;
                 ctx.fillStyle = '#333';
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'middle';
@@ -5616,7 +5627,7 @@ function deluxeBarExtra(entry,endText=''){
                     const x = zeroX;        // börja vid stapelns "start"
                     const y = barElement.y; // mitt på stapeln i höjdled
 
-                    if(barElement.height < barLook.result + 2)return;
+                    if(barElement.height < defaultBarChart.settings.look.result + 2)return;
                     const tx=zeroX+4;
                     const area=chart.chartArea;
                     const left=Math.min(barElement.x,barElement.base),right=Math.max(barElement.x,barElement.base);
@@ -5963,7 +5974,7 @@ function deluxeBarExtra(entry,endText=''){
         }
 
         function initializeChart() {
-            pointsChart = new Chart(chartCtx, {
+            defaultBarChart.chart = new Chart(chartCtx, {
                 type: 'bar',
                 data: {
                     labels: [],
@@ -6429,7 +6440,7 @@ function deluxeBarExtra(entry,endText=''){
             const hasMonth=!!deluxeSegmentRows?.some(item=>item.interval && deluxeMonthSet(item.interval));
             monthAutoWrap.hidden=!hasMonth;
             monthAutoWrap.style.display=hasMonth?"":"none";
-            if (!pointsChart) return;
+            if (!defaultBarChart.chart) return;
 
             const selectedTeams = Array.from(document.querySelectorAll('.team-checkbox:checked'));
             const selectedTeamNames = selectedTeams.map(cb => cb.value);
@@ -6962,10 +6973,10 @@ function deluxeBarExtra(entry,endText=''){
             }
 
             // Applicera på Chart.js-axeln
-            if (pointsChart.options &&
-                pointsChart.options.scales &&
-                pointsChart.options.scales.x) {
-                pointsChart.options.scales.x.max = xMax;
+            if (defaultBarChart.chart.options &&
+                defaultBarChart.chart.options.scales &&
+                defaultBarChart.chart.options.scales.x) {
+                defaultBarChart.chart.options.scales.x.max = xMax;
             }
 
             // console.log('[axis-scale debug]', {
@@ -6991,11 +7002,11 @@ function deluxeBarExtra(entry,endText=''){
             // Sätt maxvärde för poängaxeln
             //        const axisOption = document.querySelector('input[name="axis-scale"]:checked').value;
             //        switch (axisOption) {
-            //            case 'seasonMax': pointsChart.options.scales.x.max = SEASON_MAX_POINTS; break;
-            //            case 'currentLeader': pointsChart.options.scales.x.max = FINAL_LEADER_POINTS; break;
+            //            case 'seasonMax': defaultBarChart.chart.options.scales.x.max = SEASON_MAX_POINTS; break;
+            //            case 'currentLeader': defaultBarChart.chart.options.scales.x.max = FINAL_LEADER_POINTS; break;
             //            default: 
             //                const maxPointValue = chartData.length > 0 ? Math.max(0, ...chartData.map(d => d.points)) : 0; // Säkerställ > 0
-            //                pointsChart.options.scales.x.max = (maxPointValue < 3 && maxPointValue >= 0) ? 3 : undefined; break;
+            //                defaultBarChart.chart.options.scales.x.max = (maxPointValue < 3 && maxPointValue >= 0) ? 3 : undefined; break;
             //        }
 
             // Sortera datan FÖR DIAGRAMMET (per lag+säsong, dvs chartDataByKey)
@@ -7243,7 +7254,7 @@ function deluxeBarExtra(entry,endText=''){
 
 
 
-            // (resten av koden med höjd, pointsChart.update(), osv ligger kvar som innan)
+            // (resten av koden med höjd, defaultBarChart.chart.update(), osv ligger kvar som innan)
 
             // --- 2) För DIAGRAMMET använder vi chartRenderData ---
             //
@@ -7258,7 +7269,7 @@ function deluxeBarExtra(entry,endText=''){
             applyBarLook(chartRenderData.length);
 
             // Uppdatera Chart.js data utifrån renderordningen
-            pointsChart.data.labels = chartRenderData.map(d => {
+            defaultBarChart.chart.data.labels = chartRenderData.map(d => {
                 const matchMode=document.getElementById('bar-extra-matches').value;
                 const matchText=matchMode==='played'?`${d.games} m`:matchMode==='total'||(matchMode==='no'&&deluxeAutoMonth(d))?`${d.games}/${deluxeAvailableGames(d)} m`:'';
                 const axisLabel=matchText?(d.seasonLabel?`${d.label.slice(0,-1)} · ${matchText})`:`${d.label} (${matchText})`):d.label;
@@ -7270,14 +7281,14 @@ function deluxeBarExtra(entry,endText=''){
             });
 
             // Själva poängen är total points i aktuell tidsaxel
-            pointsChart.data.datasets[0].data = chartRenderData.map(d => d.points);
+            defaultBarChart.chart.data.datasets[0].data = chartRenderData.map(d => d.points);
 
             // Färger per lag+säsong följer också renderordningen
-            pointsChart.data.datasets[0].backgroundColor = chartRenderData.map(d =>
+            defaultBarChart.chart.data.datasets[0].backgroundColor = chartRenderData.map(d =>
                 renderPaletteColor(getBarColorForTeamSeason(d), diagramOpacity.bar / 100)
             );
 
-            pointsChart.update();
+            defaultBarChart.chart.update();
             refreshRankVisual();
 
             // Uppdatera färgikonerna i filterlistan
@@ -12893,8 +12904,8 @@ function deluxeBarExtra(entry,endText=''){
                 if(quickPaintColor && e.target.matches('input.team-checkbox'))e.stopImmediatePropagation();
             },true);
             chartCanvas?.addEventListener('click',e=>{
-                if(!quickPaintColor || !pointsChart)return;
-                const hits=pointsChart.getElementsAtEventForMode(e,'nearest',{intersect:true},false);
+                if(!quickPaintColor || !defaultBarChart.chart)return;
+                const hits=defaultBarChart.chart.getElementsAtEventForMode(e,'nearest',{intersect:true},false);
                 if(!hits.length)return;
                 const source=(Array.isArray(chartRenderDataByKey)&&chartRenderDataByKey.length)?chartRenderDataByKey:chartDataByKey;
                 const entry=source[hits[0].index];if(!entry?.key)return;
@@ -13506,13 +13517,13 @@ function deluxeBarExtra(entry,endText=''){
                     chartLongPressTimer = setTimeout(() => {
                         chartLongPressTimer = null;
 
-                        if (!pointsChart) {
-                            // console.warn('[BAR COLOR][LP] timer fired but pointsChart missing');
+                        if (!defaultBarChart.chart) {
+                            // console.warn('[BAR COLOR][LP] timer fired but defaultBarChart.chart missing');
                             return;
                         }
 
                         // Hitta vilken stapel som är under fingret
-                        const elements = pointsChart.getElementsAtEventForMode(
+                        const elements = defaultBarChart.chart.getElementsAtEventForMode(
                             e,
                             'nearest',
                             { intersect: true },
@@ -13811,9 +13822,9 @@ function deluxeBarExtra(entry,endText=''){
                 const advancedButton = document.getElementById('deluxe-color-filter-advanced');
                 const simpleOptions = document.getElementById('deluxe-color-filter-simple-options');
                 const advancedOptions = document.getElementById('deluxe-color-filter-advanced-options');
-                const STORAGE_KEY = 'SHL_DELUXE_COLOR_FILTER_MODE_V1';
-                const SIMPLE_KEY = 'SHL_DELUXE_COLOR_FILTER_SIMPLE_V1';
-                const ADVANCED_KEY = 'SHL_DELUXE_COLOR_FILTER_ADVANCED_V1';
+                const STORAGE_KEY = 'DELUXE_COLOR_FILTER_MODE_V1';
+                const SIMPLE_KEY = 'DELUXE_COLOR_FILTER_SIMPLE_V1';
+                const ADVANCED_KEY = 'DELUXE_COLOR_FILTER_ADVANCED_V1';
                 /* Endast uttryckligen avmarkerade färger sparas. Nya färger är valda som standard. */
                 let excludedColors = new Set();
                 try {
@@ -13855,23 +13866,23 @@ function deluxeBarExtra(entry,endText=''){
                 /* Snabbvalet slår enbart av färgfiltret och bevarar alla färgval. */
                 const confirmationView = document.getElementById('deluxe-confirmation-view');
                 try {
-                    const saved = localStorage.getItem('SHL_DELUXE_CONFIRMATION_VIEW_V1');
+                    const saved = localStorage.getItem('DELUXE_CONFIRMATION_VIEW_V1');
                     if (['all', 'confirmed', 'unconfirmed'].includes(saved)) confirmationView.value = saved;
                 } catch (_) {}
                 confirmationView?.addEventListener('change', () => {
-                    try { localStorage.setItem('SHL_DELUXE_CONFIRMATION_VIEW_V1', confirmationView.value); } catch (_) {}
+                    try { localStorage.setItem('DELUXE_CONFIRMATION_VIEW_V1', confirmationView.value); } catch (_) {}
                     applyTableFilters();
                 });
                 window.resetDeluxeConfirmationView = () => {
                     if (confirmationView) confirmationView.value = 'all';
-                    try { localStorage.setItem('SHL_DELUXE_CONFIRMATION_VIEW_V1', 'all'); } catch (_) {}
+                    try { localStorage.setItem('DELUXE_CONFIRMATION_VIEW_V1', 'all'); } catch (_) {}
                 };
                 document.querySelectorAll('[data-disable-extra-filters]').forEach(button => {
                     button.addEventListener('click', () => {
                         const prefixInput = document.getElementById('deluxe-team-prefix');
                         if (prefixInput) prefixInput.value = '';
                         if (confirmationView) confirmationView.value = 'all';
-                        try { localStorage.setItem('SHL_DELUXE_CONFIRMATION_VIEW_V1', 'all'); } catch (_) {}
+                        try { localStorage.setItem('DELUXE_CONFIRMATION_VIEW_V1', 'all'); } catch (_) {}
                         if (enabled.checked) {
                             enabled.checked = false;
                             enabled.dispatchEvent(new Event('change', { bubbles: true }));
@@ -14039,7 +14050,7 @@ function deluxeBarExtra(entry,endText=''){
          * Egna färger sparas i localStorage. Ingen befintlig funktion ersätts.
          * ============================================================ */
         (function setupBatchPaletteAddon() {
-            const ONLY_BLANK_STORAGE = 'SHL_DELUXE_BATCH_PALETTE_ONLY_BLANK_V1';
+            const ONLY_BLANK_STORAGE = 'DELUXE_BATCH_PALETTE_ONLY_BLANK_V1';
             const allColors = () => deluxePalette.colors();
             const selected = () => Array.from(document.querySelectorAll('.team-table tbody .team-table-row-checkbox:checked'))
                 .map(cb => ({key:cb.dataset.teamSeasonKey, name:cb.dataset.team})).filter(x=>x.key);
@@ -14152,7 +14163,7 @@ function deluxeBarExtra(entry,endText=''){
         // --- STARTA PROGRAMMET ---
         loadAndProcessData(); // Initierar datahämtning och sedan UI
 
-let rankVisualChart = null;
+// Linjediagrammets renderingsobjekt lagras i defaultLineChart.chart.
 const lineFocusKeys=new Set(), lineAutoColors=new Map();
 const linePalette=[DEFAULT_BAR_COLOR,'#d97706','#16834b','#a855c7','#db2777','#0891b2','#8b5e34','#64748b','#b91c1c','#65a30d'];
 let lineFocusEntries=[];
@@ -14271,7 +14282,7 @@ function refreshRankVisual() {
  const maxRank=Math.max(6,...lists.map(t=>t?.size||0));
  el('rank-range').parentElement.style.display=byDate?'none':'';
  const raw=byDate?'':el('rank-range').value.trim();
- if((raw&&!validateMatchNumberText(raw).valid)||(rolling&&(!Number.isSafeInteger(w)||w<1))){el('rank-status').textContent='Ogiltigt matchintervall eller fönster.';if(rankVisualChart){rankVisualChart.destroy();rankVisualChart=null;}return;}
+ if((raw&&!validateMatchNumberText(raw).valid)||(rolling&&(!Number.isSafeInteger(w)||w<1))){el('rank-status').textContent='Ogiltigt matchintervall eller fönster.';if(defaultLineChart.chart){defaultLineChart.chart.destroy();defaultLineChart.chart=null;}return;}
  const nums=byDate?dates.map((_,i)=>i):raw?[...parseMatchNumberText(raw,maxN)].sort((a,b)=>a-b):Array.from({length:maxN},(_,i)=>i+1);
  lineFocusEntries=entries;entries.forEach(lineColor);renderLineFocus();
  const activeFocus=entries.some(m=>lineFocusKeys.has(m.key));
@@ -14373,8 +14384,8 @@ function refreshRankVisual() {
    const d=c.data.datasets[meta.index];d.data.forEach((p,i)=>{if(!p.endReason||meta.data[i]?.skip)return;const pt=meta.data[i];ctx.strokeStyle=d.borderColor;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pt.x,pt.y,6,0,Math.PI*2);ctx.stroke();});
   }ctx.restore();
  }};
- const hidden=new Set(rankVisualChart?.data.datasets.filter((d,i)=>!rankVisualChart.isDatasetVisible(i)).map(d=>d.seriesKey)||[]);
- if(rankVisualChart)rankVisualChart.destroy();
+ const hidden=new Set(defaultLineChart.chart?.data.datasets.filter((d,i)=>!defaultLineChart.chart.isDatasetVisible(i)).map(d=>d.seriesKey)||[]);
+ if(defaultLineChart.chart)defaultLineChart.chart.destroy();
  const overlapGroups=new Map();
  const overlapKey=(a,b)=>a&&b&&Number.isFinite(a.y)&&Number.isFinite(b.y)?JSON.stringify([a.x,a.y,b.x,b.y]):null;
  const overlapPlugin={id:'sharedLineSegments',beforeDatasetsDraw(c){
@@ -14418,8 +14429,8 @@ function refreshRankVisual() {
  const q=chart.data.datasets[meta.index].data[i];if(q&&q.x===p.x&&q.y===p.y&&!meta.data[i].skip)out.push({element:meta.data[i],datasetIndex:meta.index,index:i});}
  return out.length?out:nearest;
  };
- rankVisualChart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,overlapPlugin,lineMarkerPlugin,missingEndPlugin,lineStopPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:12,right:12,bottom:12,left:12}},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:{type:'linear',min:(nums[0]??1)-.35,max:(nums.at(-1)??1)+.35,afterBuildTicks:scale=>{scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];},ticks:{precision:0,callback:v=>byDate?(dates[v]==='Start'?'Start':dateKeyToLabel[dates[v]]||dates[v]):v},title:{display:true,text:byDate?'Datum':entries.some(m=>m.interval)?'Match inom vald del':'Spelad match'}},y:{...fullYBounds,reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>byDate?(dateKeyToLabel[dates[items[0].parsed.x]]||dates[items[0].parsed.x]):'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2}),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(byDate&&!metric.table?[c.raw.games+' matcher']:[]),...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[]),...(c.raw.endReason?(c.raw.endReason.match(/.{1,65}(?:\s|$)|\S+/g)||[c.raw.endReason]).map(t=>t.trim()):[])]}}}}});
- datasets.forEach((d,i)=>{if(hidden.has(d.seriesKey))rankVisualChart.setDatasetVisibility(i,false);});rankVisualChart.update('none');
+ defaultLineChart.chart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,overlapPlugin,lineMarkerPlugin,missingEndPlugin,lineStopPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:12,right:12,bottom:12,left:12}},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:{type:'linear',min:(nums[0]??1)-.35,max:(nums.at(-1)??1)+.35,afterBuildTicks:scale=>{scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];},ticks:{precision:0,callback:v=>byDate?(dates[v]==='Start'?'Start':dateKeyToLabel[dates[v]]||dates[v]):v},title:{display:true,text:byDate?'Datum':entries.some(m=>m.interval)?'Match inom vald del':'Spelad match'}},y:{...fullYBounds,reverse:!!metric.table&&!metric.distance,...(metric.table&&!metric.distance?{afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:{afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),title:{display:true,text:axis}}},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>byDate?(dateKeyToLabel[dates[items[0].parsed.x]]||dates[items[0].parsed.x]):'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2}),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(byDate&&!metric.table?[c.raw.games+' matcher']:[]),...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[]),...(c.raw.endReason?(c.raw.endReason.match(/.{1,65}(?:\s|$)|\S+/g)||[c.raw.endReason]).map(t=>t.trim()):[])]}}}}});
+ datasets.forEach((d,i)=>{if(hidden.has(d.seriesKey))defaultLineChart.chart.setDatasetVisibility(i,false);});defaultLineChart.chart.update('none');
  el('rank-status').textContent=entries.length?`${entries.length} kurvobjekt · ${nums.length} ${byDate?'datumhållpunkter':'matchnummer'}${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
 }
 document.getElementById('line-reset-look').addEventListener('click',()=>{
@@ -14434,11 +14445,11 @@ function syncOpacityControls(){
 }
 syncOpacityControls();
 function repaintBarOpacity(){
- if(!pointsChart)return;
- const ds=pointsChart.data.datasets[0];
+ if(!defaultBarChart.chart)return;
+ const ds=defaultBarChart.chart.data.datasets[0];
  if(!Array.isArray(ds.backgroundColor))return;
  ds.backgroundColor=ds.backgroundColor.map(c=>Chart.helpers.color(c).alpha(diagramOpacity.bar/100).rgbString());
- pointsChart.update('none');
+ defaultBarChart.chart.update('none');
 }
 for(const [id,key] of [['bar-opacity','bar'],['line-main-opacity','line'],['line-opacity','muted']]){
  const control=document.getElementById(id);
@@ -14449,16 +14460,16 @@ for(const [id,key] of [['bar-opacity','bar'],['line-main-opacity','line'],['line
   if(key==='bar')repaintBarOpacity();else refreshRankVisual();
  });
 }
-function barFieldVisible(k){return k==='thick'?barLook.mode==='fixed':k==='height'?barLook.mode==='fit':['space','padding','minimum'].includes(k)?barLook.mode==='auto':k==='gap'?barLook.mode!=='auto':true;}
+function barFieldVisible(k){return k==='thick'?defaultBarChart.settings.look.mode==='fixed':k==='height'?defaultBarChart.settings.look.mode==='fit':['space','padding','minimum'].includes(k)?defaultBarChart.settings.look.mode==='auto':k==='gap'?defaultBarChart.settings.look.mode!=='auto':true;}
 function syncBarLook(){
- for(const [k,v] of Object.entries(barLook)){const el=document.getElementById('bl-'+k);if(el.type==='checkbox')el.checked=v;else el.value=v;}
+ for(const [k,v] of Object.entries(defaultBarChart.settings.look)){const el=document.getElementById('bl-'+k);if(el.type==='checkbox')el.checked=v;else el.value=v;}
  for(const k of ['thick','height','space','padding','minimum','gap'])document.getElementById('bl-wrap-'+k).hidden=!barFieldVisible(k);
 }
-function refreshBarLook(){saveBarLook();syncBarLook();if(pointsChart){applyBarLook(pointsChart.data.labels.length);pointsChart.resize();pointsChart.update('none');}}
+function refreshBarLook(){saveBarLook();syncBarLook();if(defaultBarChart.chart){applyBarLook(defaultBarChart.chart.data.labels.length);defaultBarChart.chart.resize();defaultBarChart.chart.update('none');}}
 syncBarLook();
-for(const k of Object.keys(barLookDefaults)){const el=document.getElementById('bl-'+k);el.addEventListener('change',()=>{barLook=normalizeBarLook({...barLook,[k]:el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value});refreshBarLook();});}
-document.getElementById('bl-preset').addEventListener('change',e=>{const presets={compact:{thick:12,gap:3,label:10,result:9},airy:{thick:30,gap:9,label:13,result:12,radius:3},presentation:{thick:38,gap:12,label:14,result:14,radius:6,bold:true}};if(presets[e.target.value]){barLook={...barLookDefaults,mode:'fixed',...presets[e.target.value]};refreshBarLook();}e.target.value='';});
-document.getElementById('bar-reset-look').addEventListener('click',()=>{barLook={...barLookDefaults};diagramOpacity.bar=70;syncOpacityControls();saveDiagramOpacity();refreshBarLook();repaintBarOpacity();});
+for(const k of Object.keys(barLookDefaults)){const el=document.getElementById('bl-'+k);el.addEventListener('change',()=>{defaultBarChart.settings.look=normalizeBarLook({...defaultBarChart.settings.look,[k]:el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value});refreshBarLook();});}
+document.getElementById('bl-preset').addEventListener('change',e=>{const presets={compact:{thick:12,gap:3,label:10,result:9},airy:{thick:30,gap:9,label:13,result:12,radius:3},presentation:{thick:38,gap:12,label:14,result:14,radius:6,bold:true}};if(presets[e.target.value]){defaultBarChart.settings.look={...barLookDefaults,mode:'fixed',...presets[e.target.value]};refreshBarLook();}e.target.value='';});
+document.getElementById('bar-reset-look').addEventListener('click',()=>{defaultBarChart.settings.look={...barLookDefaults};diagramOpacity.bar=70;syncOpacityControls();saveDiagramOpacity();refreshBarLook();repaintBarOpacity();});
 document.getElementById('line-metric').replaceChildren(...Object.entries(lineMetrics).map(([k,v])=>new Option(v.label,k,k==='points',k==='points')));
 for(const k of ['bar','line']){
  const get=s=>document.getElementById(k+'-heading-'+s);
@@ -14468,7 +14479,7 @@ for(const k of ['bar','line']){
  let target=get('own');for(const field of ['own','description'])get(field).addEventListener('focus',()=>target=get(field));for(const key of ["match","matchordinal","matchordning","datum","tidsposition","sortering","sorteringsriktning","sorteringstext","antal_lagsäsonger","antal_lag","liga","säsonger","statistik"]){const b=document.createElement('button');b.type='button';b.textContent='{{'+key+'}}';b.onclick=()=>{target.setRangeText(b.textContent,target.selectionStart,target.selectionEnd,'end');target.focus();refreshDiagramHeading(k);};get('tokens').append(b);}get('align').addEventListener('change',()=>refreshDiagramHeading(k));
  for(const field of ['enabled','own','description'])get(field).addEventListener('input',()=>refreshDiagramHeading(k));
 }
-document.getElementById('bar-visual').addEventListener('toggle' ,()=>{if(document.getElementById('bar-visual').open&&pointsChart)requestAnimationFrame(()=>pointsChart.resize());});
+document.getElementById('bar-visual').addEventListener('toggle' ,()=>{if(document.getElementById('bar-visual').open&&defaultBarChart.chart)requestAnimationFrame(()=>defaultBarChart.chart.resize());});
 document.getElementById('rank-visual').addEventListener('toggle',refreshRankVisual);
 const lineDisplayModeControl=document.getElementById('line-display-mode');
 function saveLineDisplayMode(){try{localStorage.setItem('DELUXE_LINE_DISPLAY_MODE',lineDisplayModeControl.value);}catch(_){}}
@@ -14976,7 +14987,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-display
       "Ingenmansland": "Om säsongsutfallet har värdet två."
 };
     const ids = [...new Set(groups.flatMap(g=>g[1]))];
-    const storageKey = 'avancerat-deluxe-table-columns-v1';
+    const storageKey = 'DELUXE_TABLE_COLUMNS_V1';
     let custom={order:ids.slice(),visible:defaults.slice()}, defaultMode=true;
     try {
         const saved=JSON.parse(localStorage.getItem(storageKey));
@@ -15557,16 +15568,16 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-display
   const modeNames={fixed:'Fast stapelhöjd',fit:'Fast diagramhöjd',auto:'Automatiskt'};
   function appearanceText(section){return appearanceFields.filter(f=>section==='bar'?(f[1]==='bar'||f[1]==='opacity'&&f[2]==='bar'):(f[1]==='control'||f[1]==='opacity'&&f[2]!=='bar')).filter(f=>f[1]!=='bar'||barFieldVisible(f[2])).filter(f=>!['line-dot-size','line-focus-dot-size'].includes(f[2])||document.getElementById('line-dots').checked).map(([name,group,key,lo,hi,unit])=>{
     const el=group==='control'?document.getElementById(key):null;
-    let v=group==='opacity'?diagramOpacity[key]:group==='bar'?barLook[key]:el.type==='checkbox'?el.checked:Number(el.value);
+    let v=group==='opacity'?diagramOpacity[key]:group==='bar'?defaultBarChart.settings.look[key]:el.type==='checkbox'?el.checked:Number(el.value);
     if(key==='mode')v=modeNames[v];else if(typeof v==='boolean')v=v?'Ja':'Nej';else if(unit)v+=unit;
     return `${name}: ${v};`;
   }).join('\n');}
   function applyAppearance(settings){
     diagramOpacity={bar:70,line:100,muted:20};
-    barLook={...barLookDefaults};
+    defaultBarChart.settings.look={...barLookDefaults};
     for(const [,group,key] of appearanceFields){if(group!=='control')continue;const el=document.getElementById(key);if(el.type==='checkbox')el.checked=el.defaultChecked;else el.value=el.defaultValue;}
-    for(const [group,key,value] of settings){if(group==='view'||group==='bartext')continue;if(group==='opacity')diagramOpacity[key]=value;else if(group==='bar')barLook[key]=value;else {const el=document.getElementById(key);if(el.type==='checkbox')el.checked=value;else el.value=value;}}
-    {barLook=normalizeBarLook(barLook);syncOpacityControls();saveDiagramOpacity();refreshBarLook();repaintBarOpacity();refreshRankVisual();}
+    for(const [group,key,value] of settings){if(group==='view'||group==='bartext')continue;if(group==='opacity')diagramOpacity[key]=value;else if(group==='bar')defaultBarChart.settings.look[key]=value;else {const el=document.getElementById(key);if(el.type==='checkbox')el.checked=value;else el.value=value;}}
+    {defaultBarChart.settings.look=normalizeBarLook(defaultBarChart.settings.look);syncOpacityControls();saveDiagramOpacity();refreshBarLook();repaintBarOpacity();refreshRankVisual();}
   }
   function parse() {
     const allRows=rows();
@@ -16066,7 +16077,7 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-display
  const controls=['film-from','film-to','film-speed','film-end','film-scale','film-start'];
  function setStep(n){slider.value=String(n);updateChart();}
  el('export-bar-film').onclick=()=>{
- if(!pointsChart||!pointsChart.data.labels.length){alert('Välj lagsäsonger först.');return;}
+ if(!defaultBarChart.chart||!defaultBarChart.chart.data.labels.length){alert('Välj lagsäsonger först.');return;}
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){alert('Webbläsaren stöder inte filminspelning.');return;}
  stopPlayback();el('film-from').max=el('film-to').max=slider.max;el('film-from').value=0;el('film-to').value=slider.max;
  el('film-axis').textContent=document.querySelector('input[name="timeline-mode"]:checked').value==='date'?'Datumaxel: stegnummer motsvarar datumhållpunkter.':'Matchaxel: stegnummer motsvarar antal matcher.';
@@ -16082,13 +16093,13 @@ for(const id of ['rank-mode','rank-range','rank-top','line-marker','line-display
  const original=Number(slider.value),source=el('points-chart');let stream,rec,raf=0,blobPromise,recordError,restore=()=>{};
  try{
  restore=await prepareDiagramExport('bar');
- stopPlayback();setStep(a);pointsChart.stop();pointsChart.update('none');await new Promise(requestAnimationFrame);
+ stopPlayback();setStep(a);defaultBarChart.chart.stop();defaultBarChart.chart.update('none');await new Promise(requestAnimationFrame);
  const w=Math.round(source.getBoundingClientRect().width),h=Math.round(source.getBoundingClientRect().height),pad=24;
  if(!w||!h)throw Error('Diagrammet saknar storlek.');
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  function lines(){refreshDiagramHeading('bar');const out=[];for(const [id,size,bold] of [['bar-heading-title',17,true],['bar-heading-body',14,false]]){const node=el(id);if(node.hidden)continue;const font=`${bold?'600 ':''}${size}px Arial`;ctx.font=font;for(const paragraph of node.textContent.split('\n')){let line='';for(const word of paragraph.split(/\s+/)){const next=line?line+' '+word:word;if(line&&ctx.measureText(next).width>w){out.push({line,font,size,bold});line=word;}else line=next;}out.push({line,font,size,bold});}}return out;}
  // Reserve fixed header space across all positions, avoiding moving the chart during recording.
- let headerMax=0;for(let n=a;n<=b;n++){slider.value=String(n);const date=document.querySelector('input[name="timeline-mode"]:checked')?.value==='date';if(date){const key=activeDateKeysNoYear[n];el('current-step-display').textContent=key==='Start'?'':(dateKeyToLabel[key]||key||'');}headerMax=Math.max(headerMax,lines().reduce((sum,l)=>sum+l.size*1.5,0));}setStep(a);pointsChart.stop();pointsChart.update('none');const top=Math.ceil(24+headerMax);
+ let headerMax=0;for(let n=a;n<=b;n++){slider.value=String(n);const date=document.querySelector('input[name="timeline-mode"]:checked')?.value==='date';if(date){const key=activeDateKeysNoYear[n];el('current-step-display').textContent=key==='Start'?'':(dateKeyToLabel[key]||key||'');}headerMax=Math.max(headerMax,lines().reduce((sum,l)=>sum+l.size*1.5,0));}setStep(a);defaultBarChart.chart.stop();defaultBarChart.chart.update('none');const top=Math.ceil(24+headerMax);
  const bottom=55;canvas.width=Math.ceil((w+pad*2)*scale/2)*2;canvas.height=Math.ceil((h+top+bottom)*scale/2)*2;
  if(canvas.width>4096||canvas.height>4096||canvas.width*canvas.height>12000000)throw Error('Diagrammet är för stort för denna upplösning. Prova 1× eller färre lag.');
  function paint(){ctx.setTransform(scale,0,0,scale,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width/scale,canvas.height/scale);ctx.fillStyle='#263344';ctx.textBaseline='middle';ctx.textAlign='left';let y=12;for(const l of lines()){ctx.font=l.font;ctx.textAlign=l.bold&&el('bar-heading-align').value==='center'?'center':'left';ctx.fillText(l.line,ctx.textAlign==='center'?pad+w/2:pad,y+l.size*.75,w);y+=l.size*1.5;}ctx.drawImage(source,pad,top,w,h);ctx.fillStyle='#667085';ctx.font='13px Arial';ctx.textAlign='right';ctx.fillText('Avbytarnas avbytarbänk',w+pad,top+h+bottom/2);}
@@ -16125,7 +16136,7 @@ document.getElementById('deluxe-reset-storage').addEventListener('click', () => 
 });
 
 // Separera diagrammets synlighet från dess inställningar och exportknappar.
-const diagramShells = {};
+const defaultChartByKind = {bar: defaultBarChart, line: defaultLineChart};
 for (const [kind,id] of [['bar','bar-visual'],['line','rank-visual']]) {
  const visual=document.getElementById(id), summary=visual.querySelector(':scope > summary');
  const settings=visual.querySelector(':scope > .local-diagram-settings');
@@ -16140,18 +16151,19 @@ for (const [kind,id] of [['bar','bar-visual'],['line','rank-visual']]) {
  gear.onclick=()=>{panel.hidden=!panel.hidden;gear.setAttribute('aria-pressed',String(!panel.hidden));gear.setAttribute('aria-expanded',String(!panel.hidden));};gear.setAttribute('aria-expanded','false');
  if(kind==='line'){const note=visual.querySelector(':scope > small');if(note)panel.append(note);}
  const sync=()=>{const open=visual.open&&!visual.classList.contains('export-offscreen');arrow.textContent=open?'▾ ':'▸ ';toggle.setAttribute('aria-expanded',String(open));};
- toggle.onclick=()=>{visual.open=!visual.open;sync();};visual.addEventListener('toggle',sync);sync();diagramShells[kind]={visual,shell,sync};
+ toggle.onclick=()=>{visual.open=!visual.open;sync();};visual.addEventListener('toggle',sync);sync();defaultChartByKind[kind].ui={visual,shell,sync};
 }
 async function prepareDiagramExport(kind){
- const {visual,shell,sync}=diagramShells[kind];
+ const instance=defaultChartByKind[kind];
+ const {visual,shell,sync}=instance.ui;
  const hidden=!visual.open;
  const restore=()=>{if(hidden){visual.open=false;visual.classList.remove('export-offscreen');visual.style.removeProperty('width');sync();}};
  try {
  if(hidden){visual.style.width=getComputedStyle(shell).width;visual.classList.add('export-offscreen');visual.open=true;sync();}
- if(kind==='bar'){updateChart();if(pointsChart){pointsChart.resize();pointsChart.stop();pointsChart.update('none');}}
+ if(kind==='bar'){updateChart();if(defaultBarChart.chart){defaultBarChart.chart.resize();defaultBarChart.chart.stop();defaultBarChart.chart.update('none');}}
  else {refreshRankVisual();}
  await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
- const chart=Chart.getChart(document.getElementById(kind==='bar'?'points-chart':'rank-canvas'));if(chart){chart.resize();chart.stop();chart.update('none');}
+ const chart=Chart.getChart(document.getElementById(instance.canvasId));if(chart){chart.resize();chart.stop();chart.update('none');}
  return restore;
  }catch(error){restore();throw error;}
 }
