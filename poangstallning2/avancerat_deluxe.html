@@ -2130,7 +2130,7 @@
 .bar-axis-settings {margin:8px 0;}
 .bar-axis-settings summary {cursor:pointer;}
 .bar-axis-row {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0;}
-.bar-axis-row input {width:105px;max-width:100%;} .bar-axis-row input[aria-invalid="true"] {outline:1px solid #a72828;}
+.bar-axis-row input:not([type="checkbox"]) {width:105px;max-width:100%;} .bar-axis-row input[aria-invalid="true"] {outline:1px solid #a72828;}
 .bar-axis-note {font-size:.85em;color:#555;margin:4px 0;}
 .bar-axis-alert,.bar-axis-warning {color:#925000;font-size:.85em;}
 .bar-axis-alert {flex-shrink:0;cursor:help;} .bar-axis-alert[hidden],.bar-axis-warning[hidden]{display:none!important;}
@@ -3031,9 +3031,11 @@
     <div class="bar-axis-row">
         <label>Minimum <input id="bar-axis-min" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off" aria-describedby="bar-axis-help"></label>
         <label>Maximum <input id="bar-axis-max" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off" aria-describedby="bar-axis-help"></label>
+<label>Skalsteg <input id="bar-axis-step" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off"></label>
+<label><input id="bar-axis-flip" type="checkbox"> Vänd axeln</label>
         <button type="button" id="bar-reset-axis" class="diagram-reset">Återställ skala för måttet</button>
     </div>
-    <p id="bar-axis-help" class="bar-axis-note">Tomt fält = automatiskt enligt gemensamma inställningar. Minimum och maximum kan styras var för sig. Skalan kommer ihåg dina val för detta mått i detta diagram under sessionen.</p>
+    <p id="bar-axis-help" class="bar-axis-note">Tomt fält = automatiskt. Skalsteg utgår från angivet minimum, annars från 0. Vänd axeln ändrar endast riktningen, inte stapelordningen. Valen sparas per mått under sessionen.</p>
     <p id="bar-axis-effective" class="bar-axis-note" role="status"></p>
     <p id="bar-axis-warning" class="bar-axis-warning" hidden></p>
     <span id="bar-axis-alert" class="bar-axis-alert" role="status" hidden></span>
@@ -3100,6 +3102,8 @@
 <strong id="line-axis-x-label">X-axel (matcher)</strong>
 <label>Minimum <input id="line-axis-x-min" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off" aria-describedby="line-axis-x-help"></label>
 <label>Maximum <input id="line-axis-x-max" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off" aria-describedby="line-axis-x-help"></label>
+<label>Skalsteg <input id="line-axis-x-step" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off"></label>
+<label><input id="line-axis-x-flip" type="checkbox"> Vänd axeln</label>
 <button id="line-reset-x-axis" type="button" class="diagram-reset">Återställ x-skala</button>
 </div>
 <p id="line-axis-x-help" class="bar-axis-note">Tomt fält = automatiskt. X-skalan påverkar bara diagrammets visning, inte matchurval eller tidsreglage.</p>
@@ -3108,9 +3112,11 @@
 <strong id="line-axis-y-label">Y-axel</strong>
 <label>Minimum <input id="line-axis-y-min" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off"></label>
 <label>Maximum <input id="line-axis-y-max" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off"></label>
+<label>Skalsteg <input id="line-axis-y-step" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off"></label>
+<label><input id="line-axis-y-flip" type="checkbox"> Vänd axeln</label>
 <button id="line-reset-y-axis" type="button" class="diagram-reset">Återställ y-skala för måttet</button>
 </div>
-<p class="bar-axis-note">Tomt fält = automatiskt. Y-skalan sparas per mått och beräkningssätt under sessionen.</p>
+<p class="bar-axis-note">Tomt fält = automatiskt. Skalsteg utgår från angivet minimum, annars från 0 (1 för placeringar). Tabellplaceringar har normalt plats 1 överst. Y-skalan sparas per mått och beräkningssätt under sessionen.</p>
 <p id="line-axis-y-effective" class="bar-axis-note"></p>
 <div class="bar-axis-row"><label>Diagramhöjd (px) <input id="line-height" type="number" min="240" max="1600" step="20" value="460" style="width:75px"></label><button id="line-reset-height" type="button" class="diagram-reset">Återställ höjd</button></div>
 <p id="line-axis-warning" class="bar-axis-warning" hidden></p>
@@ -3256,14 +3262,15 @@
         const sharedDiagramSettings = {placementOrderReference: null, barAxisMax:156};
         // Numeriska axlar: presentationen är frikopplad från data, sortering och tidslinje.
         // En axel kan ha flera oberoende skalprofiler (t.ex. olika statistiska mått).
-        const numericAxisDefaults=Object.freeze({min:null,max:null});
+        const numericAxisDefaults=Object.freeze({min:null,max:null,step:null,flip:false});
         function numericAxisSettings(instance,axis,profile){
             return instance.settings.axes[axis]?.[profile]??numericAxisDefaults;
         }
         function setNumericAxisSettings(instance,axis,profile,settings){
             const profiles=instance.settings.axes[axis]??(instance.settings.axes[axis]={});
-            if(settings.min===null&&settings.max===null)delete profiles[profile];
-            else profiles[profile]={min:settings.min,max:settings.max};
+            const step=settings.step??null,flip=!!settings.flip;
+            if(settings.min===null&&settings.max===null&&step===null&&!flip)delete profiles[profile];
+            else profiles[profile]={min:settings.min,max:settings.max,...(step===null?{}:{step}),...(flip?{flip:true}:{})};
         }
         function parseNumericAxisLimit(raw){
             const text=String(raw).trim().replace(/−/g,'-').replace(',','.');
@@ -3271,6 +3278,46 @@
             if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text))return {valid:false,value:null};
             const value=Number(text);
             return {valid:Number.isFinite(value),value};
+        }
+        function parseAxisStep(raw,wholeDays=false){
+            const result=parseNumericAxisLimit(raw);
+            return {valid:result.valid&&(result.value===null||(result.value>0&&(!wholeDays||Number.isSafeInteger(result.value)))),value:result.value};
+        }
+        // A custom grid is independent of axis direction and underlying data.
+        // Bound its size before constructing ticks, so tiny steps never freeze playback.
+        const MAX_CUSTOM_AXIS_TICKS=400;
+        function numericAxisTickPlan(bounds,step,origin=0){
+            if(step==null)return {ticks:null,error:''};
+            const axisError=error=>({ticks:null,error});
+            if(!Number.isFinite(step)||step<=0)return axisError('Skalsteget måste vara större än noll.');
+            const anchor=bounds.manualMin?bounds.min:origin;
+            const start=(bounds.min-anchor)/step,end=(bounds.max-anchor)/step;
+            if(!Number.isFinite(start)||!Number.isFinite(end))return axisError('Skalsteget är för litet för intervallet. Automatisk steglängd används.');
+            const first=Math.ceil(start-1e-10),last=Math.floor(end+1e-10);
+            if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||last-first+1>MAX_CUSTOM_AXIS_TICKS)return axisError('Skalsteget skulle ge för många markeringar. Automatisk steglängd används tills vidare.');
+            if(last<first)return axisError('Inga skalmarkeringar ryms inom intervallet med detta steg. Automatisk steglängd används.');
+            const ticks=[];
+            for(let i=first;i<=last;i++){
+                const raw=anchor+i*step,rounded=Number(raw.toPrecision(15));
+                const tolerance=Math.max(Math.abs(step)*1e-9,Math.max(Math.abs(bounds.min),Math.abs(bounds.max))*Number.EPSILON*2);
+                // Round floating-point noise, not meaningful small steps at large offsets.
+                let value=Math.abs(raw-rounded)<=Math.abs(step)*1e-8?rounded:raw;
+                if(value<bounds.min&&bounds.min-value<=tolerance)value=bounds.min;
+                if(value>bounds.max&&value-bounds.max<=tolerance)value=bounds.max;
+                if(!Number.isFinite(value)||value<bounds.min||value>bounds.max||ticks.length&&value<=ticks.at(-1))return axisError('Skalsteget kan inte visas med tillräcklig precision. Automatisk steglängd används.');
+                ticks.push(value===0?0:value);
+            }
+            return {ticks,error:''};
+        }
+        function customAxisTicks(plan,reverse=false){
+            const values=reverse?[...plan.ticks].reverse():plan.ticks;
+            return values.map(value=>({value}));
+        }
+        function formatCustomAxisTick(value){
+            return Number(value).toLocaleString('sv-SE',{maximumSignificantDigits:15,useGrouping:false});
+        }
+        function axisProfileIsCustom(profile){
+            return profile.min!==null||profile.max!==null||profile.step!=null||!!profile.flip;
         }
         // Resolve each end independently. Natural automatic limits are not restrictions
         // on explicitly entered numbers. In a one-sided range the automatic side
@@ -3685,7 +3732,7 @@ function chartControl(instance, key){
 }
 const barSettingsGroups=Object.freeze({sort:'barSort',view:'barView',text:'barText',markers:'barMarkers'});
 const barSettingIds=Object.values(barSettingsGroups).flatMap(group=>Object.keys(chartControlDefaults[group]));
-const barControlIds=[...barSettingIds,'bar-visual','bar-sort-direction','sort-by-placement','bar-sort-heading','bar-text-search','bar-text-available','bar-text-selected','bar-text-overrides','bar-text-open','bar-text-summary','bar-text-dialog','bar-text-close','bar-text-done','bar-extra-points','bar-extra-possible','bar-extra-avg','bar-extra-percent','show-bar-labels','bar-month-auto-wrap','bar-reset-sort','bar-reset-text','bar-reset-text-dialog','bar-reset-markers','bar-reset-view','bar-reset-chart','bar-reset-look','bar-axis-min','bar-axis-max','bar-reset-axis','bar-axis-effective','bar-axis-warning','bar-axis-alert','bar-opacity','bar-opacity-value','bl-preset',...Object.keys(barLookDefaults).map(k=>'bl-'+k),...['thick','height','space','padding','minimum','gap'].map(k=>'bl-wrap-'+k)];
+const barControlIds=[...barSettingIds,'bar-visual','bar-sort-direction','sort-by-placement','bar-sort-heading','bar-text-search','bar-text-available','bar-text-selected','bar-text-overrides','bar-text-open','bar-text-summary','bar-text-dialog','bar-text-close','bar-text-done','bar-extra-points','bar-extra-possible','bar-extra-avg','bar-extra-percent','show-bar-labels','bar-month-auto-wrap','bar-reset-sort','bar-reset-text','bar-reset-text-dialog','bar-reset-markers','bar-reset-view','bar-reset-chart','bar-reset-look','bar-axis-min','bar-axis-max','bar-axis-step','bar-axis-flip','bar-reset-axis','bar-axis-effective','bar-axis-warning','bar-axis-alert','bar-opacity','bar-opacity-value','bl-preset',...Object.keys(barLookDefaults).map(k=>'bl-'+k),...['thick','height','space','padding','minimum','gap'].map(k=>'bl-wrap-'+k)];
 function bindBarChartControls(instance,controls){
  instance.controls={...controls,sort:controls['bar-sort'],reverse:controls['bar-sort-reverse'],direction:controls['bar-sort-direction'],sortEnabled:controls['sort-by-placement'],sortHeading:controls['bar-sort-heading']};
  for(const id of [...barControlIds,'chart-container','points-chart'])chartControl(instance,id);
@@ -3708,7 +3755,7 @@ function barChartSetting(instance,id){
 function getBarRenderData(instance=defaultBarChart){return instance.runtime.renderData;}
 const lineSettingsGroups = Object.freeze({view:'lineView',look:'lineLook',focusOptions:'lineFocus'});
 const lineSettingIds=Object.values(lineSettingsGroups).flatMap(group=>Object.keys(chartControlDefaults[group]));
-const lineControlIds=[...lineSettingIds,'rank-visual','rank-canvas','rank-status','line-canvas-wrap','line-calc-wrap','line-window-wrap','rank-mode-wrap','rank-top-wrap','line-overlap-options','wrap-line-dot-size','wrap-line-focus-dot-size','line-main-opacity','line-main-opacity-value','line-opacity','line-opacity-value','line-focus-panel','line-focus-search','line-focus-list','line-focus-count','line-focus-all','line-focus-invert','line-focus-clear','line-reset-view','line-reset-focus','line-reset-look','line-reset-chart','line-axis-x-label','line-axis-x-help','line-axis-x-min','line-axis-x-max','line-axis-y-label','line-axis-y-min','line-axis-y-max','line-reset-x-axis','line-reset-y-axis','line-reset-height','line-axis-x-effective','line-axis-y-effective','line-axis-warning','line-axis-alert'];
+const lineControlIds=[...lineSettingIds,'rank-visual','rank-canvas','rank-status','line-canvas-wrap','line-calc-wrap','line-window-wrap','rank-mode-wrap','rank-top-wrap','line-overlap-options','wrap-line-dot-size','wrap-line-focus-dot-size','line-main-opacity','line-main-opacity-value','line-opacity','line-opacity-value','line-focus-panel','line-focus-search','line-focus-list','line-focus-count','line-focus-all','line-focus-invert','line-focus-clear','line-reset-view','line-reset-focus','line-reset-look','line-reset-chart','line-axis-x-label','line-axis-x-help','line-axis-x-min','line-axis-x-max','line-axis-x-step','line-axis-x-flip','line-axis-y-label','line-axis-y-min','line-axis-y-max','line-axis-y-step','line-axis-y-flip','line-reset-x-axis','line-reset-y-axis','line-reset-height','line-axis-x-effective','line-axis-y-effective','line-axis-warning','line-axis-alert'];
 function bindLineChartControls(instance,controls){
  instance.controls={...controls};
  for(const id of lineControlIds)chartControl(instance,id);
@@ -5809,7 +5856,7 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
         // Endpoint direction is the displayed value's direction, independent of the sort.
         function barEndpointSymbol(ctx,chart,bar,index,symbol){
             const value=chart.data.datasets[0].data[index];
-            let negative=Number.isFinite(value)&&value<0;
+            let negative=(Number.isFinite(value)&&value<0)!==!!chart.scales?.x?.options?.reverse;
             let end=Number.isFinite(bar.x)?bar.x:chart.scales.x.getPixelForValue(0);
             if(!Number.isFinite(end)||!Number.isFinite(bar.y))return;
             // Off-scale values still retain their stop/finish status, at the visible boundary.
@@ -5904,7 +5951,8 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
                     const base=Number.isFinite(barElement.base)?barElement.base:zeroX;
                     const left=Math.min(end,base),right=Math.max(end,base);
                     const width=ctx.measureText(text).width;
-                    const preferred=value<0?zeroX-4-width:zeroX+4;
+                    const leftward=(value<0)!==!!xAxis.options?.reverse;
+                    const preferred=leftward?zeroX-4-width:zeroX+4;
                     const tx=Math.max(area.left+3,Math.min(preferred,area.right-width-3));
                     ctx.save();
                     ctx.beginPath();ctx.rect(area.left,area.top,area.right-area.left,area.bottom-area.top);ctx.clip();
@@ -7575,18 +7623,24 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
                 el.value=profile[end]===null?'':String(profile[end]).replace('.',',');
                 el.setAttribute('aria-invalid','false');
             }
+            const step=chartControl(instance,'bar-axis-step');
+            step.value=profile.step==null?'':String(profile.step).replace('.',',');
+            step.setAttribute('aria-invalid','false');
+            chartControl(instance,'bar-axis-flip').checked=!!profile.flip;
             instance.runtime.axisInputError='';
         }
         function changeBarAxisSettings(instance){
             const metric=barMetric(instance),get=end=>chartControl(instance,'bar-axis-'+end);
             const min=parseNumericAxisLimit(get('min').value),max=parseNumericAxisLimit(get('max').value);
             const option=document.querySelector('input[name="axis-scale"]:checked')?.value||'currentLeader';
-            const profile={min:min.value,max:max.value};
+            const step=parseAxisStep(get('step').value);
+            const profile={min:min.value,max:max.value,step:step.value,flip:get('flip').checked};
             const resolved=min.valid&&max.valid?resolveNumericAxisBounds(barMetricBounds(metric,getBarRenderData(instance),option),profile,barAxisConstraints(metric)):null;
-            const error=!min.valid||!max.valid?'Ange ett tal (t.ex. −5 eller 1,5), eller lämna fältet tomt.':resolved.error;
+            const error=!min.valid||!max.valid?'Ange ett tal (t.ex. −5 eller 1,5), eller lämna fältet tomt.':resolved.error||(!step.valid?'Skalsteget måste vara ett positivt tal eller lämnas tomt.':'');
             instance.runtime.axisInputError=error;
             get('min').setAttribute('aria-invalid',String(!min.valid||!!resolved?.error));
             get('max').setAttribute('aria-invalid',String(!max.valid||!!resolved?.error));
+            get('step').setAttribute('aria-invalid',String(!step.valid));
             if(!error)setNumericAxisSettings(instance,'x',metric,profile);
             renderBarChart(instance);
         }
@@ -7605,20 +7659,21 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
             });
             return {current,period};
         }
-        function updateBarAxisStatus(instance,metric,rows,values,bounds){
+        function updateBarAxisStatus(instance,metric,rows,values,bounds,plan,profile){
             const get=id=>chartControl(instance,'bar-axis-'+id);
             const n=v=>v.toLocaleString('sv-SE',{maximumSignificantDigits:15});
-            get('effective').textContent='Aktuell skala: '+n(bounds.min)+' – '+n(bounds.max);
+            get('effective').textContent='Aktuell skala: '+n(bounds.min)+' – '+n(bounds.max)+(plan.ticks?' · Steg '+n(profile.step):'')+(profile.flip?' · Vänd':'');
             const coverage=barAxisCoverage(metric,rows,values,bounds);
             const error=instance.runtime.axisInputError||(!bounds.valid?bounds.error:'');
             const warnings=[];
             if(error)warnings.push(error+(instance.runtime.axisInputError?' Föregående giltiga inställning används.':' Automatiska gränser används tills vidare.'));
+            if(plan.error)warnings.push(plan.error);
             if(coverage.period)warnings.push(coverage.current+' av '+rows.length+' lagbrickor har just nu värden utanför skalan. '+coverage.period+' har värden utanför skalan någon gång under perioden.');
             instance.runtime.axisCoverage=coverage;
             instance.runtime.axisWarning=warnings.join(' ');
             const warning=get('warning'),badge=get('alert');
             warning.textContent=instance.runtime.axisWarning;warning.hidden=!warnings.length;
-            const label=error?'⚠ Ogiltig skala':coverage.current?'⚠ Värden utanför skalan':coverage.period?'⚠ Värden utanför skalan under perioden':'';
+            const label=error?'⚠ Ogiltig skala':plan.error?'⚠ Skalsteg kan inte visas':coverage.current?'⚠ Värden utanför skalan':coverage.period?'⚠ Värden utanför skalan under perioden':'';
             if(badge.textContent!==label)badge.textContent=label;
             badge.setAttribute('title',instance.runtime.axisWarning);
             badge.hidden=!label;
@@ -7637,21 +7692,29 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
             const metric=barMetric(instance);
             const axisOption=document.querySelector('input[name="axis-scale"]:checked')?.value||'currentLeader';
             const automatic=barMetricBounds(metric,rows,axisOption);
-            const bounds=resolveNumericAxisBounds(automatic,barAxisProfile(instance,metric),barAxisConstraints(metric));
+            const profile=barAxisProfile(instance,metric);
+            const bounds=resolveNumericAxisBounds(automatic,profile,barAxisConstraints(metric));
+            const plan=numericAxisTickPlan(bounds,profile.step);
             const scale=chart.options.scales.x;
-            scale.min=bounds.min;scale.max=bounds.max;
+            scale.min=bounds.min;scale.max=bounds.max;scale.reverse=!!profile.flip;
             scale.beginAtZero=!bounds.manualMin&&!bounds.manualMax;
             instance.runtime.barAxisBounds=bounds;
             scale.title.text=metric==='points'?'Totala poäng':barMetricNames[metric]+(barPercentMetrics.has(metric)?' (%)':'');
             // Manual bounds also permit decimals for integer-valued measures.
             // Let Chart.js choose a suitable tick precision in that case.
-            if(bounds.manualMin||bounds.manualMax)delete scale.ticks.precision;
+            if(bounds.manualMin||bounds.manualMax||plan.ticks)delete scale.ticks.precision;
             else scale.ticks.precision=barFractionalMetrics.has(metric)?2:0;
+            if(plan.ticks){
+                scale.afterBuildTicks=axis=>{axis.ticks=customAxisTicks(plan,!!profile.flip);};
+                scale.ticks.autoSkip=false;scale.ticks.callback=formatCustomAxisTick;
+            }else{
+                delete scale.afterBuildTicks;delete scale.ticks.callback;delete scale.ticks.autoSkip;
+            }
             // Leave room between the category label and the plot for negative endpoint symbols.
-            chart.options.scales.y.ticks.padding=bounds.min<0||bounds.manualMin||bounds.manualMax?28:3;
+            chart.options.scales.y.ticks.padding=bounds.min<0||bounds.manualMin||bounds.manualMax||profile.flip?28:3;
             applyBarLook(rows.length,instance);
             const values=rows.map(d=>barSortValue(d,metric));
-            updateBarAxisStatus(instance,metric,rows,values,bounds);
+            updateBarAxisStatus(instance,metric,rows,values,bounds,plan,profile);
             const matchMode=setting('bar-extra-matches');
             chart.data.labels=rows.map((d,i)=>{
                 const matchText=matchMode==='played'?`${d.games} m`:matchMode==='total'||(matchMode==='no'&&deluxeAutoMonth(d,instance))?`${d.games}/${deluxeAvailableGames(d)} m`:'';
@@ -14507,14 +14570,23 @@ function lineDatePosition(key,dates){
  const a=anchors[i-1],b=anchors[i];
  return a.x+(day-a.day)*(b.x-a.x)/(b.day-a.day);
 }
-function lineDatePositionLabel(x,dates,automatic=false){
- if(automatic&&x<=0)return 'Start';
- if(automatic&&x>=dates.length-1&&x<=dates.length-1+.35+1e-8)return lineDateInputText(dates.at(-1)??'Start');
+function lineDateDayAtPosition(x,dates){
  const anchors=lineDateAnchors(dates);
  let i=anchors.findIndex(p=>p.x>=x);
  if(i<0)i=anchors.length-1;
  i=Math.max(1,i);
- const a=anchors[i-1],b=anchors[i],day=Math.round(a.day+(x-a.x)*(b.day-a.day)/(b.x-a.x));
+ const a=anchors[i-1],b=anchors[i];
+ return a.day+(x-a.x)*(b.day-a.day)/(b.x-a.x);
+}
+function lineDateKeyFromDay(day){
+ if(day===-1)return 'Start';
+ const d=new Date(Date.UTC(2023,7,1)+day*86400000);
+ return String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+}
+function lineDatePositionLabel(x,dates,automatic=false){
+ if(automatic&&x<=0)return 'Start';
+ if(automatic&&x>=dates.length-1&&x<=dates.length-1+.35+1e-8)return lineDateInputText(dates.at(-1)??'Start');
+ const day=Math.round(lineDateDayAtPosition(x,dates));
  if(day< -1)return 'före Start';
  if(day===-1)return 'Start';
  if(day>365)return 'efter 31/7';
@@ -14534,13 +14606,41 @@ function lineAxisResolve(axis,automatic,profile,context){
  // On a date axis comparisons happen on the same monotonic holdpoint axis as the plotted data.
  return resolveNumericAxisBounds(automatic,config,context.constraints[axis]);
 }
+function lineDateTickPlan(bounds,profile,dates){
+ if(profile.step==null)return {ticks:null,error:'',labels:new Map()};
+ if(!Number.isSafeInteger(profile.step)||profile.step<=0)return {ticks:null,error:'Skalsteget måste anges i hela kalenderdagar.',labels:new Map()};
+ const lo=Math.max(0,lineDateDayAtPosition(bounds.min,dates));
+ const hi=Math.min(365,lineDateDayAtPosition(bounds.max,dates),!bounds.manualMax&&bounds.max<=dates.length-1+.35+1e-8?lineSeasonDay(dates.at(-1)??'Start'):365);
+ const origin=bounds.manualMin&&profile.min!=='Start'?Math.max(0,lineSeasonDay(profile.min)):Math.max(0,lineSeasonDay(dates.find(key=>key!=='Start')||'08-01'));
+ const labels=new Map();
+ // Start is a synthetic pre-season holdpoint, independent of the calendar grid.
+ if(bounds.min<=0&&bounds.max>=0&&dates[0]==='Start')labels.set(0,'Start');
+ if(hi>=lo){
+  const first=Math.max(0,Math.ceil((lo-origin)/profile.step-1e-10)),last=Math.floor((hi-origin)/profile.step+1e-10);
+  if(last-first+1>MAX_CUSTOM_AXIS_TICKS)return {ticks:null,error:'Skalsteget skulle ge för många markeringar. Automatisk steglängd används tills vidare.',labels:new Map()};
+  for(let i=first;i<=last;i++){
+   const day=origin+i*profile.step;
+   if(day<0||day>365)continue;
+   const key=lineDateKeyFromDay(day),value=lineDatePosition(key,dates);
+   if(value<bounds.min-1e-9||value>bounds.max+1e-9)continue;
+   labels.set(Math.min(bounds.max,Math.max(bounds.min,value)),lineDateInputText(key));
+  }
+ }
+ if(!labels.size)return {ticks:null,error:'Inga datum ryms inom intervallet med detta skalsteg. Automatisk steglängd används.',labels};
+ return {ticks:[...labels.keys()].sort((a,b)=>a-b),error:'',labels};
+}
+function lineAxisTickPlan(axis,bounds,profile,context){
+ if(axis==='x'&&context.byDate)return lineDateTickPlan(bounds,profile,context.dates);
+ const origin=axis==='y'&&context.metric.table&&!context.metric.distance?1:0;
+ return numericAxisTickPlan(bounds,profile.step,origin);
+}
 function lineFormatAxisNumber(value){return value.toLocaleString('sv-SE',{maximumSignificantDigits:15});}
 function syncLineAxisControls(instance,context,forceAxes=[]){
  const el=id=>chartControl(instance,id);
  const runtime=instance.runtime;
  runtime.lineAxisErrors??={x:'',y:''};runtime.lineAxisProfiles??={};
  el('line-axis-x-label').textContent=context.byDate?'X-axel (datum)':'X-axel (matcher)';
- el('line-axis-x-help').textContent=context.byDate?'Ange datum som dag/månad (t.ex. 15/9), eller Start. Tomt fält = automatiskt. Datumen följer hockeyåret augusti–juli. Tidsreglaget ändras inte.':'Tomt fält = automatiskt. X-skalan påverkar bara diagrammets visning, inte matchurval eller tidsreglage.';
+ el('line-axis-x-help').textContent=context.byDate?'Datum som dag/månad (t.ex. 15/9), eller Start. Skalsteg i hela kalenderdagar från valt minimum eller första speldatum. Tomma fält = automatiskt. Tidsreglaget ändras inte.':'Tomt fält = automatiskt. Skalsteg utgår från angivet minimum, annars från 0. X-skalan påverkar bara visningen, inte matchurval eller tidsreglage.';
  el('line-axis-y-label').textContent='Y-axel ('+context.metric.label+')';
  for(const axis of ['x','y']){
   if(runtime.lineAxisProfiles[axis]===context.profiles[axis]&&!forceAxes.includes(axis))continue;
@@ -14553,6 +14653,12 @@ function syncLineAxisControls(instance,context,forceAxes=[]){
    input.setAttribute('placeholder',axis==='x'&&context.byDate?'Auto (15/9)':'Auto');
    input.setAttribute('inputmode',axis==='x'&&context.byDate?'text':'decimal');
   }
+  const step=el('line-axis-'+axis+'-step');
+  step.value=profile.step==null?'':String(profile.step).replace('.',',');
+  step.setAttribute('aria-invalid','false');
+  step.setAttribute('placeholder',axis==='x'&&context.byDate?'Auto (dagar)':'Auto');
+  step.setAttribute('inputmode',axis==='x'&&context.byDate?'numeric':'decimal');
+  el('line-axis-'+axis+'-flip').checked=!!profile.flip;
  }
 }
 function changeLineAxisSettings(instance,axis){
@@ -14560,12 +14666,14 @@ function changeLineAxisSettings(instance,axis){
  if(!context)return;
  const get=end=>chartControl(instance,'line-axis-'+axis+'-'+end);
  const parse=axis==='x'&&context.byDate?parseLineDateLimit:parseNumericAxisLimit;
- const min=parse(get('min').value),max=parse(get('max').value),profile={min:min.value,max:max.value};
+ const min=parse(get('min').value),max=parse(get('max').value),wholeDays=axis==='x'&&context.byDate,step=parseAxisStep(get('step').value,wholeDays);
+ const profile={min:min.value,max:max.value,step:step.value,flip:get('flip').checked};
  const resolved=min.valid&&max.valid?lineAxisResolve(axis,context.automatic[axis],profile,context):null;
- const error=!min.valid||!max.valid?(axis==='x'&&context.byDate?'Ange ett giltigt datum som dag/månad, Start, eller lämna fältet tomt.':'Ange ett tal eller lämna fältet tomt.'):resolved.error;
+ const error=!min.valid||!max.valid?(wholeDays?'Ange ett giltigt datum som dag/månad, Start, eller lämna fältet tomt.':'Ange ett tal eller lämna fältet tomt.'):resolved.error||(!step.valid?(wholeDays?'Skalsteg måste anges i positiva hela kalenderdagar.':'Skalsteget måste vara ett positivt tal eller lämnas tomt.'):'');
  instance.runtime.lineAxisErrors[axis]=error;
  get('min').setAttribute('aria-invalid',String(!min.valid||!!resolved?.error));
  get('max').setAttribute('aria-invalid',String(!max.valid||!!resolved?.error));
+ get('step').setAttribute('aria-invalid',String(!step.valid));
  if(!error)setNumericAxisSettings(instance,axis,context.profiles[axis],profile);
  renderLineChart(instance);
 }
@@ -14590,14 +14698,14 @@ function lineAxisCoverage(datasets,bounds,growing,currentStep,hidden){
  }
  return out;
 }
-function updateLineAxisStatus(instance,context,bounds,datasets,growing,currentStep,hidden){
+function updateLineAxisStatus(instance,context,bounds,datasets,growing,currentStep,hidden,plans){
  const el=id=>chartControl(instance,id);
  for(const axis of ['x','y']){
   const b=bounds[axis],profile=lineAxisProfile(instance,axis,context);
   const label=end=>axis==='x'&&context.byDate
    ?(b[end==='min'?'manualMin':'manualMax']?lineDateInputText(profile[end]):lineDatePositionLabel(b[end],context.dates,true))
    :lineFormatAxisNumber(b[end]);
-  el('line-axis-'+axis+'-effective').textContent='Aktuell skala: '+label('min')+' – '+label('max');
+  el('line-axis-'+axis+'-effective').textContent='Aktuell skala: '+label('min')+' – '+label('max')+(plans[axis].ticks?' · Steg '+lineFormatAxisNumber(profile.step)+(axis==='x'&&context.byDate?' dagar':''):'')+(profile.flip?' · Vänd':'');
  }
  const coverage=lineAxisCoverage(datasets,bounds,growing,currentStep,hidden),warnings=[];
  for(const axis of ['x','y']){
@@ -14605,11 +14713,13 @@ function updateLineAxisStatus(instance,context,bounds,datasets,growing,currentSt
   if(error)warnings.push(axis.toUpperCase()+'-axel: '+error+(instance.runtime.lineAxisErrors[axis]?' Föregående giltiga inställning används.':' Automatiska gränser används tills vidare.'));
  }
  const invalid=warnings.length>0;
+ const stepWarning=['x','y'].some(axis=>!!plans[axis].error);
+ for(const axis of ['x','y'])if(plans[axis].error)warnings.push(axis.toUpperCase()+'-axel: '+plans[axis].error);
  if(coverage.period)warnings.push(coverage.current+' datapunkter utanför skalan i nuvarande visning; '+coverage.period+' under hela visade perioden (x: '+coverage.x+', y: '+coverage.y+').');
  const badge=el('line-axis-alert'),warning=el('line-axis-warning');
  instance.runtime.lineAxisCoverage=coverage;instance.runtime.axisWarning=warnings.join(' ');
  warning.textContent=instance.runtime.axisWarning;warning.hidden=!warnings.length;
- const label=invalid?'⚠ Ogiltig skala':coverage.current?'⚠ Värden utanför skalan':coverage.period?'⚠ Värden utanför skalan under perioden':'';
+ const label=invalid?'⚠ Ogiltig skala':stepWarning?'⚠ Skalsteg kan inte visas':coverage.current?'⚠ Värden utanför skalan':coverage.period?'⚠ Värden utanför skalan under perioden':'';
  if(badge.textContent!==label)badge.textContent=label;
  badge.setAttribute('title',instance.runtime.axisWarning);badge.hidden=!label;
 }
@@ -14621,14 +14731,15 @@ function clearLineAxisStatus(instance){
  instance.runtime.lineAxisCoverage={current:0,period:0,x:0,y:0};
  instance.runtime.axisWarning='';
 }
-function lineXAxisOptions(context,nums,bounds,entries){
- const {byDate,dates}=context,manual=bounds.manualMin||bounds.manualMax;
+function lineXAxisOptions(context,nums,bounds,entries,profile=numericAxisDefaults,plan={ticks:null,error:''}){
+ const {byDate,dates}=context,manual=bounds.manualMin||bounds.manualMax,reverse=!!profile.flip;
  const labels=new Map();
  if(byDate&&manual)for(const end of ['min','max']){
   if(bounds[end==='min'?'manualMin':'manualMax'])labels.set(bounds[end],lineDatePositionLabel(bounds[end],dates));
  }
- return {type:'linear',min:bounds.min,max:bounds.max,
+ return {type:'linear',min:bounds.min,max:bounds.max,reverse,
   afterBuildTicks:scale=>{
+   if(plan.ticks){scale.ticks=customAxisTicks(plan,reverse);return;}
    if(!manual){
     scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=nums[0]&&t.value<=nums.at(-1));
     if(!scale.ticks.length&&nums.length)scale.ticks=[{value:nums[0]}];
@@ -14637,18 +14748,18 @@ function lineXAxisOptions(context,nums,bounds,entries){
    let ticks=scale.ticks.filter(t=>Number.isInteger(t.value)&&t.value>=bounds.min&&t.value<=bounds.max&&(!byDate||(t.value>=0&&t.value<dates.length)));
    if(byDate){
     for(const value of labels.keys())if(!ticks.some(t=>t.value===value))ticks.push({value});
-    ticks.sort((a,b)=>a.value-b.value);
+    ticks.sort((a,b)=>(reverse?-1:1)*(a.value-b.value));
    }
-   if(!ticks.length)ticks=[{value:bounds.min},{value:bounds.max}];
+   if(!ticks.length)ticks=(reverse?[bounds.max,bounds.min]:[bounds.min,bounds.max]).map(value=>({value}));
    scale.ticks=ticks;
   },
-  ticks:{...(!manual?{precision:0}:{}),callback:v=>byDate?(Number.isInteger(v)&&dates[v]!=null?(dates[v]==='Start'?'Start':dateKeyToLabel[dates[v]]||dates[v]):labels.get(v)||lineDatePositionLabel(v,dates)):v},
+  ticks:{...(plan.ticks?{autoSkip:false}:!manual?{precision:0}:{}),callback:v=>plan.ticks?(byDate?plan.labels.get(v)||lineDatePositionLabel(v,dates):formatCustomAxisTick(v)):byDate?(Number.isInteger(v)&&dates[v]!=null?(dates[v]==='Start'?'Start':dateKeyToLabel[dates[v]]||dates[v]):labels.get(v)||lineDatePositionLabel(v,dates)):v},
   title:{display:true,text:byDate?'Datum':entries.some(m=>m.interval)?'Match inom vald del':'Spelad match'}};
 }
-function lineYAxisOptions(bounds,metric,calc,maxRank,axis){
- const manual=bounds.manualMin||bounds.manualMax,rank=!!metric.table&&!metric.distance;
- return {min:bounds.min,max:bounds.max,grace:0,reverse:rank,
-  ...(manual?{}:rank?{afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:i+1}));},ticks:{stepSize:1}}:
+function lineYAxisOptions(bounds,metric,calc,maxRank,axis,profile=numericAxisDefaults,plan={ticks:null,error:''}){
+ const manual=bounds.manualMin||bounds.manualMax,rank=!!metric.table&&!metric.distance,reverse=rank!==!!profile.flip;
+ return {min:bounds.min,max:bounds.max,grace:0,reverse,
+  ...(plan.ticks?{afterBuildTicks:scale=>{scale.ticks=customAxisTicks(plan,reverse);},ticks:{autoSkip:false,callback:formatCustomAxisTick}}:manual?{}:rank?{afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:reverse?maxRank-i:i+1}));},ticks:{stepSize:1}}:
    {afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),
   title:{display:true,text:axis}};
 }
@@ -14704,7 +14815,7 @@ function renderLineChart(instance) {
  if(el('rank-visual').open||el('line-focus-panel').open){entries.forEach(lineColor);renderLineFocus(instance);}
  else el('line-focus-count').textContent=entries.filter(m=>keys.has(m.key)).length;
  const chartOpen=el('rank-visual').open;
- const hasAxisSettings=['x','y'].some(axis=>{const p=lineAxisProfile(instance,axis,axisContext);return p.min!==null||p.max!==null||instance.runtime.lineAxisErrors[axis];});
+ const hasAxisSettings=['x','y'].some(axis=>{const p=lineAxisProfile(instance,axis,axisContext);return axisProfileIsCustom(p)||instance.runtime.lineAxisErrors[axis];});
  // When collapsed, compute warnings if necessary but don't create a canvas/chart.
  if(!chartOpen&&!hasAxisSettings&&instance.ui?.panel?.hidden!==false){clearLineAxisStatus(instance);return;}
  const index=getInterimPlacementIndex(), gameIndex=getLineMatchIndex();
@@ -14781,11 +14892,13 @@ function renderLineChart(instance) {
  // Fixed, rounded automatic bounds from the complete (unmasked) data.
  axisContext.automatic={x:{min:(nums[0]??1)-.35,max:(nums.at(-1)??1)+.35},y:automaticLineBounds(fullYMin,fullYMax,metric,calc,maxRank)};
  const bounds=Object.fromEntries(['x','y'].map(axis=>[axis,lineAxisResolve(axis,axisContext.automatic[axis],lineAxisProfile(instance,axis,axisContext),axisContext)]));
+ const profiles=Object.fromEntries(['x','y'].map(axis=>[axis,lineAxisProfile(instance,axis,axisContext)]));
+ const plans=Object.fromEntries(['x','y'].map(axis=>[axis,lineAxisTickPlan(axis,bounds[axis],profiles[axis],axisContext)]));
  const growing=setting('line-display-mode')==='growing', currentStep=Number(slider.value);
  const hidden=instance.runtime.pendingHiddenSeries || new Set(instance.chart?.data.datasets.filter((d,i)=>!instance.chart.isDatasetVisible(i)).map(d=>d.seriesKey)||[]);
  // Keep the original full data for warnings, including points reached later during playback.
  const fullDatasets=datasets.map(d=>({seriesKey:d.seriesKey,data:d.data}));
- updateLineAxisStatus(instance,axisContext,bounds,fullDatasets,growing,currentStep,hidden);
+ updateLineAxisStatus(instance,axisContext,bounds,fullDatasets,growing,currentStep,hidden,plans);
  el('rank-status').textContent=entries.length?`${entries.length} kurvobjekt · ${nums.length} ${byDate?'datumhållpunkter':'matchnummer'}${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
  if(!chartOpen)return;
  const manual=['x','y'].some(axis=>bounds[axis].manualMin||bounds[axis].manualMax);
@@ -14796,7 +14909,7 @@ function renderLineChart(instance) {
  const visibilityWarningPlugin={id:'lineAxisVisibilityWarning',afterUpdate(c){
   if(instance.chart!==c||instance.runtime.lineAxisContext!==axisContext||!el('rank-visual').open)return;
   const hiddenNow=new Set(c.data.datasets.filter((_,i)=>!c.isDatasetVisible(i)).map(d=>d.seriesKey));
-  updateLineAxisStatus(instance,axisContext,bounds,fullDatasets,growing,currentStep,hiddenNow);
+  updateLineAxisStatus(instance,axisContext,bounds,fullDatasets,growing,currentStep,hiddenNow,plans);
  }};
  // The line endpoint belongs to its own series, never to the bar order.
  const lineStopPlugin={id:'ongoingLineStop',afterDatasetsDraw(c){
@@ -14875,7 +14988,7 @@ function renderLineChart(instance) {
   const count=sc.chart.data.datasets.filter((other,i)=>sc.chart.isDatasetVisible(i)&&overlapKey(other.data[sc.p0DataIndex],other.data[sc.p1DataIndex])===k).length;
   return count>1?'rgba(0,0,0,0)':d.borderColor;
  }};
- const band={id:'rankTopBand',beforeDraw(c){if(!metric.table||metric.distance||!setting('rank-top'))return;const {ctx,chartArea:a,scales:{y}}=c;if(!a)return;ctx.save();ctx.fillStyle='rgba(22,163,74,.08)';ctx.fillRect(a.left,a.top,a.right-a.left,Math.max(0,Math.min(a.bottom,y.getPixelForValue(6.5))-a.top));ctx.restore();}};
+ const band={id:'rankTopBand',beforeDraw(c){if(!metric.table||metric.distance||!setting('rank-top'))return;const {ctx,chartArea:a,scales:{y}}=c;if(!a)return;const boundary=Math.max(a.top,Math.min(a.bottom,y.getPixelForValue(6.5)));ctx.save();ctx.fillStyle='rgba(22,163,74,.08)';if(profiles.y.flip)ctx.fillRect(a.left,boundary,a.right-a.left,a.bottom-boundary);else ctx.fillRect(a.left,a.top,a.right-a.left,boundary-a.top);ctx.restore();}};
  const calcLabel=el('line-calc').selectedOptions[0].textContent;
  const axis=metric.average?metric.label+(rolling?' ('+w+' matcher)':' – hittills'):metric.table?metric.label:metric.label+' – '+calcLabel.toLowerCase()+(rolling?' ('+w+' matcher)':'');
  Chart.Interaction.modes.deluxeCoincident=(chart,event,options,useFinalPosition)=>{
@@ -14885,7 +14998,7 @@ function renderLineChart(instance) {
  const q=chart.data.datasets[meta.index].data[i];if(q&&q.x===p.x&&q.y===p.y&&!meta.data[i].skip)out.push({element:meta.data[i],datasetIndex:meta.index,index:i});}
  return out.length?out:nearest;
  };
- instance.chart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,overlapPlugin,createLineMarkerPlugin(instance),missingEndPlugin,lineStopPlugin,visibilityWarningPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:12,right:12,bottom:12,left:12}},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:lineXAxisOptions(axisContext,nums,bounds.x,entries),y:lineYAxisOptions(bounds.y,metric,calc,maxRank,axis)},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>byDate?(dateKeyToLabel[dates[items[0].parsed.x]]||dates[items[0].parsed.x]):'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2}),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(byDate&&!metric.table?[c.raw.games+' matcher']:[]),...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[]),...(c.raw.endReason?(c.raw.endReason.match(/.{1,65}(?:\s|$)|\S+/g)||[c.raw.endReason]).map(t=>t.trim()):[])]}}}}});
+ instance.chart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,overlapPlugin,createLineMarkerPlugin(instance),missingEndPlugin,lineStopPlugin,visibilityWarningPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:12,right:12,bottom:12,left:12}},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:lineXAxisOptions(axisContext,nums,bounds.x,entries,profiles.x,plans.x),y:lineYAxisOptions(bounds.y,metric,calc,maxRank,axis,profiles.y,plans.y)},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>byDate?(dateKeyToLabel[dates[items[0].parsed.x]]||dates[items[0].parsed.x]):'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2}),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(byDate&&!metric.table?[c.raw.games+' matcher']:[]),...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[]),...(c.raw.endReason?(c.raw.endReason.match(/.{1,65}(?:\s|$)|\S+/g)||[c.raw.endReason]).map(t=>t.trim()):[])]}}}}});
  datasets.forEach((d,i)=>{if(hidden.has(d.seriesKey))instance.chart.setDatasetVisibility(i,false);});instance.chart.update('none');
 }
 function resetLineLookValues(instance=defaultLineChart){
@@ -15015,10 +15128,11 @@ function bindBarChartEvents(instance){
  el('sort').addEventListener('change',()=>{syncPlacementLockUI();render();});
  syncBarAxisControls(instance);
  el('bar-metric').addEventListener('change',()=>{syncBarAxisControls(instance);render();});
- for(const id of ['bar-axis-min','bar-axis-max']){
+ for(const id of ['bar-axis-min','bar-axis-max','bar-axis-step']){
   el(id).addEventListener('change',()=>changeBarAxisSettings(instance));
   el(id).addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();changeBarAxisSettings(instance);}});
  }
+ el('bar-axis-flip').addEventListener('change',()=>changeBarAxisSettings(instance));
  el('bar-reset-axis').addEventListener('click',()=>{resetBarAxisValues(instance);render();});
  el('direction').addEventListener('click',()=>{el('reverse').checked=!el('reverse').checked;syncPlacementLockUI();render();});
  el('reverse').addEventListener('change',()=>{syncPlacementLockUI();render();});
@@ -15067,11 +15181,12 @@ function bindLineChartEvents(instance){
  el('line-reset-focus').addEventListener('click',()=>{resetLineFocusValues(instance);renderLineChart(instance);});
  el('line-reset-look').addEventListener('click',()=>resetLineLook(instance));
  for(const axis of ['x','y']){
-  for(const end of ['min','max']){
+  for(const end of ['min','max','step']){
    const input=el('line-axis-'+axis+'-'+end);
    input.addEventListener('change',()=>changeLineAxisSettings(instance,axis));
    input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();changeLineAxisSettings(instance,axis);}});
   }
+  el('line-axis-'+axis+'-flip').addEventListener('change',()=>changeLineAxisSettings(instance,axis));
   el('line-reset-'+axis+'-axis').addEventListener('click',()=>{resetLineAxisValues(instance,axis);renderLineChart(instance);});
  }
  el('line-reset-height').addEventListener('click',()=>{el('line-height').value=getChartControlDefault('line-height',460);renderLineChart(instance);});
