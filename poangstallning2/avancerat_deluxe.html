@@ -2127,6 +2127,14 @@
 .diagram-shell > details[open]:not(.export-offscreen) {margin-top:8px!important;}
 .diagram-instance-name{font-weight:600;}
 .diagram-header .diagram-photo-row{align-items:center;}
+.bar-axis-settings {margin:8px 0;}
+.bar-axis-settings summary {cursor:pointer;}
+.bar-axis-row {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0;}
+.bar-axis-row input {width:105px;max-width:100%;} .bar-axis-row input[aria-invalid="true"] {outline:1px solid #a72828;}
+.bar-axis-note {font-size:.85em;color:#555;margin:4px 0;}
+.bar-axis-alert,.bar-axis-warning {color:#925000;font-size:.85em;}
+.bar-axis-alert {flex-shrink:0;cursor:help;} .bar-axis-alert[hidden],.bar-axis-warning[hidden]{display:none!important;}
+.bar-axis-warning {margin:4px 0;font-weight:600;}
 .diagram-add-wrap{position:relative;display:inline-flex;}
 .diagram-add-menu{position:absolute;z-index:45;right:0;top:calc(100% + 5px);min-width:190px;background:white;border:1px solid #cbd5e1;border-radius:6px;padding:4px;box-shadow:0 6px 16px #0002;}
 .diagram-add-menu[hidden]{display:none!important;}
@@ -2213,7 +2221,7 @@
             <p>Ett lag och en säsong per rad. Färg är valfri. Textens ordning blir manuell ordning. Du kan även klistra in tidsaxel, låsning av stapelordning och position i samma text. Exempel: <code>Djurgården 2024/2025 [gul];</code></p>
             <div id="deluxe-text-nav" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-text-section="Tidsaxel">Tidsaxel</button><button type="button" data-text-section="Stapeldiagram">Staplar</button><button type="button" data-text-section="Stapeltext">Stapeltext</button><button type="button" data-text-section="Linjediagram">Linjer</button><button type="button" data-text-section="Rubriker och beskrivningar">Rubriker</button><button type="button" data-text-section="Egna färger">Egna färger</button><button type="button" data-text-section="Lagsäsonger">Lagsäsonger</button></div>
             <p>Avsnittet Egna färger anger palettens ordning. Färger som fortfarande används läggs tillbaka automatiskt. Utelämnade inställningar återställs till standardvärden. Saknade eller tomma avsnitt återställs. Tom text återställer hela textkonfigurationen.</p>
-            <p id="deluxe-multiple-chart-text-note" hidden>Textredigeraren och delbara länkar hanterar tills vidare gemensamma inställningar samt det första stapel- och linjediagrammet. Extra diagram och deras egna inställningar ingår ännu inte.</p>
+            <p class="bar-axis-note">Individuella manuella axelskalor ingår ännu inte i textredigeraren eller delbara länkar.</p><p id="deluxe-multiple-chart-text-note" hidden>Textredigeraren och delbara länkar hanterar tills vidare gemensamma inställningar samt det första stapel- och linjediagrammet. Extra diagram och deras egna inställningar ingår ännu inte.</p>
             <textarea id="deluxe-text-input" spellcheck="false" aria-label="Lagurval som text"></textarea>
             <p>Färger: blå, röd, grön, orange, lila, gul, turkos, rosa, brun, lime, grå, svart. Skriv <code>HA:</code> eller <code>SHL:</code> före lagnamnet om samma lag och säsong finns i båda ligorna. En tom ruta innebär inget valt lag.</p>
             <p class="deluxe-text-directive-hint">Texten visar alltid diagrammets aktuella tidsaxel, låsning och position (även 0). Exempel: <code>Tidsaxel: Matcher;</code>, <code>Låst vid: 52;</code>, <code>Position: 13;</code>. <code>Låst vid: Nej;</code> betyder olåst stapelordning. Om en inställningsrad tas bort återställs standardvärdet. Lagsäsongsrader kan avslutas med <code>{Ikryssad, Framhävd}</code> eller <code>{Avkryssad}</code>. Utan kryssmarkering är laget ikryssat som vid tidigare textimport. I datumläge används stegnummer.</p>
@@ -3017,7 +3025,20 @@
         <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary class="diagram-summary"><span class="diagram-summary-label">Stapeldiagram<span id="bar-summary-title" class="diagram-summary-title"></span></span><span class="diagram-photo-row"><button id="export-chart-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av stapeldiagrammet" title="Ta bild av stapeldiagrammet">📸</button><button id="export-bar-film" class="title-icon title-icon-button" type="button" title="Exportera animation" aria-label="Exportera animation">🎬</button></span></summary>
 
 <dialog id="bar-film-dialog" class="diagram-heading-dialog"><h3>Exportera animation</h3><p id="film-axis"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label>Från steg<input id="film-from" type="number" min="0" value="0"></label><label>Till steg<input id="film-to" type="number" min="0"></label><label>Sekunder per steg<select id="film-speed"><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option></select></label><label>Paus vid slutbild<select id="film-end"><option>0</option><option>1</option><option selected>3</option><option>5</option></select></label><label>Upplösning<select id="film-scale"><option value="1">1×</option><option value="2" selected>2×</option></select></label><label>Format<select disabled><option>WebM</option></select></label></div><p>Inspelningen sker i realtid. Behåll fliken synlig under exporten.</p><p id="film-status" role="status" aria-live="polite"></p><progress id="film-progress" hidden style="width:100%"></progress><div><button id="film-start" type="button">Spela in och spara</button> <button id="film-close" type="button">Stäng</button></div></dialog>
-<details class="diagram-settings local-diagram-settings"><summary>Inställningar för stapeldiagrammet</summary><div class="bar-display-row" style="margin:8px 0"><label>Staplarnas längd: <select id="bar-metric"><option value="points" selected>Poäng</option><option value="avg">Poäng/match</option><option value="possible">Möjliga poäng</option><option value="pct">Poängprocent</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select></label></div>                <details id="bar-display-options" class="bar-display-options">
+<details class="diagram-settings local-diagram-settings"><summary>Inställningar för stapeldiagrammet</summary><div class="bar-display-row" style="margin:8px 0"><label>Staplarnas längd: <select id="bar-metric"><option value="points" selected>Poäng</option><option value="avg">Poäng/match</option><option value="possible">Möjliga poäng</option><option value="pct">Poängprocent</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select></label></div>
+<details class="bar-axis-settings">
+    <summary>Axelskala</summary>
+    <div class="bar-axis-row">
+        <label>Minimum <input id="bar-axis-min" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off" aria-describedby="bar-axis-help"></label>
+        <label>Maximum <input id="bar-axis-max" type="text" inputmode="decimal" placeholder="Auto" autocomplete="off" aria-describedby="bar-axis-help"></label>
+        <button type="button" id="bar-reset-axis" class="diagram-reset">Återställ skala för måttet</button>
+    </div>
+    <p id="bar-axis-help" class="bar-axis-note">Tomt fält = automatiskt enligt gemensamma inställningar. Minimum och maximum kan styras var för sig. Skalan kommer ihåg dina val för detta mått i detta diagram under sessionen.</p>
+    <p id="bar-axis-effective" class="bar-axis-note" role="status"></p>
+    <p id="bar-axis-warning" class="bar-axis-warning" hidden></p>
+    <span id="bar-axis-alert" class="bar-axis-alert" role="status" hidden></span>
+</details>
+                <details id="bar-display-options" class="bar-display-options">
                     <summary>Visningsalternativ för stapeldiagrammet</summary>
                     <div class="bar-display-content">
                         <div class="bar-display-section">
@@ -3212,6 +3233,51 @@
         // Tills vidare skapas ett diagram av varje typ; befintliga kontroller återanvänds.
         const deluxeCharts = new Map();
         const sharedDiagramSettings = {placementOrderReference: null, barAxisMax:156};
+        // Numeriska axlar: presentationen är frikopplad från data, sortering och tidslinje.
+        // En axel kan ha flera oberoende skalprofiler (t.ex. olika statistiska mått).
+        const numericAxisDefaults=Object.freeze({min:null,max:null});
+        function numericAxisSettings(instance,axis,profile){
+            return instance.settings.axes[axis]?.[profile]??numericAxisDefaults;
+        }
+        function setNumericAxisSettings(instance,axis,profile,settings){
+            const profiles=instance.settings.axes[axis]??(instance.settings.axes[axis]={});
+            if(settings.min===null&&settings.max===null)delete profiles[profile];
+            else profiles[profile]={min:settings.min,max:settings.max};
+        }
+        function parseNumericAxisLimit(raw){
+            const text=String(raw).trim().replace(/−/g,'-').replace(',','.');
+            if(!text)return {valid:true,value:null};
+            if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text))return {valid:false,value:null};
+            const value=Number(text);
+            return {valid:Number.isFinite(value),value};
+        }
+        // Resolve each end independently. Natural automatic limits are not restrictions
+        // on explicitly entered numbers. In a one-sided range the automatic side
+        // must still fit; for nonnegative metrics it must not become negative.
+        function resolveNumericAxisBounds(automatic,settings,{autoMinFloor=-Infinity,minSpan=1}={}){
+            const validRange=(min,max)=>Number.isFinite(min)&&Number.isFinite(max)&&max>min&&Number.isFinite(max-min);
+            const auto=validRange(automatic.min,automatic.max)?{min:automatic.min,max:automatic.max}:{min:0,max:1};
+            const fail=error=>({...auto,valid:false,error,manualMin:false,manualMax:false});
+            const manualMin=settings.min!==null,manualMax=settings.max!==null;
+            if((manualMin&&!Number.isFinite(settings.min))||(manualMax&&!Number.isFinite(settings.max)))return fail('Ange ett ändligt tal eller lämna fältet tomt.');
+            let min=manualMin?settings.min:auto.min,max=manualMax?settings.max:auto.max;
+            if(min>=max){
+                if(manualMin&&manualMax)return fail('Minimum måste vara mindre än maximum.');
+                // Use a modest span rather than moving the user-entered limit.
+                if(manualMin)max=min+Math.max(minSpan,Math.abs(min)*.1,(auto.max-auto.min)*.1);
+                else if(manualMax){
+                    min=Math.max(autoMinFloor,max-Math.max(minSpan,Math.abs(max)*.1,(auto.max-auto.min)*.1));
+                    if(min>=max)return fail('Ange även ett manuellt minimum som är mindre än maximum.');
+                }
+            }
+            if(!validRange(min,max))return fail('Skalintervallet är för stort eller för litet för att kunna visas.');
+            return {min,max,valid:true,error:'',manualMin,manualMax};
+        }
+        // Report only violations of manually fixed limits, not the deliberate
+        // movement of automatic limits during playback.
+        function numericAxisOutside(value,bounds){
+            return Number.isFinite(value)&&((bounds.manualMin&&value<bounds.min)||(bounds.manualMax&&value>bounds.max));
+        }
         const sharedDiagramDefaults = Object.freeze({timelineMode:'matches', axisScale:'currentLeader', lineColors:'bars'});
         const chartOpacityDefaults = Object.freeze({bar:70,line:100,muted:20});
         const chartControlDefaults = Object.freeze({
@@ -3238,7 +3304,7 @@
         const chartHeadingDefaults = Object.freeze(['Ja','','','Vänsterställd']);
         function createDeluxeChartState(id, kind, canvasId) {
             if (deluxeCharts.has(id)) throw new Error('Diagram-ID finns redan: ' + id);
-            const settings={opacity:chartOpacityDefaults[kind],heading:[...chartHeadingDefaults]};
+            const settings={opacity:chartOpacityDefaults[kind],heading:[...chartHeadingDefaults],axes:{}};
             if(kind==='line')Object.assign(settings,{
                 view:{...chartControlDefaults.lineView},
                 look:{...chartControlDefaults.lineLook},
@@ -3598,7 +3664,7 @@ function chartControl(instance, key){
 }
 const barSettingsGroups=Object.freeze({sort:'barSort',view:'barView',text:'barText',markers:'barMarkers'});
 const barSettingIds=Object.values(barSettingsGroups).flatMap(group=>Object.keys(chartControlDefaults[group]));
-const barControlIds=[...barSettingIds,'bar-visual','bar-sort-direction','sort-by-placement','bar-sort-heading','bar-text-search','bar-text-available','bar-text-selected','bar-text-overrides','bar-text-open','bar-text-summary','bar-text-dialog','bar-text-close','bar-text-done','bar-extra-points','bar-extra-possible','bar-extra-avg','bar-extra-percent','show-bar-labels','bar-month-auto-wrap','bar-reset-sort','bar-reset-text','bar-reset-text-dialog','bar-reset-markers','bar-reset-view','bar-reset-chart','bar-reset-look','bar-opacity','bar-opacity-value','bl-preset',...Object.keys(barLookDefaults).map(k=>'bl-'+k),...['thick','height','space','padding','minimum','gap'].map(k=>'bl-wrap-'+k)];
+const barControlIds=[...barSettingIds,'bar-visual','bar-sort-direction','sort-by-placement','bar-sort-heading','bar-text-search','bar-text-available','bar-text-selected','bar-text-overrides','bar-text-open','bar-text-summary','bar-text-dialog','bar-text-close','bar-text-done','bar-extra-points','bar-extra-possible','bar-extra-avg','bar-extra-percent','show-bar-labels','bar-month-auto-wrap','bar-reset-sort','bar-reset-text','bar-reset-text-dialog','bar-reset-markers','bar-reset-view','bar-reset-chart','bar-reset-look','bar-axis-min','bar-axis-max','bar-reset-axis','bar-axis-effective','bar-axis-warning','bar-axis-alert','bar-opacity','bar-opacity-value','bl-preset',...Object.keys(barLookDefaults).map(k=>'bl-'+k),...['thick','height','space','padding','minimum','gap'].map(k=>'bl-wrap-'+k)];
 function bindBarChartControls(instance,controls){
  instance.controls={...controls,sort:controls['bar-sort'],reverse:controls['bar-sort-reverse'],direction:controls['bar-sort-direction'],sortEnabled:controls['sort-by-placement'],sortHeading:controls['bar-sort-heading']};
  for(const id of [...barControlIds,'chart-container','points-chart'])chartControl(instance,id);
@@ -5722,9 +5788,15 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
         // Endpoint direction is the displayed value's direction, independent of the sort.
         function barEndpointSymbol(ctx,chart,bar,index,symbol){
             const value=chart.data.datasets[0].data[index];
-            const negative=Number.isFinite(value)&&value<0;
-            const end=Number.isFinite(bar.x)?bar.x:chart.scales.x.getPixelForValue(0);
+            let negative=Number.isFinite(value)&&value<0;
+            let end=Number.isFinite(bar.x)?bar.x:chart.scales.x.getPixelForValue(0);
             if(!Number.isFinite(end)||!Number.isFinite(bar.y))return;
+            // Off-scale values still retain their stop/finish status, at the visible boundary.
+            const area=chart.chartArea;
+            if(area){
+                if(end<area.left){end=area.left;negative=true;}
+                else if(end>area.right){end=area.right;negative=false;}
+            }
             ctx.textAlign=negative?'right':'left';
             ctx.fillText(symbol,end+(negative?-6:6),bar.y);
         }
@@ -7469,6 +7541,67 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
             }
             return {min:lo,max:hi};
         }
+        function barAxisProfile(instance,metric=barMetric(instance)){
+            return numericAxisSettings(instance,'x',metric);
+        }
+        function barAxisConstraints(metric){
+            return {autoMinFloor:barSignedMetrics.has(metric)?-Infinity:0,minSpan:barFractionalMetrics.has(metric)?.01:1};
+        }
+        function syncBarAxisControls(instance){
+            const profile=barAxisProfile(instance);
+            for(const end of ['min','max']){
+                const el=chartControl(instance,'bar-axis-'+end);
+                el.value=profile[end]===null?'':String(profile[end]).replace('.',',');
+                el.setAttribute('aria-invalid','false');
+            }
+            instance.runtime.axisInputError='';
+        }
+        function changeBarAxisSettings(instance){
+            const metric=barMetric(instance),get=end=>chartControl(instance,'bar-axis-'+end);
+            const min=parseNumericAxisLimit(get('min').value),max=parseNumericAxisLimit(get('max').value);
+            const option=document.querySelector('input[name="axis-scale"]:checked')?.value||'currentLeader';
+            const profile={min:min.value,max:max.value};
+            const resolved=min.valid&&max.valid?resolveNumericAxisBounds(barMetricBounds(metric,getBarRenderData(instance),option),profile,barAxisConstraints(metric)):null;
+            const error=!min.valid||!max.valid?'Ange ett tal (t.ex. −5 eller 1,5), eller lämna fältet tomt.':resolved.error;
+            instance.runtime.axisInputError=error;
+            get('min').setAttribute('aria-invalid',String(!min.valid||!!resolved?.error));
+            get('max').setAttribute('aria-invalid',String(!max.valid||!!resolved?.error));
+            if(!error)setNumericAxisSettings(instance,'x',metric,profile);
+            renderBarChart(instance);
+        }
+        function resetBarAxisValues(instance,all=false){
+            if(all)delete instance.settings.axes.x;
+            else setNumericAxisSettings(instance,'x',barMetric(instance),numericAxisDefaults);
+            syncBarAxisControls(instance);
+        }
+        function barAxisCoverage(metric,rows,values,bounds){
+            if(!bounds.manualMin&&!bounds.manualMax)return {current:0,period:0};
+            let current=0,period=0;
+            rows.forEach((row,i)=>{
+                const outside=numericAxisOutside(values[i],bounds);
+                if(outside)current++;
+                if(outside||(deluxeChartHistory(row.key)||[]).some(snapshot=>numericAxisOutside(barSnapshotValue(snapshot,metric),bounds)))period++;
+            });
+            return {current,period};
+        }
+        function updateBarAxisStatus(instance,metric,rows,values,bounds){
+            const get=id=>chartControl(instance,'bar-axis-'+id);
+            const n=v=>v.toLocaleString('sv-SE',{maximumSignificantDigits:15});
+            get('effective').textContent='Aktuell skala: '+n(bounds.min)+' – '+n(bounds.max);
+            const coverage=barAxisCoverage(metric,rows,values,bounds);
+            const error=instance.runtime.axisInputError||(!bounds.valid?bounds.error:'');
+            const warnings=[];
+            if(error)warnings.push(error+(instance.runtime.axisInputError?' Föregående giltiga inställning används.':' Automatiska gränser används tills vidare.'));
+            if(coverage.period)warnings.push(coverage.current+' av '+rows.length+' lagbrickor har just nu värden utanför skalan. '+coverage.period+' har värden utanför skalan någon gång under perioden.');
+            instance.runtime.axisCoverage=coverage;
+            instance.runtime.axisWarning=warnings.join(' ');
+            const warning=get('warning'),badge=get('alert');
+            warning.textContent=instance.runtime.axisWarning;warning.hidden=!warnings.length;
+            const label=error?'⚠ Ogiltig skala':coverage.current?'⚠ Värden utanför skalan':coverage.period?'⚠ Värden utanför skalan under perioden':'';
+            if(badge.textContent!==label)badge.textContent=label;
+            badge.setAttribute('title',instance.runtime.axisWarning);
+            badge.hidden=!label;
+        }
         function renderBarChart(instance){
             if(!instance.chart)return;
             syncBarChartSettingsFromControls(instance);
@@ -7482,15 +7615,22 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
             const chart=instance.chart;
             const metric=barMetric(instance);
             const axisOption=document.querySelector('input[name="axis-scale"]:checked')?.value||'currentLeader';
-            const bounds=barMetricBounds(metric,rows,axisOption);
+            const automatic=barMetricBounds(metric,rows,axisOption);
+            const bounds=resolveNumericAxisBounds(automatic,barAxisProfile(instance,metric),barAxisConstraints(metric));
             const scale=chart.options.scales.x;
-            scale.min=bounds.min;scale.max=bounds.max;scale.beginAtZero=true;
+            scale.min=bounds.min;scale.max=bounds.max;
+            scale.beginAtZero=!bounds.manualMin&&!bounds.manualMax;
+            instance.runtime.barAxisBounds=bounds;
             scale.title.text=metric==='points'?'Totala poäng':barMetricNames[metric]+(barPercentMetrics.has(metric)?' (%)':'');
-            scale.ticks.precision=barFractionalMetrics.has(metric)?2:0;
+            // Manual bounds also permit decimals for integer-valued measures.
+            // Let Chart.js choose a suitable tick precision in that case.
+            if(bounds.manualMin||bounds.manualMax)delete scale.ticks.precision;
+            else scale.ticks.precision=barFractionalMetrics.has(metric)?2:0;
             // Leave room between the category label and the plot for negative endpoint symbols.
-            chart.options.scales.y.ticks.padding=bounds.min<0?28:3;
+            chart.options.scales.y.ticks.padding=bounds.min<0||bounds.manualMin||bounds.manualMax?28:3;
             applyBarLook(rows.length,instance);
             const values=rows.map(d=>barSortValue(d,metric));
+            updateBarAxisStatus(instance,metric,rows,values,bounds);
             const matchMode=setting('bar-extra-matches');
             chart.data.labels=rows.map((d,i)=>{
                 const matchText=matchMode==='played'?`${d.games} m`:matchMode==='total'||(matchMode==='no'&&deluxeAutoMonth(d,instance))?`${d.games}/${deluxeAvailableGames(d)} m`:'';
@@ -7501,6 +7641,9 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
             });
             chart.data.datasets[0].label=barMetricNames[metric];
             chart.data.datasets[0].data=values;
+            // Keep the underlying values untouched; only clip the drawing.
+            if(bounds.manualMin||bounds.manualMax)chart.data.datasets[0].clip=0;
+            else delete chart.data.datasets[0].clip;
             chart.data.datasets[0].backgroundColor=rows.map(d=>renderPaletteColor(getBarColorForTeamSeason(d),instance.settings.opacity/100));
             chart.update();
         }
@@ -14583,7 +14726,7 @@ function resetBarTextValues(instance=defaultBarChart) {
  chartControl(instance,'bar-text-search').value='';
  syncBarChartSettingsFromControls(instance);barTextRender(instance);
 }
-function resetBarViewValues(instance=defaultBarChart){resetChartControlGroup('barView',instance);syncBarChartSettingsFromControls(instance);}
+function resetBarViewValues(instance=defaultBarChart){resetChartControlGroup('barView',instance);syncBarChartSettingsFromControls(instance);syncBarAxisControls(instance);}
 function resetBarMarkerValues(instance=defaultBarChart) {
  resetChartControlGroup('barMarkers',instance);syncBarChartSettingsFromControls(instance);
 }
@@ -14616,7 +14759,13 @@ function bindBarChartEvents(instance){
  const el=id=>chartControl(instance,id);
  const render=()=>renderBarChart(instance);
  el('sort').addEventListener('change',()=>{syncPlacementLockUI();render();});
- el('bar-metric').addEventListener('change',render);
+ syncBarAxisControls(instance);
+ el('bar-metric').addEventListener('change',()=>{syncBarAxisControls(instance);render();});
+ for(const id of ['bar-axis-min','bar-axis-max']){
+  el(id).addEventListener('change',()=>changeBarAxisSettings(instance));
+  el(id).addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();changeBarAxisSettings(instance);}});
+ }
+ el('bar-reset-axis').addEventListener('click',()=>{resetBarAxisValues(instance);render();});
  el('direction').addEventListener('click',()=>{el('reverse').checked=!el('reverse').checked;syncPlacementLockUI();render();});
  el('reverse').addEventListener('change',()=>{syncPlacementLockUI();render();});
  el('sortEnabled').addEventListener('change',()=>{syncPlacementLockUI();render();});
@@ -14652,7 +14801,7 @@ function bindBarChartEvents(instance){
  el('bar-reset-chart').addEventListener('click',()=>{
   if(sharedDiagramSettings.placementOrderReference)return;
   if(!confirm('Återställa alla individuella inställningar för stapeldiagrammet? Gemensamma inställningar, lagurval och färger påverkas inte.'))return;
-  resetBarSortValues(instance);resetBarViewValues(instance);resetBarTextValues(instance);resetBarMarkerValues(instance);resetChartHeading(instance);resetBarLook(instance);render();
+  resetBarSortValues(instance);resetBarViewValues(instance);resetBarTextValues(instance);resetBarMarkerValues(instance);resetBarAxisValues(instance,true);resetChartHeading(instance);resetBarLook(instance);render();
  });
 }
 bindBarChartEvents(defaultBarChart);
@@ -16282,6 +16431,7 @@ function bindDiagramFilmExport(instance,nodes){
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){alert('Webbläsaren stöder inte filminspelning.');return;}
  stopPlayback();el('film-from').max=el('film-to').max=slider.max;el('film-from').value=0;el('film-to').value=slider.max;
  el('film-axis').textContent=document.querySelector('input[name="timeline-mode"]:checked').value==='date'?'Datumaxel: stegnummer motsvarar datumhållpunkter.':'Matchaxel: stegnummer motsvarar antal matcher.';
+ if(instance.runtime.axisCoverage?.period)el('film-axis').textContent+=' '+instance.runtime.axisWarning;
  status.textContent='';progress.hidden=true;dlg.showModal();};
  el('film-close').onclick=()=>{if(running){cancelled=true;status.textContent='Avbryter…';}else dlg.close();};
  dlg.addEventListener('cancel',e=>{if(running){e.preventDefault();cancelled=true;}});
@@ -16380,6 +16530,7 @@ function copyChartSettings(source,target,duplicate){
  if(duplicate){
   config.opacity=source.settings.opacity;
   config.heading=diagramHeadingText(source);
+  config.axes=Object.fromEntries(Object.entries(source.settings.axes).map(([axis,profiles])=>[axis,Object.fromEntries(Object.entries(profiles).map(([profile,limits])=>[profile,{...limits}]))]));
  }
  applyDiagramHeading(target,config.heading);
  if(target.kind==='bar'){
@@ -16471,6 +16622,7 @@ function setupDiagramShell(instance,visual,nodes,sortRow=null){
  const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');
  const label=summary.querySelector('.diagram-summary-label'),name=document.createElement('span');name.className='diagram-instance-name';
  name.textContent=diagramDisplayName(instance);label.replaceChildren(name,instance.summaryTitle);toggle.append(arrow,label);header.append(toggle);
+ if(kind==='bar')header.append(nodes['bar-axis-alert']);
  const actions=summary.querySelector('.diagram-photo-row');header.append(actions);
  const gear=chartAction('⚙','Diagraminställningar');gear.setAttribute('aria-pressed','false');header.prepend(gear);
  const panel=document.createElement('div');panel.className=settings.className;panel.id=instance.id+'--local-settings';panel.hidden=true;
