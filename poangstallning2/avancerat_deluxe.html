@@ -2989,13 +2989,14 @@
                     <label><input type="radio" name="timeline-mode" value="date"> Datum</label>
                 </div>
                 <div class="control-group">
-                    <strong>Stapeldiagrammets poängaxel:</strong>
-                    <label><input type="radio" name="axis-scale" value="currentLeader" checked> Poängledare</label>
+                    <strong>Stapeldiagrammens automatiska skala:</strong>
+                    <label><input type="radio" name="axis-scale" value="currentLeader" checked> Hela perioden</label>
                     <label><input type="radio" name="axis-scale" value="seasonMax"> Max för säsongen</label>
                     <label><input type="radio" name="axis-scale" value="dynamic"> Flexibel</label>
+                    <small style="flex-basis:100%;color:#555">Hela perioden: samma värdeintervall vid varje steg. Max för säsongen: teoretiskt max där det finns, annars hela periodens faktiska värden.</small>
                 </div>
 <div class="control-group"><strong>Linjediagrammens färger:</strong><label><select id="line-colors" aria-label="Linjediagrammens färger"><option value="mixed">Egna + automatiska</option><option value="auto">Automatiska</option><option value="bars" selected>Som stapeldiagrammet</option></select></label></div>
-<div class="deluxe-sort-group"><strong>Stapeldiagrammens sortering</strong><div class="control-group deluxe-sort-row" data-chart-id="bar-1" style="flex-wrap:wrap"><strong id="bar-sort-heading">Stapeldiagrammets sortering:</strong><select id="bar-sort"><option value="base">Följ lagbrickorna</option><option value="points">Poäng</option><option value="avg">Poäng/match</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select><button type="button" id="bar-sort-direction" title="Vänd sorteringsordningen" aria-label="Vänd sorteringsordningen">↓↑</button><input type="checkbox" id="bar-sort-reverse" hidden><input type="checkbox" id="sort-by-placement" hidden><button type="button" id="bar-reset-sort" class="diagram-reset">Återställ sortering</button></div><div class="shared-placement-actions"><span class="placement-lock-control">
+<div class="deluxe-sort-group"><strong>Stapeldiagrammens sortering</strong><div class="control-group deluxe-sort-row" data-chart-id="bar-1" style="flex-wrap:wrap"><strong id="bar-sort-heading">Stapeldiagrammets sortering:</strong><select id="bar-sort"><option value="base">Följ lagbrickorna</option><option value="points">Poäng</option><option value="avg">Poäng/match</option><option value="possible">Möjliga poäng</option><option value="pct">Poängprocent</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select><button type="button" id="bar-sort-direction" title="Vänd sorteringsordningen" aria-label="Vänd sorteringsordningen">↓↑</button><input type="checkbox" id="bar-sort-reverse" hidden><input type="checkbox" id="sort-by-placement" hidden><button type="button" id="bar-reset-sort" class="diagram-reset">Återställ sortering</button></div><div class="shared-placement-actions"><span class="placement-lock-control">
                     <button type="button" id="lock-placement-order" disabled>
                         <span aria-hidden="true">🔒</span>
                         <span>Lås ordningen</span>
@@ -3007,7 +3008,7 @@
                     <button type="button" id="unlock-placement-order">Lås upp</button>
                 </span>
 </div></div>
-<button type="button" id="shared-reset-settings" class="diagram-reset" title="Återställer tidsaxel, poängaxel, gemensamt färgläge för linjer och gemensamt lås; individuell sortering och lagfärger påverkas inte">Återställ gemensamma inställningar</button>
+<button type="button" id="shared-reset-settings" class="diagram-reset" title="Återställer tidsaxel, automatisk stapelskala, gemensamt färgläge för linjer och gemensamt lås; individuell sortering och lagfärger påverkas inte">Återställ gemensamma inställningar</button>
 
             </div>
         </div>
@@ -3016,7 +3017,7 @@
         <details id="bar-visual" open style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px"><summary class="diagram-summary"><span class="diagram-summary-label">Stapeldiagram<span id="bar-summary-title" class="diagram-summary-title"></span></span><span class="diagram-photo-row"><button id="export-chart-image" class="title-icon title-icon-button" type="button" aria-label="Ta bild av stapeldiagrammet" title="Ta bild av stapeldiagrammet">📸</button><button id="export-bar-film" class="title-icon title-icon-button" type="button" title="Exportera animation" aria-label="Exportera animation">🎬</button></span></summary>
 
 <dialog id="bar-film-dialog" class="diagram-heading-dialog"><h3>Exportera animation</h3><p id="film-axis"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label>Från steg<input id="film-from" type="number" min="0" value="0"></label><label>Till steg<input id="film-to" type="number" min="0"></label><label>Sekunder per steg<select id="film-speed"><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option></select></label><label>Paus vid slutbild<select id="film-end"><option>0</option><option>1</option><option selected>3</option><option>5</option></select></label><label>Upplösning<select id="film-scale"><option value="1">1×</option><option value="2" selected>2×</option></select></label><label>Format<select disabled><option>WebM</option></select></label></div><p>Inspelningen sker i realtid. Behåll fliken synlig under exporten.</p><p id="film-status" role="status" aria-live="polite"></p><progress id="film-progress" hidden style="width:100%"></progress><div><button id="film-start" type="button">Spela in och spara</button> <button id="film-close" type="button">Stäng</button></div></dialog>
-<details class="diagram-settings local-diagram-settings"><summary>Inställningar för stapeldiagrammet</summary>                <details id="bar-display-options" class="bar-display-options">
+<details class="diagram-settings local-diagram-settings"><summary>Inställningar för stapeldiagrammet</summary><div class="bar-display-row" style="margin:8px 0"><label>Staplarnas längd: <select id="bar-metric"><option value="points" selected>Poäng</option><option value="avg">Poäng/match</option><option value="possible">Möjliga poäng</option><option value="pct">Poängprocent</option><option value="gf">Gjorda mål</option><option value="gfa">Gjorda mål/match</option><option value="ga">Insläppta mål</option><option value="gaa">Insläppta mål/match</option><option value="gd">Målskillnad</option><option value="gda">Målskillnad/match</option><option value="games">Spelade matcher</option><option value="wins">Vinster</option><option value="winpct">Vinstprocent</option><option value="losses">Förluster</option><option value="losspct">Förlustprocent</option><option value="three">Trepoängare</option><option value="zero">Nollpoängare</option></select></label></div>                <details id="bar-display-options" class="bar-display-options">
                     <summary>Visningsalternativ för stapeldiagrammet</summary>
                     <div class="bar-display-content">
                         <div class="bar-display-section">
@@ -3215,6 +3216,7 @@
         const chartOpacityDefaults = Object.freeze({bar:70,line:100,muted:20});
         const chartControlDefaults = Object.freeze({
             barSort: Object.freeze({'bar-sort':'base','bar-sort-reverse':false}),
+            barView: Object.freeze({'bar-metric':'points'}),
             barText: Object.freeze({'bar-sort-value':false,'bar-text-position':'first','bar-text-format':'full'}),
             barMarkers: Object.freeze({'bar-extra-matches':'no','bar-extra-done':true,'toggle-league-on-axis':false,'bar-month-auto':true}),
             lineView: Object.freeze({'line-metric':'points','line-calc':'sum','line-window':'5','rank-mode':'equal','rank-range':'','rank-top':true,'line-display-mode':'growing','line-marker':false,'line-overlap':true,'line-overlap-length':'8','line-overlap-focus':true,'line-gray':false}),
@@ -3246,6 +3248,7 @@
             });
             if(kind==='bar')Object.assign(settings,{
                 sort:{...chartControlDefaults.barSort},
+                view:{...chartControlDefaults.barView},
                 text:{...chartControlDefaults.barText},
                 markers:{...chartControlDefaults.barMarkers},
                 textOrder:[],textOverrides:{},look:{...barLookDefaults},lockedSort:null
@@ -3529,7 +3532,8 @@ function barResultInk(color){
         function deluxeAutoMonth(entry,instance=defaultBarChart){
             return !!entry?.monthPeriod && barChartSetting(instance,"bar-month-auto");
         }
-const barSortNames = {"base": "Följ lagbrickorna", "points": "Poäng", "avg": "Poäng/match", "gf": "Gjorda mål", "gfa": "Gjorda mål/match", "ga": "Insläppta mål", "gaa": "Insläppta mål/match", "gd": "Målskillnad", "gda": "Målskillnad/match", "games": "Spelade matcher", "wins": "Vinster", "winpct": "Vinstprocent", "losses": "Förluster", "losspct": "Förlustprocent", "three": "Trepoängare", "zero": "Nollpoängare"};
+const barSortNames = {"base": "Följ lagbrickorna", "points": "Poäng", "avg": "Poäng/match", "gf": "Gjorda mål", "gfa": "Gjorda mål/match", "ga": "Insläppta mål", "gaa": "Insläppta mål/match", "gd": "Målskillnad", "gda": "Målskillnad/match", "games": "Spelade matcher", "wins": "Vinster", "winpct": "Vinstprocent", "losses": "Förluster", "losspct": "Förlustprocent", "three": "Trepoängare", "zero": "Nollpoängare", "possible": "Möjliga poäng", "pct": "Poängprocent"};
+const barMetricNames = Object.freeze({"points": "Poäng", "avg": "Poäng/match", "possible": "Möjliga poäng", "pct": "Poängprocent", "gf": "Gjorda mål", "gfa": "Gjorda mål/match", "ga": "Insläppta mål", "gaa": "Insläppta mål/match", "gd": "Målskillnad", "gda": "Målskillnad/match", "games": "Spelade matcher", "wins": "Vinster", "winpct": "Vinstprocent", "losses": "Förluster", "losspct": "Förlustprocent", "three": "Trepoängare", "zero": "Nollpoängare"});
 function headingOrdinal(n){return n+([1,2].includes(n%10)&&![11,12].includes(n%100)?':a':':e');}
 function headingOrdinalWord(n){const small=['nollte','första','andra','tredje','fjärde','femte','sjätte','sjunde','åttonde','nionde','tionde','elfte','tolfte','trettonde','fjortonde','femtonde','sextonde','sjuttonde','artonde','nittonde'];const tens=['','','tjugo','trettio','fyrtio','femtio','sextio','sjuttio','åttio','nittio'];if(n<20)return small[n];if(n<100)return tens[Math.floor(n/10)]+(n%10?small[n%10]:'nde');return headingOrdinal(n);}
 function diagramInstance(kindOrInstance){
@@ -3550,7 +3554,7 @@ function headingContext(kindOrInstance){
  const sortInstance=k==='bar'?instance:defaultBarChart, lock=getBarPlacementLock(sortInstance), metric=lock?.metric||barSortMetric(sortInstance), asc=['ga','gaa','losses','losspct','zero'].includes(metric)!==!!(lock?lock.reverse:barSortReverse(sortInstance));
  const sort=metric==='base'?'':(barSortNames[metric]||'').toLocaleLowerCase('sv-SE'), direction=sort?(asc?'stigande':'fallande'):'', sortText=sort?'sorterat efter '+sort+' ('+direction+(lock?', '+getPlacementLockDescription(lock).toLocaleLowerCase('sv-SE'):'')+')':'';
  const position=!n?'före första matchen':date?'till och med '+time:periods?'efter '+n+' matcher i respektive period':'efter varje lags '+headingOrdinal(n)+' match';
- return {match:date?null:String(n),matchordinal:date?null:headingOrdinal(n),matchordning:date?null:headingOrdinalWord(n),datum:date&&n?time:null,tidsposition:position,sortering:k==='bar'?sort:null,sorteringsriktning:k==='bar'?direction:null,sorteringstext:k==='bar'?sortText:null,antal_lagsäsonger:String(unique(entries.map(x=>x.key)).length),antal_lag:String(unique(entries.map(x=>x.meta.team)).length),liga:leagues.join(', '),säsonger:seasons.length>1?seasons[0]+'–'+seasons.at(-1):seasons[0]||'',statistik:k==='bar'?'Poäng':chartControl(instance,'line-metric').selectedOptions[0]?.textContent||'Linjediagram'};
+ return {match:date?null:String(n),matchordinal:date?null:headingOrdinal(n),matchordning:date?null:headingOrdinalWord(n),datum:date&&n?time:null,tidsposition:position,sortering:k==='bar'?sort:null,sorteringsriktning:k==='bar'?direction:null,sorteringstext:k==='bar'?sortText:null,antal_lagsäsonger:String(unique(entries.map(x=>x.key)).length),antal_lag:String(unique(entries.map(x=>x.meta.team)).length),liga:leagues.join(', '),säsonger:seasons.length>1?seasons[0]+'–'+seasons.at(-1):seasons[0]||'',statistik:k==='bar'?barMetricLabel(instance):chartControl(instance,'line-metric').selectedOptions[0]?.textContent||'Linjediagram'};
 }
 function diagramStandardHeading(kindOrInstance,context=headingContext(kindOrInstance)){
  const instance=diagramInstance(kindOrInstance);
@@ -3560,7 +3564,7 @@ function diagramStandardHeading(kindOrInstance,context=headingContext(kindOrInst
  const calc=chartControl(instance,'line-calc');const c=calc.selectedOptions[0]?.textContent||'';
  return m+(info&&!info.table&&c?' – '+c.toLocaleLowerCase('sv-SE')+(calc.value.startsWith('rolling')?' ('+chartControl(instance,'line-window').value+' matcher)':''):'');
  }
- return 'Poäng '+context.tidsposition+(context.sorteringstext?', '+context.sorteringstext:'');
+ return context.statistik+' '+context.tidsposition+(context.sorteringstext?', '+context.sorteringstext:'');
 }
 function headingResolve(text,context,missing){return text.replace(/\{\{([^{}]+)\}\}/g,(token,key)=>{key=key.trim();if(!Object.hasOwn(context,key)||context[key]===null){missing.add(key);return token;}return context[key];});}
 function diagramHeadingText(kindOrInstance){
@@ -3592,7 +3596,7 @@ function chartControl(instance, key){
  if(!control) throw new Error('Diagramkontroll saknas: '+instance.id+'/'+key);
  return control;
 }
-const barSettingsGroups=Object.freeze({sort:'barSort',text:'barText',markers:'barMarkers'});
+const barSettingsGroups=Object.freeze({sort:'barSort',view:'barView',text:'barText',markers:'barMarkers'});
 const barSettingIds=Object.values(barSettingsGroups).flatMap(group=>Object.keys(chartControlDefaults[group]));
 const barControlIds=[...barSettingIds,'bar-visual','bar-sort-direction','sort-by-placement','bar-sort-heading','bar-text-search','bar-text-available','bar-text-selected','bar-text-overrides','bar-text-open','bar-text-summary','bar-text-dialog','bar-text-close','bar-text-done','bar-extra-points','bar-extra-possible','bar-extra-avg','bar-extra-percent','show-bar-labels','bar-month-auto-wrap','bar-reset-sort','bar-reset-text','bar-reset-text-dialog','bar-reset-markers','bar-reset-view','bar-reset-chart','bar-reset-look','bar-opacity','bar-opacity-value','bl-preset',...Object.keys(barLookDefaults).map(k=>'bl-'+k),...['thick','height','space','padding','minimum','gap'].map(k=>'bl-wrap-'+k)];
 function bindBarChartControls(instance,controls){
@@ -3647,9 +3651,39 @@ for(const instance of [defaultBarChart,defaultLineChart]){
 }
 function barSortMetric(instance=defaultBarChart){return chartControl(instance,'sort').value;}
 function barSortReverse(instance=defaultBarChart){return chartControl(instance,'reverse').checked;}
+// Snapshot values use the same cumulative history as the existing sort and bar text.
+// Ratios are undefined before the first played match rather than fabricated zeroes.
+const barFractionalMetrics=new Set(['avg','gfa','gaa','gda','pct','winpct','losspct']);
+const barPercentMetrics=new Set(['pct','winpct','losspct']);
+const barSignedMetrics=new Set(['gd','gda']);
+function barMetric(instance=defaultBarChart){
+ const k=chartControl(instance,'bar-metric').value;
+ return Object.hasOwn(barMetricNames,k)?k:'points';
+}
+function barMetricLabel(instance=defaultBarChart){return barMetricNames[barMetric(instance)];}
+function barSnapshotValue(snapshot,metric){
+ const n=snapshot.games||0,p=snapshot.points||0,gf=snapshot.goalsFor||0,ga=snapshot.goalsAgainst||0,w=snapshot.wins||0,l=snapshot.losses||0,t=snapshot.three||0,z=snapshot.zero||0;
+ switch(metric){
+  case 'base':return 0;case 'points':return p;case 'avg':return n?p/n:null;
+  case 'possible':return n*3;case 'pct':return n?100*p/(3*n):null;
+  case 'gf':return gf;case 'gfa':return n?gf/n:null;
+  case 'ga':return ga;case 'gaa':return n?ga/n:null;
+  case 'gd':return gf-ga;case 'gda':return n?(gf-ga)/n:null;
+  case 'games':return n;case 'wins':return w;case 'winpct':return n?100*w/n:null;
+  case 'losses':return l;case 'losspct':return n?100*l/n:null;
+  case 'three':return t;case 'zero':return z;
+ }
+ return null;
+}
 function barSortValue(entry,metric=barSortMetric()){
- const n=entry.games||0, h=deluxeChartHistory(entry.key)?.[n]||{}, p=entry.points||0, gf=h.goalsFor||0,ga=h.goalsAgainst||0,w=h.wins||0,l=h.losses||0,t=h.three||0,z=h.zero||0;
- switch(metric){case 'base':return 0;case 'points':return p;case 'avg':return n?p/n:null;case 'gf':return gf;case 'gfa':return n?gf/n:null;case 'ga':return ga;case 'gaa':return n?ga/n:null;case 'gd':return gf-ga;case 'gda':return n?(gf-ga)/n:null;case 'games':return n;case 'wins':return w;case 'winpct':return n?100*w/n:null;case 'losses':return l;case 'losspct':return n?100*l/n:null;case 'three':return t;case 'zero':return z;}return null;
+ const n=entry.games||0,h=deluxeChartHistory(entry.key)?.[n]||{};
+ return barSnapshotValue({...h,games:n,points:entry.points||0},metric);
+}
+function formatBarMetricValue(value,metric){
+ if(!Number.isFinite(value))return '–';
+ const decimals=barPercentMetrics.has(metric)?1:barFractionalMetrics.has(metric)?2:0;
+ const text=value.toLocaleString('sv-SE',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+ return (barSignedMetrics.has(metric)&&value>0?'+':'')+text+(barPercentMetrics.has(metric)?' %':'');
 }
 function barSortCompare(a,b,metric=barSortMetric(),reverse=barSortReverse()){
  const x=barSortValue(a,metric),y=barSortValue(b,metric);
@@ -3657,7 +3691,7 @@ function barSortCompare(a,b,metric=barSortMetric(),reverse=barSortReverse()){
  const ascending=["ga", "gaa", "losses", "losspct", "zero"].includes(metric);
  return (x-y)*(ascending?1:-1)*(reverse?-1:1) || (metric==='points'?comparePlacementSnapshots(a,b,a.label,b.label):0);
 }
-function barSortLabel(entry,instance=defaultBarChart){const metric=barSortMetric(instance),v=barSortValue(entry,metric);return barSortNames[metric]+': '+(v===null?'–':v.toLocaleString('sv-SE',{maximumFractionDigits:2})+(metric.endsWith('pct')?' %':''));}
+function barSortLabel(entry,instance=defaultBarChart){const metric=barSortMetric(instance),v=barSortValue(entry,metric);return barSortNames[metric]+': '+(v===null?'–':v.toLocaleString('sv-SE',{maximumFractionDigits:2})+(barPercentMetrics.has(metric)?' %':''));}
 
 const barTextNames={...barSortNames,possible:'Möjliga poäng',pct:'Poängprocent',end:'Slutplacering'};
 delete barTextNames.base;
@@ -5685,6 +5719,15 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
         // för pågående säsonger när vi är på sista spelade matchen.
         const NO_ENTRY_ICON = '\u26D4'; // HTML-kod: &#9940; (No entry)
 
+        // Endpoint direction is the displayed value's direction, independent of the sort.
+        function barEndpointSymbol(ctx,chart,bar,index,symbol){
+            const value=chart.data.datasets[0].data[index];
+            const negative=Number.isFinite(value)&&value<0;
+            const end=Number.isFinite(bar.x)?bar.x:chart.scales.x.getPixelForValue(0);
+            if(!Number.isFinite(end)||!Number.isFinite(bar.y))return;
+            ctx.textAlign=negative?'right':'left';
+            ctx.fillText(symbol,end+(negative?-6:6),bar.y);
+        }
         function createBarLabelPlugin(instance){return {
             id: 'barLabelPlugin',
             afterDatasetsDraw(chart, args, options) {
@@ -5761,24 +5804,24 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
                     }
 
                     text=[deluxeBarExtra(entry,meta?text:"",instance),done?"✓":""].filter(Boolean).join(" · ");
-                    const x = zeroX;        // börja vid stapelns "start"
-                    const y = barElement.y; // mitt på stapeln i höjdled
-
-                    if(barElement.height < instance.settings.look.result + 2)return;
-                    const tx=zeroX+4;
-                    const area=chart.chartArea;
-                    const left=Math.min(barElement.x,barElement.base),right=Math.max(barElement.x,barElement.base);
-                    if(area.right<=tx)return;
+                    const y=barElement.y,area=chart.chartArea;
+                    if(!text||!area||!Number.isFinite(y)||barElement.height<instance.settings.look.result+2)return;
+                    const value=chart.data.datasets[0].data[index];
+                    const end=Number.isFinite(barElement.x)?barElement.x:zeroX;
+                    const base=Number.isFinite(barElement.base)?barElement.base:zeroX;
+                    const left=Math.min(end,base),right=Math.max(end,base);
+                    const width=ctx.measureText(text).width;
+                    const preferred=value<0?zeroX-4-width:zeroX+4;
+                    const tx=Math.max(area.left+3,Math.min(preferred,area.right-width-3));
                     ctx.save();
                     ctx.beginPath();ctx.rect(area.left,area.top,area.right-area.left,area.bottom-area.top);ctx.clip();
-                    ctx.save();ctx.beginPath();ctx.rect(Math.max(area.left,right),area.top,Math.max(0,area.right-Math.max(area.left,right)),area.bottom-area.top);ctx.clip();ctx.fillStyle='#333';ctx.fillText(text,tx,y);ctx.restore();
+                    ctx.textAlign='left';ctx.fillStyle='#333';ctx.fillText(text,tx,y);
                     if(right>left){
                         ctx.save();ctx.beginPath();
                         const props=barElement.getProps(['x','base','y','height'],false);
                         ctx.rect(left,props.y-props.height/2,right-left,props.height);ctx.clip();
                         ctx.fillStyle=barResultInk(chart.data.datasets[0].backgroundColor[index]);
-                        ctx.fillText(text,tx,y);
-                        ctx.restore();
+                        ctx.fillText(text,tx,y);ctx.restore();
                     }
                     ctx.restore();
                 });
@@ -5842,7 +5885,7 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
                 ctx.textBaseline = 'middle';
                 bars.forEach((bar, index) => {
                     if (completedShortSeasonFlagGames(source[index],instance) == null) return;
-                    ctx.fillText('🏁', bar.x + 6, bar.y);
+                    barEndpointSymbol(ctx,chart,bar,index,'🏁');
                 });
                 ctx.restore();
             }
@@ -5867,7 +5910,6 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'middle';
 
-                const ICON_SPACING = 6; // px mellan stapelns slut och symbolen
 
                 metaData.forEach((barElement, index) => {
                     const source = getBarRenderData(instance);
@@ -5934,12 +5976,8 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
                         return;
                     }
 
-                    // Rita "No entry" strax till höger om stapelns slut
-                    const barEndX = barElement.x;
-                    const iconX = barEndX + ICON_SPACING;
-                    const iconY = barElement.y;
-
-                    ctx.fillText(NO_ENTRY_ICON, iconX, iconY);
+                    // Rita stoppsymbolen utanför stapelns faktiska slut, åt rätt håll.
+                    barEndpointSymbol(ctx,chart,barElement,index,NO_ENTRY_ICON);
                 });
 
                 ctx.restore();
@@ -6184,7 +6222,9 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
 
                                     const baseLabel = entry ? entry.label : context.label;
 
-                                    const value = context.raw; // poängen i nuvarande läge
+                                    const metric=barMetric(instance);
+                                    const value=context.raw;
+                                    const points=entry?.points??(metric==='points'?value:0);
                                     // ...resten av din befintliga kod i label-funktionen lämnar du som den är
 
                                     // Metadata från season_summary utifrån baseLabel
@@ -6208,16 +6248,17 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
                                     // Rad 2: poäng + antal matcher i nuvarande läge
                                     const games = entry?.games ?? currentGamesByLabel[baseLabel] ?? 0;
 
-                                    let line2 = `${value} poäng`;
+                                    if(metric!=='points')lines.push(`${barMetricNames[metric]}: ${formatBarMetricValue(value,metric)}`+(games>0?` (efter ${games} matcher)`:''));
+                                    let line2 = `${points} poäng`;
                                     if (games > 0) {
                                         line2 += ` (efter ${games} matcher)`;
                                     }
                                     lines.push(line2);
                                     if(entry && (deluxeAutoMonth(entry,instance)||deluxeBarExtra(entry,'',instance)||deluxeMonthDone(entry,source,instance)||["played","total"].includes(barChartSetting(instance,'bar-extra-matches')))){
                                         lines.push(`Matcher: ${games} av ${deluxeAvailableGames(entry)}`);
-                                        lines.push(`Poäng: ${value} av ${games*3} möjliga`);
-                                        lines.push(`Poängsnitt: ${games?(value/games).toFixed(2).replace('.',','):'–'}`);
-                                        if(chartControl(instance,'bar-extra-percent').checked)lines.push(`Poängprocent: ${games?(100*value/(3*games)).toFixed(1).replace('.',','):'–'} %`);
+                                        lines.push(`Poäng: ${points} av ${games*3} möjliga`);
+                                        lines.push(`Poängsnitt: ${games?(points/games).toFixed(2).replace('.',','):'–'}`);
+                                        if(chartControl(instance,'bar-extra-percent').checked)lines.push(`Poängprocent: ${games?(100*points/(3*games)).toFixed(1).replace('.',','):'–'} %`);
                                         if(deluxeMonthDone(entry,source,instance))lines.push('✓ Alla tillgängliga matcher i perioden visas');
                                     }
 
@@ -7093,7 +7134,7 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
                 xMax = Math.max(3, dynamicMaxPoints);
             }
 
-            // Samma poängaxel används av alla stapeldiagram.
+            // Den befintliga poängskalan används av stapeldiagram som visar poäng.
             sharedDiagramSettings.barAxisMax=xMax;
 
             // console.log('[axis-scale debug]', {
@@ -7388,6 +7429,46 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
             else if(barSortMetric(instance)!=='base')rows.sort((a,b)=>barSortCompare(a,b,barSortMetric(instance),barSortReverse(instance)));
             return rows;
         }
+        function barPlannedGames(entry,history){
+            const finalGames=history?.at(-1)?.games??entry.games??0;
+            const scheduled=window.__deluxeSeasonFormats?.get(`${String(entry.league||'').toUpperCase()}::${entry.seasonId}`)?.gamesPerTeam||0;
+            const segment=deluxeSegmentRows?.find(item=>item.barKey===entry.key&&item.interval);
+            if(!segment)return Math.max(finalGames,scheduled);
+            if(deluxeMonthSet(segment.interval))return finalGames;
+            const base=TEAM_SEASON_HISTORY[segment.key];
+            const known=Math.max(scheduled,base?.at(-1)?.games||0);
+            return Math.max(finalGames,known>0?(parseMatchNumberText(segment.interval,known)?.size||0):0);
+        }
+        // Every chart showing the same metric gets the same range, regardless of sorting or opacity.
+        // Goals and goal difference have no fixed theoretical ceiling.
+        function barMetricBounds(metric,rows,axisOption){
+            if(metric==='points')return {min:0,max:sharedDiagramSettings.barAxisMax};
+            let lo=0,hi=0;
+            const include=v=>{if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);}};
+            for(const row of rows){
+                include(barSortValue(row,metric));
+                if(axisOption==='dynamic')continue;
+                const history=deluxeChartHistory(row.key)||[];
+                for(const snapshot of history)include(barSnapshotValue(snapshot,metric));
+                if(axisOption==='seasonMax'){
+                    if(barPercentMetrics.has(metric))include(100);
+                    else if(metric==='avg')include(3);
+                    else if(['games','wins','losses','three','zero','possible'].includes(metric)){
+                        const maxGames=barPlannedGames(row,history);
+                        include(metric==='possible'?3*maxGames:maxGames);
+                    }
+                }
+            }
+            if(!barSignedMetrics.has(metric))lo=0;
+            const factor=barFractionalMetrics.has(metric)?100:1;
+            lo=Math.floor(lo*factor)/factor;hi=Math.ceil(hi*factor)/factor;
+            if(hi===lo){
+                if(axisOption==='seasonMax'&&barPercentMetrics.has(metric))hi=100;
+                else if(axisOption==='seasonMax'&&metric==='avg')hi=3;
+                else hi=lo+1;
+            }
+            return {min:lo,max:hi};
+        }
         function renderBarChart(instance){
             if(!instance.chart)return;
             syncBarChartSettingsFromControls(instance);
@@ -7399,17 +7480,27 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){
             instance.runtime.renderData=rows;
             refreshDiagramHeading(instance);
             const chart=instance.chart;
-            if(chart.options?.scales?.x)chart.options.scales.x.max=sharedDiagramSettings.barAxisMax;
+            const metric=barMetric(instance);
+            const axisOption=document.querySelector('input[name="axis-scale"]:checked')?.value||'currentLeader';
+            const bounds=barMetricBounds(metric,rows,axisOption);
+            const scale=chart.options.scales.x;
+            scale.min=bounds.min;scale.max=bounds.max;scale.beginAtZero=true;
+            scale.title.text=metric==='points'?'Totala poäng':barMetricNames[metric]+(barPercentMetrics.has(metric)?' (%)':'');
+            scale.ticks.precision=barFractionalMetrics.has(metric)?2:0;
+            // Leave room between the category label and the plot for negative endpoint symbols.
+            chart.options.scales.y.ticks.padding=bounds.min<0?28:3;
             applyBarLook(rows.length,instance);
+            const values=rows.map(d=>barSortValue(d,metric));
             const matchMode=setting('bar-extra-matches');
-            chart.data.labels=rows.map(d=>{
+            chart.data.labels=rows.map((d,i)=>{
                 const matchText=matchMode==='played'?`${d.games} m`:matchMode==='total'||(matchMode==='no'&&deluxeAutoMonth(d,instance))?`${d.games}/${deluxeAvailableGames(d)} m`:'';
                 const axisLabel=matchText?(d.seasonLabel?`${d.label.slice(0,-1)} · ${matchText})`:`${d.label} (${matchText})`):d.label;
-                if(!setting('toggle-league-on-axis'))return axisLabel;
                 const meta=seasonSummaryByLabel[d.seasonLabel||d.label],lg=meta?.league||null;
-                return lg?`${axisLabel} (${lg})`:axisLabel;
+                const label=setting('toggle-league-on-axis')&&lg?`${axisLabel} (${lg})`:axisLabel;
+                return values[i]===null?label+' –':label;
             });
-            chart.data.datasets[0].data=rows.map(d=>d.points);
+            chart.data.datasets[0].label=barMetricNames[metric];
+            chart.data.datasets[0].data=values;
             chart.data.datasets[0].backgroundColor=rows.map(d=>renderPaletteColor(getBarColorForTeamSeason(d),instance.settings.opacity/100));
             chart.update();
         }
@@ -14492,6 +14583,7 @@ function resetBarTextValues(instance=defaultBarChart) {
  chartControl(instance,'bar-text-search').value='';
  syncBarChartSettingsFromControls(instance);barTextRender(instance);
 }
+function resetBarViewValues(instance=defaultBarChart){resetChartControlGroup('barView',instance);syncBarChartSettingsFromControls(instance);}
 function resetBarMarkerValues(instance=defaultBarChart) {
  resetChartControlGroup('barMarkers',instance);syncBarChartSettingsFromControls(instance);
 }
@@ -14510,7 +14602,7 @@ function bindChartReset(id,action) {
  document.getElementById(id).addEventListener('click',action);
 }
 bindChartReset('shared-reset-settings',()=>{
- if(!confirm('Återställa gemensamma diagraminställningar? Tidsaxel, poängaxel och linjediagrammens gemensamma färgläge återställs och stapelordningen låses upp. Individuell sortering, lagurval och tilldelade lagfärger påverkas inte.'))return;
+ if(!confirm('Återställa gemensamma diagraminställningar? Tidsaxel, automatisk stapelskala och linjediagrammens gemensamma färgläge återställs och stapelordningen låses upp. Individuell sortering, lagurval och tilldelade lagfärger påverkas inte.'))return;
  const mode=document.querySelector('input[name="timeline-mode"]:checked')?.value;
  document.querySelector('input[name="timeline-mode"][value="'+sharedDiagramDefaults.timelineMode+'"]').checked=true;
  document.querySelector('input[name="axis-scale"][value="'+sharedDiagramDefaults.axisScale+'"]').checked=true;
@@ -14524,6 +14616,7 @@ function bindBarChartEvents(instance){
  const el=id=>chartControl(instance,id);
  const render=()=>renderBarChart(instance);
  el('sort').addEventListener('change',()=>{syncPlacementLockUI();render();});
+ el('bar-metric').addEventListener('change',render);
  el('direction').addEventListener('click',()=>{el('reverse').checked=!el('reverse').checked;syncPlacementLockUI();render();});
  el('reverse').addEventListener('change',()=>{syncPlacementLockUI();render();});
  el('sortEnabled').addEventListener('change',()=>{syncPlacementLockUI();render();});
@@ -14555,11 +14648,11 @@ function bindBarChartEvents(instance){
  el('bar-reset-sort').addEventListener('click',()=>{if(sharedDiagramSettings.placementOrderReference)return;resetBarSortValues(instance);render();});
  for(const id of ['bar-reset-text','bar-reset-text-dialog'])el(id).addEventListener('click',()=>{resetBarTextValues(instance);render();});
  el('bar-reset-markers').addEventListener('click',()=>{resetBarMarkerValues(instance);render();});
- el('bar-reset-view').addEventListener('click',()=>{resetBarTextValues(instance);resetBarMarkerValues(instance);render();});
+ el('bar-reset-view').addEventListener('click',()=>{resetBarViewValues(instance);resetBarTextValues(instance);resetBarMarkerValues(instance);render();});
  el('bar-reset-chart').addEventListener('click',()=>{
   if(sharedDiagramSettings.placementOrderReference)return;
   if(!confirm('Återställa alla individuella inställningar för stapeldiagrammet? Gemensamma inställningar, lagurval och färger påverkas inte.'))return;
-  resetBarSortValues(instance);resetBarTextValues(instance);resetBarMarkerValues(instance);resetChartHeading(instance);resetBarLook(instance);render();
+  resetBarSortValues(instance);resetBarViewValues(instance);resetBarTextValues(instance);resetBarMarkerValues(instance);resetChartHeading(instance);resetBarLook(instance);render();
  });
 }
 bindBarChartEvents(defaultBarChart);
@@ -15628,6 +15721,7 @@ sharedLineColorControl.addEventListener('change',refreshRankVisual);
   const viewFields = [
     ['Sortering','sort','sort-order','manual',{alpha:'Alfabetisk',chrono:'Kronologisk',manual:'Manuell'}],
     ['Visa stapeldiagram','bar','bar-visual',true],
+    ['Staplarnas längd','bar','bar-metric','points',barMetricNames],
     ['Visa linjediagram','line','rank-visual',false],
     ['Visa slutplacering på staplarna','bar','show-bar-labels',false],
     ['Visa antal matcher','bar','bar-extra-matches','no',{no:'Nej',played:'Spelade',total:'Spelade av tillgängliga'}],
@@ -15663,7 +15757,7 @@ sharedLineColorControl.addEventListener('change',refreshRankVisual);
   function viewText(section){return viewFields.filter(f=>f[1]===section&&viewVisible(f[2])&&!Object.values(barTextLegacy).includes(f[2])&&!['bar-text-format','bar-text-position','bar-sort-value'].includes(f[2])).map(([name,group,id,def,choices])=>{const el=group==='line'&&id!=='line-colors'?chartControl(defaultLineChart,id):group==='bar'?chartControl(defaultBarChart,id):document.getElementById(id);const v=group==='sort'?document.querySelector('input[name="sort-order"]:checked').value:typeof def==='boolean'?(el.tagName==='DETAILS'?el.open:el.checked):el.value;return `${name}: ${choices?choices[v]:typeof v==='boolean'?(v?'Ja':'Nej'):v||'Alla'};`;}).join('\n');}
   function applyView(settings,group){if(group==='bar'){const p=settings.find(x=>x[0]==='view'&&x[1]==='bar-extra-points'), m=settings.find(x=>x[0]==='view'&&x[1]==='bar-extra-possible');if(m?.[2]===true){if(p?.[2]===false)m[2]=false;else if(!p)settings.push(['view','bar-extra-points',true]);}}for(const [name,g,id,def] of viewFields){if(g!==group)continue;const v=settings.find(x=>x[0]==='view'&&x[1]===id)?.[2]??getChartControlDefault(id,def);const el=g==='sort'?document.querySelector(`input[name="sort-order"][value="${v}"]`):g==='line'&&id!=='line-colors'?chartControl(defaultLineChart,id):g==='bar'?chartControl(defaultBarChart,id):document.getElementById(id);if(g==='sort')el.checked=true;else if(el.tagName==='DETAILS')el.open=v;else if(typeof def==='boolean')el.checked=v;else el.value=v;if(id==='line-display-mode')saveLineDisplayMode();if(g!=='line'&&g!=='shared')el.dispatchEvent(new Event('change',{bubbles:true}));}}
   const modeNames={fixed:'Fast stapelhöjd',fit:'Fast diagramhöjd',auto:'Automatiskt'};
-  const sharedScaleNames={currentLeader:'Poängledare',seasonMax:'Max för säsongen',dynamic:'Flexibel'};
+  const sharedScaleNames={currentLeader:'Hela perioden',seasonMax:'Max för säsongen',dynamic:'Flexibel'};
   function appearanceText(section){return appearanceFields.filter(f=>section==='bar'?(f[1]==='bar'||f[1]==='opacity'&&f[2]==='bar'):(f[1]==='control'||f[1]==='opacity'&&f[2]!=='bar')).filter(f=>f[1]!=='bar'||barFieldVisible(f[2])).filter(f=>!['line-dot-size','line-focus-dot-size'].includes(f[2])||chartControl(defaultLineChart,'line-dots').checked).map(([name,group,key,lo,hi,unit])=>{
     const el=group==='control'?chartControl(defaultLineChart,key):null;
     let v=group==='opacity'?diagramOpacity[key]:group==='bar'?defaultBarChart.settings.look[key]:el.type==='checkbox'?el.checked:Number(el.value);
@@ -15703,9 +15797,9 @@ sharedLineColorControl.addEventListener('change',refreshRankVisual);
       if(standalone){const hex=normalize(standalone[1]);if(!deluxePalette.validHex(hex))errors.push(`Rad ${index+1}: Ange färg som #RRGGBB.`);else paletteActions.push(hex);return;}
       if(normalize(line.replace(/;\s*$/,''))==='rensa egna färger som inte används'){paletteActions.push(null);return;}
       const setting=line.match(/^([^:]+):\s*(.*?)\s*;?$/);
-      if(setting&&normalize(setting[1])==='stapeldiagrammens poängaxel'){
-        const v=Object.keys(sharedScaleNames).find(k=>normalize(sharedScaleNames[k])===normalize(setting[2]));
-        if(!v||seenSettings.has('sharedScale'))errors.push(`Rad ${index+1}: Ogiltig eller upprepad poängaxel.`);
+      if(setting&&['stapeldiagrammens automatiska skala','stapeldiagrammens poängaxel'].includes(normalize(setting[1]))){
+        const v=normalize(setting[2])==='poängledare'?'currentLeader':Object.keys(sharedScaleNames).find(k=>normalize(sharedScaleNames[k])===normalize(setting[2]));
+        if(!v||seenSettings.has('sharedScale'))errors.push(`Rad ${index+1}: Ogiltig eller upprepad stapelskala.`);
         else {seenSettings.add('sharedScale');settings.push(['shared','axis-scale',v]);}
         return;
       }
@@ -15804,7 +15898,7 @@ sharedLineColorControl.addEventListener('change',refreshRankVisual);
       const prefix=locked.mode!==timelineMode ? (locked.mode==='matches'?'Matcher ':'Datum ') : '';
       lockText=lockStep>=0 ? `${prefix}${lockStep}` : 'Nej';
     }
-    const settings=`Tidsaxel: ${timelineMode==='date'?'Datum':'Matcher'};\nStapeldiagrammens poängaxel: ${sharedScaleNames[document.querySelector('input[name="axis-scale"]:checked').value]};\nLåst vid: ${lockText};\nPosition: ${timelineStep};`;
+    const settings=`Tidsaxel: ${timelineMode==='date'?'Datum':'Matcher'};\nStapeldiagrammens automatiska skala: ${sharedScaleNames[document.querySelector('input[name="axis-scale"]:checked').value]};\nLåst vid: ${lockText};\nPosition: ${timelineStep};`;
     const currentKeys=findCurrent();
     const segmentByKey = new Map((deluxeSegmentRows || []).map(item => [item.barKey,item]));
     const textRows = Array.from(document.querySelectorAll('#team-selection .team-item-wrapper[data-team-season-key]'), w => ({...(segmentByKey.get(w.dataset.barKey || w.dataset.teamSeasonKey) || {key:w.dataset.teamSeasonKey}),barKey:w.dataset.barKey||w.dataset.teamSeasonKey,checked:!!w.querySelector('.team-checkbox')?.checked}));
@@ -16291,7 +16385,7 @@ function copyChartSettings(source,target,duplicate){
  if(target.kind==='bar'){
   if(duplicate){
    syncBarChartSettingsFromControls(source);
-   config.sort={...source.settings.sort};config.text={...source.settings.text};
+   config.sort={...source.settings.sort};config.view={...source.settings.view};config.text={...source.settings.text};
    config.markers={...source.settings.markers};config.look={...source.settings.look};
    config.textOrder=[...source.settings.textOrder];config.textOverrides={...source.settings.textOverrides};
   }
