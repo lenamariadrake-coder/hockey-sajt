@@ -3209,7 +3209,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <details class="diagram-settings local-diagram-settings"><summary>Inställningar för linjediagrammet</summary><div class="diagram-setting-row"><label>Statistik: <select id="line-metric"></select></label>
 <label id="line-calc-wrap">Beräkning: <select id="line-calc"><option value="sum">Ackumulerat</option><option value="avg">Genomsnitt hittills</option><option value="rolling">Rullande summa</option><option value="rollingavg">Rullande genomsnitt</option><option value="single">Enskild match</option></select></label>
-<label id="line-window-wrap">Fönster: <input id="line-window" type="number" min="1" step="1" value="5" style="width:65px"> matcher</label></div><div class="diagram-settings-toolbar"><button type="button" class="diagram-reset diagram-expand-all">Fäll ut alla</button><button type="button" class="diagram-reset diagram-collapse-all">Fäll ihop alla</button></div><details class="diagram-setting-section "  open data-default-open="true"><summary>Innehåll och visning</summary><div class="diagram-setting-row">
+<label id="line-window-wrap">Antal matcher: <input id="line-window" type="number" min="1" step="1" value="5" style="width:65px" aria-describedby="line-window-error"></label><span id="line-window-error" class="bar-axis-note" role="status" hidden></span></div><div class="diagram-settings-toolbar"><button type="button" class="diagram-reset diagram-expand-all">Fäll ut alla</button><button type="button" class="diagram-reset diagram-collapse-all">Fäll ihop alla</button></div><details class="diagram-setting-section "  open data-default-open="true"><summary>Innehåll och visning</summary><div class="diagram-setting-row">
 
 <label id="rank-mode-wrap" hidden>Beräkning: <select id="rank-mode"><option value="equal">Lika antal matcher</option><option value="date">Faktisk tabell</option><option value="both">Båda samtidigt</option></select></label>
 <label>Matcher: <input id="rank-range" placeholder="Alla, t.ex. 40-52" size="19"></label>
@@ -3242,7 +3242,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label><input id="line-axis-y-flip" type="checkbox"> Vänd axeln</label>
 <button id="line-reset-y-axis" type="button" class="diagram-reset">Återställ y-skala för måttet</button>
 </div>
-<p class="bar-axis-note">Tomt fält = automatiskt. Skalsteg utgår från angivet minimum, annars från 0 (1 för placeringar). Tabellplaceringar har normalt plats 1 överst. Y-skalan sparas per mått och beräkningssätt under sessionen.</p>
+<p class="bar-axis-note">Tomt fält = automatiskt. Skalsteg utgår från angivet minimum, annars från 0 (1 för placeringar). Tabellplaceringar har normalt plats 1 överst. Y-skalan sparas per mått, beräkningssätt och fönsterstorlek under sessionen.</p>
 <p id="line-axis-y-effective" class="bar-axis-note"></p>
 <div class="bar-axis-row"><label>Diagramhöjd (px) <input id="line-height" type="number" min="240" max="1600" step="20" value="460" style="width:75px"></label><button id="line-reset-height" type="button" class="diagram-reset">Återställ höjd</button></div>
 <p id="line-axis-warning" class="bar-axis-warning" hidden></p>
@@ -4120,7 +4120,7 @@ function diagramStandardHeading(kindOrInstance,context=headingContext(kindOrInst
  const metric=chartControl(instance,'line-metric');const m=metric.selectedOptions[0]?.textContent||'Linjediagram';
  const info=typeof lineMetrics!=='undefined'?lineMetrics[metric.value]:null;
  const calc=chartControl(instance,'line-calc');const c=calc.selectedOptions[0]?.textContent||'';
- return m+(info&&!info.table&&c?' – '+c.toLocaleLowerCase('sv-SE')+(calc.value.startsWith('rolling')?' ('+chartControl(instance,'line-window').value+' matcher)':''):'');
+ return info?lineMetricHeading(info,calc.value,validDeluxeWindowSize(chartControl(instance,'line-window').value)||validDeluxeWindowSize(instance.settings.view?.['line-window'])||5,c):m;
  }
  return context.statistik+' '+context.tidsposition+(context.sorteringstext?', '+context.sorteringstext:'');
 }
@@ -4207,7 +4207,7 @@ function barChartSetting(instance,id){
 function getBarRenderData(instance=defaultBarChart){return instance.runtime.renderData;}
 const lineSettingsGroups = Object.freeze({view:'lineView',look:'lineLook',focusOptions:'lineFocus',design:'lineDesign'});
 const lineSettingIds=Object.values(lineSettingsGroups).flatMap(group=>Object.keys(chartControlDefaults[group]));
-const lineControlIds=[...lineSettingIds,'line-design-reset-grid','line-design-reset-axis','line-design-reset-heading','line-design-warning','rank-visual','rank-canvas','rank-status','line-canvas-wrap','line-calc-wrap','line-window-wrap','rank-mode-wrap','rank-top-wrap','line-overlap-options','wrap-line-dot-size','wrap-line-focus-dot-size','line-main-opacity','line-main-opacity-value','line-opacity','line-opacity-value','line-focus-panel','line-focus-search','line-focus-list','line-focus-count','line-focus-all','line-focus-invert','line-focus-clear','line-reset-view','line-reset-focus','line-reset-look','line-reset-chart','line-axis-x-label','line-axis-x-help','line-axis-x-min','line-axis-x-max','line-axis-x-step','line-axis-x-flip','line-axis-y-label','line-axis-y-min','line-axis-y-max','line-axis-y-step','line-axis-y-flip','line-reset-x-axis','line-reset-y-axis','line-reset-height','line-axis-x-effective','line-axis-y-effective','line-axis-warning','line-axis-alert'];
+const lineControlIds=[...lineSettingIds,'line-design-reset-grid','line-design-reset-axis','line-design-reset-heading','line-design-warning','rank-visual','rank-canvas','rank-status','line-canvas-wrap','line-calc-wrap','line-window-wrap','line-window-error','rank-mode-wrap','rank-top-wrap','line-overlap-options','wrap-line-dot-size','wrap-line-focus-dot-size','line-main-opacity','line-main-opacity-value','line-opacity','line-opacity-value','line-focus-panel','line-focus-search','line-focus-list','line-focus-count','line-focus-all','line-focus-invert','line-focus-clear','line-reset-view','line-reset-focus','line-reset-look','line-reset-chart','line-axis-x-label','line-axis-x-help','line-axis-x-min','line-axis-x-max','line-axis-x-step','line-axis-x-flip','line-axis-y-label','line-axis-y-min','line-axis-y-max','line-axis-y-step','line-axis-y-flip','line-reset-x-axis','line-reset-y-axis','line-reset-height','line-axis-x-effective','line-axis-y-effective','line-axis-warning','line-axis-alert'];
 function bindLineChartControls(instance,controls){
  instance.controls={...controls};
  for(const id of lineControlIds)chartControl(instance,id);
@@ -4221,6 +4221,7 @@ function syncLineChartSettingsFromControls(instance){
    const control=chartControl(instance,id);
    values[id]=key==='design'?readDesignControl(instance,id,control):typeof def==='boolean'?control.checked:typeof def==='number'?Number(control.value):control.value;
   }
+  if(key==='view')values['line-window']=String(validDeluxeWindowSize(values['line-window'])||validDeluxeWindowSize(instance.settings.view?.['line-window'])||5);
   instance.settings[key]=values;
  }
 }
@@ -15000,20 +15001,28 @@ const lineMetrics = {
  rankSpan:{label:'Placeringsspann hittills',table:true,rankCalc:'span',distance:true},
  rankDrop:{label:'Avstånd till bästa placering hittills',table:true,rankCalc:'drop',distance:true},
  rankRecovery:{label:'Avstånd till sämsta placering hittills',table:true,rankCalc:'recovery',distance:true},
- points:{label:'Poäng',value:g=>g.points},
- pointsAvg:{label:'Poängsnitt per match',value:g=>g.points,average:true},
- gf:{label:'Gjorda mål',value:g=>g.gf},
- ga:{label:'Insläppta mål',value:g=>g.ga},
- gd:{label:'Målskillnad',value:g=>g.gf-g.ga},
- wins:{label:'Vinster',value:g=>+(g.gf>g.ga)},
- losses:{label:'Förluster',value:g=>+(g.gf<g.ga)},
- draws:{label:'Oavgjorda',value:g=>+(g.gf===g.ga)},
- three:{label:'Trepoängare',value:g=>+(g.points===3)},
- two:{label:'Tvåpoängare',value:g=>+(g.points===2)},
- one:{label:'Enpoängare',value:g=>+(g.points===1)},
- zero:{label:'Nollpoängare',value:g=>+(g.points===0)},
- shutouts:{label:'Hållna nollor',value:g=>+(g.ga===0)},
- scoreless:{label:'Mållösa matcher',value:g=>+(g.gf===0)}
+ points:{label:'Poäng',snapshot:'points',value:g=>g.points},
+ pointsAvg:{label:'Poängsnitt per match',snapshot:'avg',average:true},
+ possible:{label:'Möjliga poäng',snapshot:'possible'},
+ pct:{label:'Poängprocent',snapshot:'pct',average:true,percent:true},
+ gf:{label:'Gjorda mål',snapshot:'gf',value:g=>g.gf},
+ gfa:{label:'Gjorda mål/match',snapshot:'gfa',average:true},
+ ga:{label:'Insläppta mål',snapshot:'ga',value:g=>g.ga},
+ gaa:{label:'Insläppta mål/match',snapshot:'gaa',average:true},
+ gd:{label:'Målskillnad',snapshot:'gd',signed:true,value:g=>g.gf-g.ga},
+ gda:{label:'Målskillnad/match',snapshot:'gda',average:true,signed:true},
+ games:{label:'Spelade matcher',snapshot:'games',count:true},
+ wins:{label:'Vinster',snapshot:'wins',count:true,value:g=>+(g.gf>g.ga)},
+ winpct:{label:'Vinstprocent',snapshot:'winpct',average:true,percent:true},
+ losses:{label:'Förluster',snapshot:'losses',count:true,value:g=>+(g.gf<g.ga)},
+ losspct:{label:'Förlustprocent',snapshot:'losspct',average:true,percent:true},
+ draws:{label:'Oavgjorda',count:true,value:g=>+(g.gf===g.ga)},
+ three:{label:'Trepoängare',snapshot:'three',count:true,value:g=>+(g.points===3)},
+ two:{label:'Tvåpoängare',snapshot:'two',count:true,value:g=>+(g.points===2)},
+ one:{label:'Enpoängare',snapshot:'one',count:true,value:g=>+(g.points===1)},
+ zero:{label:'Nollpoängare',snapshot:'zero',count:true,value:g=>+(g.points===0)},
+ shutouts:{label:'Hållna nollor',count:true,value:g=>+(g.ga===0)},
+ scoreless:{label:'Mållösa matcher',count:true,value:g=>+(g.gf===0)}
 };
 let lineMatchSource=null, lineMatchIndex=new Map();
 function getLineMatchIndex(){
@@ -15023,12 +15032,24 @@ function getLineMatchIndex(){
   for(const [team,points,gf,ga] of [[m.homeTeam,m.homePoints,m.homeGoals,m.awayGoals],[m.awayTeam,m.awayPoints,m.awayGoals,m.homeGoals]]){
    const k=JSON.stringify([m.league,m.seasonId,team]);
    if(!lineMatchIndex.has(k))lineMatchIndex.set(k,[]);
-   lineMatchIndex.get(k).push({date:m.date,points,gf,ga});
+   lineMatchIndex.get(k).push({date:m.date,points,gf,ga,possible:deluxeMaxPointsPerGame(m.league,m.seasonId)});
   }
  }
  return lineMatchIndex;
 }
 function lineValues(games,metric,calc,w){
+ if(metric.snapshot){
+  const history=[emptyDeluxeGameSnapshot()];
+  for(const g of games)history.push(advanceDeluxeGameSnapshot(history.at(-1),g.points,g.gf,g.ga,g.date,g.possible??3));
+  return games.map((g,i)=>{
+   const n=i+1;
+   const snapshot=calc.startsWith('rolling')?deluxeWindowSnapshot(history,n,w):calc==='single'?deluxeWindowSnapshot(history,n,1):history[n];
+   if(!snapshot)return null;
+   const v=barSnapshotValue(snapshot,metric.snapshot);
+   return !metric.average&&calc.includes('avg')&&v!==null?v/snapshot.games:v;
+  });
+ }
+ // Existing line-only counts (draws, shutouts and scoreless matches).
  const values=games.map(metric.value), prefix=[0];
  for(const v of values)prefix.push(prefix.at(-1)+v);
  return values.map((v,i)=>{
@@ -15040,13 +15061,19 @@ function lineValues(games,metric,calc,w){
  });
 }
 // Natural metric limits apply only to automatic scales.
-function automaticLineBounds(lo,hi,metric,calc,maxRank){
+function automaticLineBounds(lo,hi,metric,calc,maxRank,w=0,maxPossible=3){
  if(metric.table&&!metric.distance)return {min:1,max:Math.max(2,maxRank),grace:0};
- const average=calc.includes('avg');
- if(metric.average||(metric===lineMetrics.points&&(average||calc==='single')))return {min:0,max:3,grace:0};
- if((average||calc==='single')&&['wins','losses','draws','three','two','one','zero','shutouts','scoreless'].some(k=>lineMetrics[k]===metric))return {min:0,max:1,grace:0};
- const lower=metric===lineMetrics.gd?-Infinity:0;
- const upper=metric.average||(metric===lineMetrics.points&&average)?3:Infinity;
+ const average=metric.average||calc.includes('avg');
+ if(metric.percent)return {min:0,max:100,grace:0};
+ if(metric===lineMetrics.pointsAvg||(['points','possible'].includes(metric.snapshot)&&(average||calc==='single')))return {min:0,max:3,grace:0};
+ if((average||calc==='single')&&metric.count)return {min:0,max:1,grace:0};
+ // Bounded rolling sums have a natural ceiling, even before a window is complete.
+ if(calc==='rolling'&&w>0){
+  if(['points','possible'].includes(metric.snapshot))return {min:0,max:w*maxPossible,grace:0};
+  if(metric.count)return {min:0,max:w,grace:0};
+ }
+ const lower=metric.signed?-Infinity:0;
+ const upper=Infinity;
  if(!Number.isFinite(lo)||!Number.isFinite(hi)){lo=0;hi=Number.isFinite(upper)?upper:1;}
  const span=hi-lo;
  const pad=span>0?span*.05:Math.max(Math.abs(lo)*.05,average?.1:1);
@@ -15127,10 +15154,29 @@ function lineDatePositionLabel(x,dates,automatic=false){
  const d=new Date(Date.UTC(2023,7,1)+day*86400000);
  return d.getUTCDate()+'/'+(d.getUTCMonth()+1);
 }
-function lineAxisContext(instance,byDate,dates,metric,calc){
+function lineMetricHeading(metric,calc,w,calcLabel){
+ if(metric.table)return metric.label;
+ if(calc.startsWith('rolling')){
+  return metric.label+' – '+(metric.average||calc==='rolling'?deluxeWindowLabel(w):'rullande genomsnitt ('+w+' matcher)');
+ }
+ return metric.label+' – '+(metric.average?'hittills':calcLabel.toLocaleLowerCase('sv-SE'));
+}
+function lineWindowPoint(games,n,w,segment){
+ if(!w||n<w||n>games.length)return {};
+ const first=games[n-w],last=games[n-1];
+ return {windowStart:n-w+1,windowEnd:n,windowStartDate:first.date,windowEndDate:last.date,windowSegment:segment};
+}
+function lineWindowDetails(p,w){
+ if(!w||!p.windowEnd)return [];
+ const range=w===1?'match '+p.windowEnd:'match '+p.windowStart+'–'+p.windowEnd;
+ const dates=p.windowStartDate&&p.windowEndDate?[p.windowStartDate===p.windowEndDate?p.windowEndDate:p.windowStartDate+' – '+p.windowEndDate]:[];
+ return [range+(p.windowSegment?' inom vald del':''),...dates];
+}
+function lineAxisContext(instance,byDate,dates,metric,calc,w=0){
  const key=chartControl(instance,'line-metric').value;
- return {byDate,dates,metric,calc,profiles:{x:byDate?'date':'matches',y:key+(metric.table?'':':'+calc)},
-  constraints:{x:{autoMinFloor:byDate?-Infinity:0,minSpan:1},y:{autoMinFloor:metric.table&&!metric.distance?1:metric===lineMetrics.gd?-Infinity:0,minSpan:metric.rankCalc==='avg'||calc.includes('avg')?.01:1}}};
+ const fractional=metric.average||metric.rankCalc==='avg'||calc.includes('avg');
+ return {byDate,dates,metric,calc,windowSize:w,profiles:{x:byDate?'date':'matches',y:key+(metric.table?'':':'+calc+(w?':'+w:''))},
+  constraints:{x:{autoMinFloor:byDate?-Infinity:0,minSpan:1},y:{autoMinFloor:metric.table&&!metric.distance?1:metric.signed?-Infinity:0,minSpan:fractional?.01:1}}};
 }
 function lineAxisProfile(instance,axis,context){
  return numericAxisSettings(instance,axis,context.profiles[axis]);
@@ -15175,7 +15221,7 @@ function syncLineAxisControls(instance,context,forceAxes=[]){
  runtime.lineAxisErrors??={x:'',y:''};runtime.lineAxisProfiles??={};
  el('line-axis-x-label').textContent=context.byDate?'X-axel (datum)':'X-axel (matcher)';
  el('line-axis-x-help').textContent=context.byDate?'Datum som dag/månad (t.ex. 15/9), eller Start. Skalsteg i hela kalenderdagar från valt minimum eller första speldatum. Tomma fält = automatiskt. Tidsreglaget ändras inte.':'Tomt fält = automatiskt. Skalsteg utgår från angivet minimum, annars från 0. X-skalan påverkar bara visningen, inte matchurval eller tidsreglage.';
- el('line-axis-y-label').textContent='Y-axel ('+context.metric.label+')';
+ el('line-axis-y-label').textContent='Y-axel ('+context.metric.label+(context.windowSize?' · '+context.windowSize+' matcher':'')+')';
  for(const axis of ['x','y']){
   if(runtime.lineAxisProfiles[axis]===context.profiles[axis]&&!forceAxes.includes(axis))continue;
   const profile=lineAxisProfile(instance,axis,context);
@@ -15294,7 +15340,7 @@ function lineYAxisOptions(bounds,metric,calc,maxRank,axis,profile=numericAxisDef
  const manual=bounds.manualMin||bounds.manualMax,rank=!!metric.table&&!metric.distance,reverse=rank!==!!profile.flip;
  return {min:bounds.min,max:bounds.max,grace:0,reverse,
   ...(plan.ticks?{afterBuildTicks:scale=>{scale.ticks=customAxisTicks(plan,reverse);},ticks:{autoSkip:false,callback:formatCustomAxisTick}}:manual?{}:rank?{afterBuildTicks:scale=>{scale.ticks=Array.from({length:maxRank},(_,i)=>({value:reverse?maxRank-i:i+1}));},ticks:{stepSize:1}}:
-   {afterBuildTicks:scale=>{if(metric.distance||!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&calc.includes('avg')?2:0}}),
+   {afterBuildTicks:scale=>{if(metric.distance||!metric.average&&!calc.includes('avg'))scale.ticks=scale.ticks.filter(t=>Number.isInteger(t.value));},ticks:{precision:!metric.table&&(metric.average||calc.includes('avg'))?2:0}}),
   title:{display:true,text:axis}};
 }
 // Limit work to the part of an overlapping line segment inside the plot.
@@ -15330,15 +15376,16 @@ function renderLineChart(instance) {
  if(calcControl.selectedOptions[0]?.disabled)calcControl.value=calcControl.value.startsWith('rolling')?'rollingavg':'avg';
  syncLineChartSettingsFromControls(instance);
  const calc=setting('line-calc');
- const axisContext=lineAxisContext(instance,byDate,dates,metric,calc);
- axisContext.automatic={x:{min:byDate?-.35:.65,max:byDate?Math.max(.35,dates.length-1+.35):1.35},y:automaticLineBounds(Infinity,-Infinity,metric,calc,6)};
+ const rolling=!metric.table&&calc.startsWith('rolling'), w=rolling?(validDeluxeWindowSize(setting('line-window'))||5):0;
+ const axisContext=lineAxisContext(instance,byDate,dates,metric,calc,w);
+ axisContext.automatic={x:{min:byDate?-.35:.65,max:byDate?Math.max(.35,dates.length-1+.35):1.35},y:automaticLineBounds(Infinity,-Infinity,metric,calc,6,w)};
  instance.runtime.lineAxisContext=axisContext;
  syncLineAxisControls(instance,axisContext);
  refreshDiagramHeading(instance);
  el('line-overlap-options').hidden=!setting('line-overlap');
- const rolling=!metric.table&&calc.startsWith('rolling'), w=Number(setting('line-window'));
  for(const [id,show] of [['line-calc-wrap',!metric.table],['line-window-wrap',rolling],['rank-mode-wrap',false],['rank-top-wrap',!!metric.table&&!metric.distance]])el(id).style.display=show?'':'none';
  el('rank-range').parentElement.style.display=byDate?'none':'';
+ el('line-window-error').textContent=instance.runtime.windowInputError||'';el('line-window-error').hidden=!rolling||!el('line-window-error').textContent;
  if (!window.Chart) return;
  const segmentByKey=new Map((deluxeSegmentRows||[]).map(item=>[item.barKey,item]));
  const entries=Array.from(document.querySelectorAll('#team-selection .team-item-wrapper')).filter(w=>w.querySelector('.team-checkbox')?.checked).map(w=>{
@@ -15361,6 +15408,7 @@ function renderLineChart(instance) {
  });
  const maxN=Math.max(1,...games.map(g=>g.length));
  const maxRank=Math.max(6,...lists.map(t=>t?.size||0));
+ const maxPossible=entries.length?Math.max(...entries.map(m=>deluxeMaxPointsPerGame(m.league,m.seasonId))):3;
  const raw=byDate?'':setting('rank-range').trim();
  if((raw&&!validateMatchNumberText(raw).valid)||(rolling&&(!Number.isSafeInteger(w)||w<1))){el('rank-status').textContent='Ogiltigt matchintervall eller fönster.';clearLineAxisStatus(instance);if(instance.chart){instance.chart.destroy();instance.chart=null;}return;}
  const nums=byDate?dates.map((_,i)=>i):raw?[...parseMatchNumberText(raw,maxN)].sort((a,b)=>a-b):Array.from({length:maxN},(_,i)=>i+1);
@@ -15376,7 +15424,11 @@ function renderLineChart(instance) {
  const rankHistory=[];
  const dateHistory=[];
  const leagueTeams=lists[i];
- const lastReportedDate=leagueTeams?[...leagueTeams.values()].reduce((last,list)=>list.at(-1)?.date>last?list.at(-1).date:last,''):'';
+ const rawSource=gameIndex.get(JSON.stringify([m.league,m.seasonId,m.team]))||[];
+ const pending=deluxeHasUnplayedMatches(m.league,m.seasonId,m.interval,rawSource,m.playoffResult);
+ const lastTeamDate=games[i].at(-1)?.date||'';
+ const lastReportedDate=leagueTeams?[...leagueTeams.values()].reduce((last,list)=>list.at(-1)?.date>last?list.at(-1).date:last,''):lastTeamDate;
+ const dateEnd=rolling&&pending?lastTeamDate:lastReportedDate;
  if(byDate){
   const startYear=Number(String(m.seasonId).slice(0,4));
   let count=0,best=Infinity,worst=-Infinity,sum=0,rankCount=0;
@@ -15385,7 +15437,7 @@ function renderLineChart(instance) {
    const previous=count;
    while(count<games[i].length&&games[i][count].date<=date)count++;
    let y=null, row;
-   if(date&&(!lastReportedDate||date>lastReportedDate)){
+   if(date&&(!dateEnd||date>dateEnd)){
     dateHistory.push({y:null,date,games:count,missingReason:null});continue;
    }
    if(metric.table&&date){
@@ -15393,7 +15445,7 @@ function renderLineChart(instance) {
     if(row&&row.games>0){const rank=row.rank;best=Math.min(best,rank);worst=Math.max(worst,rank);sum+=rank;rankCount++;
      y=({best,worst,avg:sum/rankCount,span:worst-best,drop:rank-best,recovery:worst-rank})[metric.rankCalc]??rank;}
    }else if(!metric.table){y=calc==='single'?(count>previous?values.slice(previous,count).reduce((a,b)=>a+b,0):null):count?values[count-1]??null:calc==='sum'?0:null;}
-   dateHistory.push({y,date,games:count,points:row?.points,missingReason:y==null&&rolling&&count<w?`Otillräckligt antal matcher för ett fönster på ${w} matcher.`:null});
+   dateHistory.push({y,date,games:count,points:row?.points,...(rolling?lineWindowPoint(games[i],count,w,!!m.interval):{}),missingReason:y==null&&rolling&&count<w?`Otillräckligt antal matcher för ett fönster på ${w} matcher.`:null});
   }
  }
 
@@ -15410,7 +15462,7 @@ function renderLineChart(instance) {
  const color=Chart.helpers.color(base).alpha(muted&&setting('line-fade')?opacity:instance.settings.opacity/100).rgbString();
  return {label:m.teamLabel+' ('+m.league+')'+(metric.table&&mode==='both'?(method==='equal'?' – lika':' – faktisk'):''),seriesKey:m.key,focused,data:nums.map(n=>{
  if(byDate)return {x:n,...dateHistory[n]};
- if(!metric.table)return {x:n,y:values[n-1]??null,missingReason:rolling&&n<w&&n<=games[i].length?`Otillräckligt antal matcher för ett fönster på ${w} matcher.`:null,date:games[i][n-1]?.date,originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};
+ if(!metric.table)return {x:n,y:values[n-1]??null,games:n<=games[i].length?n:undefined,...(rolling?lineWindowPoint(games[i],n,w,!!m.interval):{}),missingReason:rolling&&n<w&&n<=games[i].length?`Otillräckligt antal matcher för ett fönster på ${w} matcher.`:null,date:games[i][n-1]?.date,originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};
  return {x:n,y:null,...rankHistory[n-1],originalMatch:games[i][n-1]?.originalMatch,segment:!!m.interval};}),borderColor:color,backgroundColor:color,borderWidth:focused?focusWidth:normalWidth,pointRadius:setting('line-dots')?(focused?num('line-focus-dot-size',3,.5,8):num('line-dot-size',2,.5,6)):0,pointHoverRadius:5,borderDash:method==='date'&&mode==='both'?[6,4]:[],clip:7,spanGaps:false,order:focused?0:1};
  });}).filter(Boolean);
  // Annotate the last valid displayed point only when subsequent displayed values lack comparison data.
@@ -15424,7 +15476,7 @@ function renderLineChart(instance) {
   fullYMin=Math.min(fullYMin,p.y);fullYMax=Math.max(fullYMax,p.y);
  }
  // Fixed, rounded automatic bounds from the complete (unmasked) data.
- axisContext.automatic={x:{min:(nums[0]??1)-.35,max:(nums.at(-1)??1)+.35},y:automaticLineBounds(fullYMin,fullYMax,metric,calc,maxRank)};
+ axisContext.automatic={x:{min:(nums[0]??1)-.35,max:(nums.at(-1)??1)+.35},y:automaticLineBounds(fullYMin,fullYMax,metric,calc,maxRank,w,maxPossible)};
  const bounds=Object.fromEntries(['x','y'].map(axis=>[axis,lineAxisResolve(axis,axisContext.automatic[axis],lineAxisProfile(instance,axis,axisContext),axisContext)]));
  const profiles=Object.fromEntries(['x','y'].map(axis=>[axis,lineAxisProfile(instance,axis,axisContext)]));
  const plans=Object.fromEntries(['x','y'].map(axis=>[axis,lineAxisTickPlan(axis,bounds[axis],profiles[axis],axisContext)]));
@@ -15433,7 +15485,7 @@ function renderLineChart(instance) {
  // Keep the original full data for warnings, including points reached later during playback.
  const fullDatasets=datasets.map(d=>({seriesKey:d.seriesKey,data:d.data}));
  updateLineAxisStatus(instance,axisContext,bounds,fullDatasets,growing,currentStep,hidden,plans);
- el('rank-status').textContent=entries.length?`${entries.length} kurvobjekt · ${nums.length} ${byDate?'datumhållpunkter':'matchnummer'}${rolling?' · Fullständiga fönster':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
+ el('rank-status').textContent=entries.length?`${entries.length} kurvobjekt · ${nums.length} ${byDate?'datumhållpunkter':'matchnummer'}${rolling?' · Fullständiga fönster ('+w+' matcher)':''}`:'Bekräfta lagsäsonger i urvalet för att visa kurvor.';
  if(!chartOpen)return;
  const manual=['x','y'].some(axis=>bounds[axis].manualMin||bounds[axis].manualMax);
  for(const d of datasets){
@@ -15516,7 +15568,7 @@ function renderLineChart(instance) {
  }};
  const band={id:'rankTopBand',beforeDraw(c){if(!metric.table||metric.distance||!setting('rank-top'))return;const {ctx,chartArea:a,scales:{y}}=c;if(!a)return;const boundary=Math.max(a.top,Math.min(a.bottom,y.getPixelForValue(6.5)));ctx.save();ctx.fillStyle='rgba(22,163,74,.08)';if(profiles.y.flip)ctx.fillRect(a.left,boundary,a.right-a.left,a.bottom-boundary);else ctx.fillRect(a.left,a.top,a.right-a.left,boundary-a.top);ctx.restore();}};
  const calcLabel=el('line-calc').selectedOptions[0].textContent;
- const axis=metric.average?metric.label+(rolling?' ('+w+' matcher)':' – hittills'):metric.table?metric.label:metric.label+' – '+calcLabel.toLowerCase()+(rolling?' ('+w+' matcher)':'');
+ const axis=lineMetricHeading(metric,calc,w,calcLabel)+(metric.percent?' (%)':'');
  Chart.Interaction.modes.deluxeCoincident=(chart,event,options,useFinalPosition)=>{
  const nearest=Chart.Interaction.modes.nearest(chart,event,options,useFinalPosition);if(!nearest.length)return nearest;
  const first=nearest[0],p=chart.data.datasets[first.datasetIndex].data[first.index],out=[];
@@ -15524,7 +15576,7 @@ function renderLineChart(instance) {
  const q=chart.data.datasets[meta.index].data[i];if(q&&q.x===p.x&&q.y===p.y&&!meta.data[i].skip)out.push({element:meta.data[i],datasetIndex:meta.index,index:i});}
  return out.length?out:nearest;
  };
- instance.chart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,createDiagramGridPlugin(instance),overlapPlugin,createLineMarkerPlugin(instance),missingEndPlugin,lineStopPlugin,visibilityWarningPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{autoPadding:false,padding:{top:Math.max(12,Math.ceil(designTickSize(instance,'y')*.65)),right:24,bottom:12,left:12}},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:styleLineScale(lineXAxisOptions(axisContext,nums,bounds.x,entries,profiles.x,plans.x),instance,'x',!byDate),y:styleLineScale(lineYAxisOptions(bounds.y,metric,calc,maxRank,axis,profiles.y,plans.y),instance,'y',true)},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>byDate?(dateKeyToLabel[dates[items[0].parsed.x]]||dates[items[0].parsed.x]):'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2}),afterLabel:c=>[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'',...(byDate&&!metric.table?[c.raw.games+' matcher']:[]),...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[]),...(c.raw.endReason?(c.raw.endReason.match(/.{1,65}(?:\s|$)|\S+/g)||[c.raw.endReason]).map(t=>t.trim()):[])]}}}}});
+ instance.chart=new Chart(el('rank-canvas'),{type:'line',data:{datasets},plugins:[band,createDiagramGridPlugin(instance),overlapPlugin,createLineMarkerPlugin(instance),missingEndPlugin,lineStopPlugin,visibilityWarningPlugin],options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{autoPadding:false,padding:{top:Math.max(12,Math.ceil(designTickSize(instance,'y')*.65)),right:24,bottom:12,left:12}},interaction:{mode:'deluxeCoincident',intersect:false},scales:{x:styleLineScale(lineXAxisOptions(axisContext,nums,bounds.x,entries,profiles.x,plans.x),instance,'x',!byDate),y:styleLineScale(lineYAxisOptions(bounds.y,metric,calc,maxRank,axis,profiles.y,plans.y),instance,'y',true)},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:32,boxWidth:32,boxHeight:8,generateLabels(c){return Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({...l,pointStyle:'line',lineWidth:1.5}));}}},tooltip:{callbacks:{title:items=>byDate?(dateKeyToLabel[dates[items[0].parsed.x]]||dates[items[0].parsed.x]):'Efter match '+items[0].parsed.x,label:c=>c.dataset.label+': '+(metric.table&&!metric.distance?'plats ':'')+c.parsed.y.toLocaleString('sv-SE',metric.percent?{minimumFractionDigits:1,maximumFractionDigits:1}:metric.average?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2})+(metric.percent?' %':''),afterLabel:c=>[...(rolling?lineWindowDetails(c.raw,w):[...(c.raw.segment?['Match '+c.raw.originalMatch+' i grundserien']:[]),c.raw.date||'']),...(byDate&&!metric.table?[c.raw.games+' spelade matcher vid datumet']:[]),...(metric.table&&c.raw.points!=null?[c.raw.points+' poäng · '+c.raw.games+' matcher']:[]),...(c.raw.endReason?(c.raw.endReason.match(/.{1,65}(?:\s|$)|\S+/g)||[c.raw.endReason]).map(t=>t.trim()):[])]}}}}});
  datasets.forEach((d,i)=>{if(hidden.has(d.seriesKey))instance.chart.setDatasetVisibility(i,false);});instance.chart.update('none');
 }
 function resetDiagramNonHeadingDesign(instance){for(const f of chartDesignFields[instance.kind].filter(f=>f.group!=='heading'))writeDesignControl(instance,f.id,f.default);}
@@ -15639,7 +15691,7 @@ function resetBarMarkerValues(instance=defaultBarChart) {
  resetChartControlGroup('barMarkers',instance);syncBarChartSettingsFromControls(instance);
 }
 function resetLineViewValues(instance=defaultLineChart) {
- resetChartControlGroup('lineView',instance);
+ resetChartControlGroup('lineView',instance);instance.runtime.windowInputError='';
  syncLineChartSettingsFromControls(instance);saveLineDisplayMode(instance);
 }
 function resetLineFocusValues(instance=defaultLineChart) {
@@ -15754,6 +15806,8 @@ function bindLineChartEvents(instance){
  el('line-focus-search').addEventListener('input',()=>{if(window.Chart)renderLineFocus(instance);});
  for(const [id,action] of [['line-focus-all',()=>lineVisibleFocusEntries(instance).forEach(m=>keys.add(m.key))],['line-focus-invert',()=>lineVisibleFocusEntries(instance).forEach(m=>keys.has(m.key)?keys.delete(m.key):keys.add(m.key))],['line-focus-clear',()=>keys.clear()]])el(id).addEventListener('click',()=>{action();renderLineChart(instance);});
  for(const id of lineSettingIds)el(id).addEventListener('change',()=>{
+  if(id==='line-window'){const input=el(id),w=validDeluxeWindowSize(input.value);instance.runtime.windowInputError=w?'':'Ange ett positivt heltal. Föregående giltiga antal används.';input.value=String(w||validDeluxeWindowSize(instance.settings.view['line-window'])||5);}
+  if(id==='line-calc'||id==='line-metric')instance.runtime.windowInputError='';
   if(id==='line-display-mode')saveLineDisplayMode(instance);
   if(id.startsWith('line-design-heading-')){syncLineChartSettingsFromControls(instance);refreshDiagramHeading(instance);}else renderLineChart(instance);
  });
