@@ -3260,6 +3260,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="diagram-setting-section">
    <div style="display:flex;flex-direction:column;gap:8px">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+     <label>Visningsläge <select id="scatter-view-mode"><option value="points" selected>Punktdiagram</option><option value="change">Förändringsdiagram</option></select></label>
+    </div>
+    <div id="scatter-change-options" hidden>
+     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+      <label id="scatter-change-a-label">Startpunkt A <input type="text" id="scatter-change-a" inputmode="numeric" value="1" style="width:82px" aria-label="Startpunkt A"></label>
+      <button type="button" id="scatter-change-capture-a" title="Sätt startpunkt A vid reglagets aktuella position">Sätt A vid reglaget</button>
+     </div>
+     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <label id="scatter-change-b-label">Slutpunkt B <input type="text" id="scatter-change-b" inputmode="numeric" style="width:82px" aria-label="Slutpunkt B"></label>
+      <label><input id="scatter-change-follow" type="checkbox" checked> B följer tidsreglaget</label>
+      <button type="button" id="scatter-change-capture-b" title="Gör slutpunkt B fast vid reglagets aktuella position">Sätt B vid reglaget</button>
+     </div>
+     <div id="scatter-change-hint" class="bar-axis-note" style="margin-top:5px"></div>
+     <div id="scatter-change-error" class="bar-axis-note" role="status" hidden></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
      <label>X-axel (vågrät) <select id="scatter-x-metric"></select></label>
      <label>Beräkning <select id="scatter-x-calc" aria-label="Beräkning för X-axeln"></select></label>
      <label id="scatter-x-window-wrap" hidden>Antal matcher <input id="scatter-x-window" type="number" min="1" step="1" value="5" style="width:65px" aria-label="Antal matcher för X-axeln" aria-describedby="scatter-x-window-error"></label>
@@ -3318,6 +3334,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </details>
  </details>
  <div id="scatter-canvas-wrap" style="position:relative;height:460px"><canvas id="scatter-canvas"></canvas></div>
+ <div id="scatter-change-caption" class="bar-axis-note" hidden></div>
  <div id="scatter-status" class="bar-axis-note" aria-live="polite"></div>
  <div id="scatter-reference-status" class="bar-axis-note" hidden></div>
  <span id="scatter-axis-alert" class="bar-axis-alert" role="status" hidden></span>
@@ -3583,10 +3600,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 function scatterQuadrantDefaults(){
  return {enabled:false,diagonal:false,shade:true,names:true,counts:true,refs:{x:{mode:'mean',value:0},y:{mode:'mean',value:0}},labels:{nw:'',ne:'',sw:'',se:''}};
 }
+function scatterChangeDefaults(){
+ return {enabled:false,follow:true,positions:{matches:{a:1,b:null},date:{a:null,b:null}}};
+}
         function createDeluxeChartState(id, kind, canvasId) {
             if (deluxeCharts.has(id)) throw new Error('Diagram-ID finns redan: ' + id);
             const settings={opacity:chartOpacityDefaults[kind],heading:[...chartHeadingDefaults],axes:{},design:{...chartControlDefaults[kind+'Design']}};
-            if(kind==='scatter')Object.assign(settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5},quadrants:scatterQuadrantDefaults()});
+            if(kind==='scatter')Object.assign(settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5},quadrants:scatterQuadrantDefaults(),change:scatterChangeDefaults()});
             if(kind==='line')Object.assign(settings,{
                 view:{...chartControlDefaults.lineView},
                 look:{...chartControlDefaults.lineLook},
@@ -3618,7 +3638,7 @@ function scatterQuadrantDefaults(){
         deluxeChartTemplates.bar.querySelector('#loading-indicator')?.remove();
         const deluxeChartCounters={bar:1,line:1,scatter:1};
         function diagramDisplayName(instance){
-            const name=instance.kind==='bar'?'Stapeldiagram':instance.kind==='line'?'Linjediagram':'Punktdiagram';
+            const name=instance.kind==='bar'?'Stapeldiagram':instance.kind==='line'?'Linjediagram':instance.settings.change?.enabled?'Förändringsdiagram':'Punktdiagram';
             const count=[...deluxeCharts.values()].filter(c=>c.kind===instance.kind).length;
             return count>1||instance.id!==instance.kind+'-1'?name+' '+instance.id.split('-').at(-1):name;
         }
@@ -15977,7 +15997,7 @@ syncBarMarginControls();
                     const link = document.createElement('a');
                     const datePart = new Date().toLocaleDateString('sv-SE');
                     const suffix=instance.id.endsWith('-1')?'':'-'+instance.id.split('-').at(-1);
-                    link.download = instance.kind==='scatter' ? `avancerat-deluxe-punktdiagram${suffix}-${datePart}.png` : isLine ? `avancerat-deluxe-linjediagram${suffix}-${datePart}.png` : `avancerat-deluxe${suffix}-${datePart}.png`;
+                    link.download = instance.kind==='scatter' ? `avancerat-deluxe-${instance.settings.change.enabled?'forandringsdiagram':'punktdiagram'}${suffix}-${datePart}.png` : isLine ? `avancerat-deluxe-linjediagram${suffix}-${datePart}.png` : `avancerat-deluxe${suffix}-${datePart}.png`;
                     link.href = result.toDataURL('image/png');
                     document.body.appendChild(link);
                     link.click();
@@ -17644,8 +17664,11 @@ function syncScatterQuadrantControls(instance){
 }
 function scatterReferenceExportCaption(instance){
  const q=instance.settings.quadrants,m=instance.runtime.scatterReferences;
- if(!m||(!q.enabled&&!q.diagonal))return '';
- const parts=[],modes={mean:'medelvärde',median:'median',fixed:'fast',zero:'noll',midpoint:'skalans mitt'};
+ const comparison=instance.settings.change.enabled;
+ const parts=comparison?['A: ofylld punkt · B: fylld punkt']:[];
+ if(!m||(!q.enabled&&!q.diagonal))return parts.join(' · ');
+ if(comparison&&q.enabled)parts.push('Referensvärden och antal avser B');
+ const modes={mean:'medelvärde',median:'median',fixed:'fast',zero:'noll',midpoint:'skalans mitt'};
  if(q.enabled){
   for(const axis of ['x','y'])if(q.refs[axis].mode!=='none')parts.push(axis.toUpperCase()+' = '+scatterReferenceNumber(m.refs[axis])+' ('+modes[q.refs[axis].mode]+')');
   if(m.complete&&q.counts&&m.counts.boundary)parts.push('På en gräns: '+m.counts.boundary);
@@ -17654,7 +17677,7 @@ function scatterReferenceExportCaption(instance){
  return parts.join(' · ');
 }
 function updateScatterReferenceStatus(instance,model){
- const q=instance.settings.quadrants,el=k=>chartControl(instance,'scatter-quad-'+k),parts=[];
+ const q=instance.settings.quadrants,el=k=>chartControl(instance,'scatter-quad-'+k),parts=instance.settings.change.enabled&&q.enabled?['Referensvärden och antal avser B']:[];
  if(q.enabled){
   const modes={mean:'medelvärde',median:'median',fixed:'fast',zero:'noll',midpoint:'skalans mitt'};
   for(const axis of ['x','y'])if(q.refs[axis].mode!=='none')parts.push(axis.toUpperCase()+' = '+scatterReferenceNumber(model.refs[axis])+' ('+modes[q.refs[axis].mode]+')');
@@ -17684,7 +17707,7 @@ function bindScatterQuadrantControls(instance){
    if(!['mean','median','fixed','zero','midpoint','none'].includes(mode))return;
    if(mode==='fixed'&&prior!=='fixed'){
     // Start manual editing at the current reference rather than jumping to zero.
-    const rows=chartDataByKey||[],data=scatterData(instance,rows),cfg=scatterAxisConfig(instance,axis);
+    const rows=chartDataByKey||[],data=scatterReferenceData(instance,rows),cfg=scatterAxisConfig(instance,axis);
     const value=scatterReferenceValue(q().refs[axis],data,axis,scatterGridScale(cfg,rows));
     if(Number.isFinite(value))q().refs[axis].value=value;
    }
@@ -17701,7 +17724,7 @@ function bindScatterQuadrantControls(instance){
  }
  for(const key of ['nw','ne','sw','se'])el(key).addEventListener('change',()=>{q().labels[key]=el(key).value.trim().slice(0,80);changed();});
  el('freeze').onclick=()=>{
-  const rows=chartDataByKey||[],data=scatterData(instance,rows);
+  const rows=chartDataByKey||[],data=scatterReferenceData(instance,rows);
   for(const axis of ['x','y']){
    const ref=q().refs[axis],value=scatterReferenceValue(ref,data,axis,scatterGridScale(scatterAxisConfig(instance,axis),rows));
    if(Number.isFinite(value))q().refs[axis]={mode:'fixed',value};
@@ -17729,6 +17752,89 @@ function scatterAxisConfig(instance,axis){
  const metric=instance.settings.metrics[axis],calc=scatterNormalizeCalc(metric,instance.settings.calcs[axis]);
  const w=validDeluxeWindowSize(instance.settings.windows[axis])||5;
  return {metric,calc,w,windowSize:calc==='single'?1:calc.startsWith('rolling')?w:0};
+}
+function scatterComparisonPositions(instance){
+ const mode=document.querySelector('input[name="timeline-mode"]:checked')?.value==='date'?'date':'matches';
+ const profile=instance.settings.change.positions[mode],step=Math.max(0,Number(slider.value)||0);
+ const dates=activeDateKeysNoYear||['Start'];
+ const current=mode==='date'?(dates[Math.min(Math.floor(step),dates.length-1)]||'Start'):Math.floor(step);
+ // Each timeline mode remembers its own fixed endpoints. Initialize
+ // a newly visited mode once, never let a fixed B silently follow playback.
+ const change=instance.settings.change;
+ if(change.enabled&&mode==='date'&&profile.a===null&&dates[1])profile.a=dates[1];
+ if(change.enabled&&!change.follow&&profile.b===null)profile.b=current;
+ const a=profile.a??(mode==='date'?(dates[1]||'Start'):1);
+ const b=change.follow?current:profile.b??current;
+ return {mode,a,b,current};
+}
+function scatterPositionText(mode,value){
+ return mode==='date'?lineDateInputText(value):String(value);
+}
+function scatterPositionLabel(mode,value){
+ if(mode==='date')return value==='Start'?'före första matchen':'t.o.m. '+lineDateInputText(value);
+ return value===0?'före första matchen':'efter '+value+(value===1?' match':' matcher');
+}
+function scatterComparisonCaption(instance){
+ const p=scatterComparisonPositions(instance);
+ return 'A: '+scatterPositionLabel(p.mode,p.a)+' → B: '+scatterPositionLabel(p.mode,p.b);
+}
+function scatterParsePosition(mode,raw){
+ if(mode==='date'){
+  const parsed=parseLineDateLimit(raw);return parsed.valid&&parsed.value!==null?parsed:{valid:false,value:null};
+ }
+ const text=String(raw).trim(),n=Number(text);
+ return /^\d+$/.test(text)&&Number.isSafeInteger(n)&&n>=0?{valid:true,value:n}:{valid:false,value:null};
+}
+function syncScatterChangeControls(instance,force=false){
+ const el=k=>chartControl(instance,'scatter-change-'+k),c=instance.settings.change,p=scatterComparisonPositions(instance);
+ if(instance.runtime.changeInputMode!==undefined&&instance.runtime.changeInputMode!==p.mode)instance.runtime.changeErrors={a:'',b:''};
+ instance.runtime.changeInputMode=p.mode;
+ chartControl(instance,'scatter-view-mode').value=c.enabled?'change':'points';el('options').hidden=!c.enabled;
+ el('follow').checked=c.follow;
+ const date=p.mode==='date',inputMode=date?'text':'numeric';
+ for(const role of ['a','b']){
+  const input=el(role),label=role==='a'?'Startpunkt A':'Slutpunkt B',unit=date?' (dag/månad)':' (matchnummer)';
+  input.setAttribute('aria-label',label+unit);input.setAttribute('inputmode',inputMode);
+  input.setAttribute('placeholder',date?'t.ex. 23/12':'t.ex. 15');
+  // Do not erase an unfinished edit during timeline playback.
+  if(force||document.activeElement!==input||input.disabled)input.value=scatterPositionText(p.mode,p[role]);
+  const errors=instance.runtime.changeErrors||{};
+  input.setAttribute('aria-invalid',String(!!errors[role]));
+ }
+ el('b').disabled=c.follow;
+ const errors=Object.values(instance.runtime.changeErrors||{}).filter(Boolean);
+ el('error').textContent=errors.join(' ');el('error').hidden=!errors.length;
+ el('hint').textContent=(date?'Datum följer hockeyåret augusti–juli. En dag utan match använder senaste spelade match.':'Matchnummer avser match inom vald lagsäsong eller säsongsdel.')+' Referenser och kvadrantantal avser slutpunkterna B.';
+}
+function bindScatterChangeControls(instance){
+ const el=k=>chartControl(instance,'scatter-change-'+k),c=()=>instance.settings.change;
+ instance.runtime.changeErrors={a:'',b:''};
+ const changed=()=>{syncScatterChangeControls(instance,true);renderScatterChart(instance);};
+ chartControl(instance,'scatter-view-mode').addEventListener('change',()=>{
+  c().enabled=chartControl(instance,'scatter-view-mode').value==='change';instance.runtime.changeErrors={a:'',b:''};changed();
+ });
+ for(const role of ['a','b']){
+  const input=el(role);
+  input.addEventListener('change',()=>{
+   if(role==='b'&&c().follow)return;
+   const mode=scatterComparisonPositions(instance).mode,parsed=scatterParsePosition(mode,input.value);
+   if(parsed.valid){c().positions[mode][role]=parsed.value;instance.runtime.changeErrors[role]='';}
+   else instance.runtime.changeErrors[role]=role.toUpperCase()+': '+(mode==='date'?'Ange dag/månad (t.ex. 23/12) eller Start.':'Ange ett helt matchnummer från 0 och uppåt.')+' Föregående värde används.';
+   changed();
+  });
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();input.blur();}});
+  el('capture-'+role).onclick=()=>{
+   const p=scatterComparisonPositions(instance);
+   c().positions[p.mode][role]=p.current;if(role==='b')c().follow=false;
+   instance.runtime.changeErrors[role]='';changed();
+  };
+ }
+ el('follow').addEventListener('change',()=>{
+  const p=scatterComparisonPositions(instance);
+  if(!el('follow').checked&&c().follow)c().positions[p.mode].b=p.current;
+  c().follow=el('follow').checked;instance.runtime.changeErrors.b='';changed();
+ });
+ syncScatterChangeControls(instance,true);
 }
 function bindScatterControls(instance,nodes){
  instance.controls={...nodes};instance.summaryTitle=nodes['scatter-summary-title'];
@@ -17769,12 +17875,13 @@ function bindScatterControls(instance,nodes){
   syncScatterControls(instance);syncScatterQuadrantControls(instance);renderScatterChart(instance);
  };
  nodes['scatter-reset'].onclick=()=>{
-  Object.assign(instance.settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5},quadrants:scatterQuadrantDefaults()});
-  instance.runtime.windowErrors={x:'',y:''};instance.runtime.quadErrors={x:'',y:''};
-  syncScatterControls(instance);syncScatterQuadrantControls(instance);renderScatterChart(instance);
+  Object.assign(instance.settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5},quadrants:scatterQuadrantDefaults(),change:scatterChangeDefaults()});
+  instance.runtime.windowErrors={x:'',y:''};instance.runtime.quadErrors={x:'',y:''};instance.runtime.changeErrors={a:'',b:''};
+  syncScatterControls(instance);syncScatterQuadrantControls(instance);syncScatterChangeControls(instance,true);renderScatterChart(instance);
  };
  syncScatterControls(instance);
  bindScatterQuadrantControls(instance);
+ bindScatterChangeControls(instance);
 }
 function syncScatterControls(instance){
  for(const axis of ['x','y']){
@@ -17801,13 +17908,14 @@ function scatterMetricLabel(config){
 }
 function scatterHeading(instance){
  const x=scatterAxisConfig(instance,'x'),y=scatterAxisConfig(instance,'y');
- const position=document.getElementById('current-step-display').textContent.trim();
+ const position=instance.settings.change.enabled?scatterComparisonCaption(instance):document.getElementById('current-step-display').textContent.trim();
  const q=instance.settings.quadrants;
  const features=(q.enabled&&[q.refs.x.mode,q.refs.y.mode].some(mode=>mode!=='none')?' · '+(q.refs.x.mode!=='none'&&q.refs.y.mode!=='none'?'Kvadranter':'Referenslinjer'):'')+(q.diagonal?' · Y = X':'');
  return 'X: '+scatterMetricLabel(x)+' · Y: '+scatterMetricLabel(y)+features+(position?' – '+position:'');
 }
 function refreshScatterHeading(instance){
  if(instance.summaryTitle)instance.summaryTitle.textContent=' – '+scatterHeading(instance);
+ if(instance.ui?.name)instance.ui.name.textContent=diagramDisplayName(instance);
 }
 function scatterSnapshot(row){
  // A missing history isn't an observed zero. The initial (zero-game)
@@ -17892,6 +18000,100 @@ function scatterData(instance,rows){
  instance.runtime.missingScatterAxes=missing;
  return data;
 }
+function scatterHistoryAtPosition(row,mode,value){
+ const history=deluxeChartHistory(row.key);
+ if(!history?.length)return null;
+ if(mode==='matches')return history[Math.min(value,history.length-1)]||null;
+ if(value==='Start')return history[0];
+ const day=lineSeasonDay(value);if(!Number.isFinite(day))return null;
+ let hasDate=false;
+ for(let i=history.length-1;i>0;i--){
+  const date=history[i]?.date,seasonDay=lineSeasonDay(date?.slice(5,10));
+  if(!Number.isFinite(seasonDay))continue;
+  hasDate=true;
+  if(seasonDay<=day)return history[i];
+ }
+ return hasDate||history.length===1?history[0]:null;
+}
+function scatterStopAtPosition(row,mode,value){
+ if(!deluxeBarPeriodInfo(row)?.unplayed)return false;
+ const last=deluxeChartHistory(row.key)?.at(-1);if(!last)return false;
+ if(mode==='matches')return value>last.games;
+ const requested=lineSeasonDay(value),lastDay=lineSeasonDay(last.date?.slice(5,10));
+ return Number.isFinite(requested)&&Number.isFinite(lastDay)&&requested>lastDay;
+}
+function scatterPointAtPosition(row,mode,value,x,y,role){
+ const snap=scatterHistoryAtPosition(row,mode,value);
+ if(!snap)return null;
+ const resolved={...row,games:snap.games,points:snap.points};
+ const a=scatterAxisResult(resolved,x),b=scatterAxisResult(resolved,y);
+ if(!Number.isFinite(a.value)||!Number.isFinite(b.value))return null;
+ const meta=seasonSummaryByLabel[row.seasonLabel||row.label];
+ const color=lineColor({key:row.key,team:row.team,interval:row.seasonLabel?true:null,...(meta?{team:row.team||meta.team}:{})});
+ return {x:a.value,y:b.value,key:row.key,label:row.label,league:row.league,games:snap.games,date:snap.date||null,role,color,stopped:scatterStopAtPosition(row,mode,value),xWindow:scatterWindowInfo(a.snapshot,x,!!row.seasonLabel),yWindow:scatterWindowInfo(b.snapshot,y,!!row.seasonLabel)};
+}
+function scatterChangeData(instance,rows){
+ const p=scatterComparisonPositions(instance),x=scatterAxisConfig(instance,'x'),y=scatterAxisConfig(instance,'y'),pairs=[],missing={a:0,b:0};
+ for(const row of rows){
+  const a=scatterPointAtPosition(row,p.mode,p.a,x,y,'A'),b=scatterPointAtPosition(row,p.mode,p.b,x,y,'B');
+  if(!a)missing.a++;if(!b)missing.b++;
+  // Only fully defined pairs can be used to calculate a change.
+  if(a&&b)pairs.push({key:row.key,a,b,dx:b.x-a.x,dy:b.y-a.y});
+ }
+ return {pairs,starts:pairs.map(p=>p.a),ends:pairs.map(p=>p.b),missing,positions:p};
+}
+function scatterReferenceData(instance,rows){
+ return instance.settings.change.enabled?scatterChangeData(instance,rows).ends:scatterData(instance,rows);
+}
+function scatterDeltaValue(v,config){
+ if(Math.abs(v)<Number.EPSILON*8)v=0;
+ const decimals=scatterFractional(config)?barPercentMetrics.has(config.metric)?1:2:0;
+ const n=v.toLocaleString('sv-SE',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+ return (v>0?'+':'')+n+(barPercentMetrics.has(config.metric)?' procentenheter':'');
+}
+function scatterComparisonTooltip(instance,point,x,y){
+ const change=instance.runtime.scatterChange,pair=change?.byKey?.get(point.key);
+ if(!pair)return [];
+ const q=instance.settings.quadrants,lines=[point.label+(point.league?' ('+point.league+')':'')];
+ for(const [role,p] of [['A',pair.a],['B',pair.b]]){
+  lines.push(role+': '+scatterPositionLabel(change.positions.mode,change.positions[role.toLowerCase()])+' ('+p.games+' spelade'+(p.date?', '+p.date:'')+')'+(p.stopped?' ⛔':''));
+  lines.push('  X: '+scatterFormatValue(p.x,x)+(p.xWindow?' · '+p.xWindow:''));
+  lines.push('  Y: '+scatterFormatValue(p.y,y)+(p.yWindow?' · '+p.yWindow:''));
+ }
+ lines.push('Förändring B − A: X '+scatterDeltaValue(pair.dx,x)+' · Y '+scatterDeltaValue(pair.dy,y));
+ if(pair.a.quadrant&&pair.b.quadrant){
+  const name=k=>k==='boundary'?'På en gräns':scatterQuadrantName(q,k);
+  lines.push('Kvadrant: '+name(pair.a.quadrant)+' → '+name(pair.b.quadrant));
+ }
+ if(pair.a.stopped||pair.b.stopped)lines.push('⛔ Vald tidpunkt ligger efter sista spelade matchen.');
+ return lines;
+}
+function scatterChangePlugin(instance){
+ return {id:'scatterChanges',beforeDatasetsDraw(chart){
+  if(!instance.settings.change.enabled)return;
+  const pairs=instance.runtime.scatterChange?.pairs||[],sx=chart.scales?.x,sy=chart.scales?.y,area=chart.chartArea;
+  if(!pairs.length||!sx||!sy||!area)return;
+  const ctx=chart.ctx;ctx.save();ctx.beginPath();ctx.rect(area.left,area.top,area.right-area.left,area.bottom-area.top);ctx.clip();
+  ctx.lineWidth=1.8;ctx.lineCap='round';ctx.globalAlpha=.85;
+  for(const p of pairs){
+   const ax=sx.getPixelForValue(p.a.x),ay=sy.getPixelForValue(p.a.y),bx=sx.getPixelForValue(p.b.x),by=sy.getPixelForValue(p.b.y);
+   if(![ax,ay,bx,by].every(Number.isFinite))continue;
+   const dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy);if(d<.5)continue;
+   const ux=dx/d,uy=dy/d,tail=Math.min(5,d*.25),tip=Math.min(6,d*.25);
+   const ex=bx-tip*ux,ey=by-tip*uy;
+   ctx.strokeStyle=p.b.color;ctx.fillStyle=p.b.color;
+   ctx.beginPath();ctx.moveTo(ax+tail*ux,ay+tail*uy);ctx.lineTo(ex,ey);ctx.stroke();
+   if(d>15){
+    const len=Math.min(9,d*.28),width=Math.min(4.5,len*.55);
+    ctx.beginPath();ctx.moveTo(ex,ey);
+    ctx.lineTo(ex-len*ux-width*uy,ey-len*uy+width*ux);
+    ctx.lineTo(ex-len*ux+width*uy,ey-len*uy-width*ux);
+    ctx.closePath();ctx.fill();
+   }
+  }
+  ctx.restore();
+ }};
+}
 function scatterGridScale(config,rows){
  return {type:'linear',...scatterMetricBounds(config,rows),title:{display:true,text:scatterMetricLabel(config)+(barPercentMetrics.has(config.metric)?' (%)':'')},grid:{color:'rgba(0,0,0,.09)'},ticks:{maxTicksLimit:11,...(!scatterFractional(config)?{precision:0}:{})}};
 }
@@ -17969,11 +18171,15 @@ function scatterStopPlugin(){
  return {id:'scatterStops',afterDatasetsDraw(chart){
   const area=chart.chartArea;if(!area)return;
   const ctx=chart.ctx;ctx.save();ctx.font='14px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  const points=chart.data.datasets[0]?.data||[],elements=chart.getDatasetMeta(0).data;
-  for(let i=0;i<points.length;i++){
-   const p=elements[i];if(!points[i].stopped||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
-   const x=p.x+14<=area.right?p.x+14:p.x-14;
-   ctx.fillText(NO_ENTRY_ICON,Math.max(8,Math.min(chart.width-8,x)),Math.max(8,Math.min(chart.height-8,p.y)));
+  const drawn=new Set();
+  for(let j=0;j<chart.data.datasets.length;j++){
+   const points=chart.data.datasets[j]?.data||[],elements=chart.getDatasetMeta(j).data;
+   for(let i=0;i<points.length;i++){
+    const p=elements[i];if(!points[i].stopped||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
+    const k=points[i].key+'|'+p.x+'|'+p.y;if(drawn.has(k))continue;drawn.add(k);
+    const x=p.x+14<=area.right?p.x+14:p.x-14;
+    ctx.fillText(NO_ENTRY_ICON,Math.max(8,Math.min(chart.width-8,x)),Math.max(8,Math.min(chart.height-8,p.y)));
+   }
   }
   ctx.restore();
  }};
@@ -17982,32 +18188,43 @@ function renderScatterChart(instance){
  refreshScatterHeading(instance);
  if(!instance.ui||!window.Chart||!defaultBarChart.chart)return;
  if(!instance.ui.visual.open&&instance.ui.panel.hidden){chartControl(instance,'scatter-axis-alert').hidden=true;return;}
- const rows=chartDataByKey||[],x=scatterAxisConfig(instance,'x'),y=scatterAxisConfig(instance,'y');
- const data=scatterData(instance,rows);
+ const rows=chartDataByKey||[],x=scatterAxisConfig(instance,'x'),y=scatterAxisConfig(instance,'y'),comparison=instance.settings.change.enabled;
+ syncScatterChangeControls(instance);
+ const result=comparison?scatterChangeData(instance,rows):null,data=comparison?result.ends:scatterData(instance,rows);
+ instance.runtime.scatterChange=result?{...result,byKey:new Map(result.pairs.map(p=>[p.key,p]))}:null;
  instance.runtime.renderData=data;
- const missing=instance.runtime.missingScatterAxes;
- chartControl(instance,'scatter-status').textContent=rows.length===0?'Välj lagsäsonger för att visa punktdiagrammet.':
-  data.length===rows.length?'':data.length+' av '+rows.length+' lagsäsonger visas. Övriga saknar värde för minst en axel vid vald tidpunkt ('+
+ const missing=instance.runtime.missingScatterAxes,caption=chartControl(instance,'scatter-change-caption');
+ caption.hidden=!comparison;caption.textContent=comparison?scatterComparisonCaption(instance)+' · A: ofylld punkt · B: fylld punkt':'';
+ chartControl(instance,'scatter-status').textContent=rows.length===0?'Välj lagsäsonger för att visa diagrammet.':
+  data.length===rows.length?'':comparison?data.length+' av '+rows.length+' lagbrickor har båda jämförelsepunkterna (A saknas: '+result.missing.a+', B saknas: '+result.missing.b+'). Fullständiga värden krävs vid båda tidpunkterna.':
+  data.length+' av '+rows.length+' lagsäsonger visas. Övriga saknar värde för minst en axel vid vald tidpunkt ('+
   [missing.x?'X: '+missing.x:null,missing.y?'Y: '+missing.y:null].filter(Boolean).join(', ')+').'+
   ((missing.x&&x.calc.startsWith('rolling'))||(missing.y&&y.calc.startsWith('rolling'))?' Rullande beräkningar kräver ett fullständigt matchintervall.':'');
- const dataset={label:'Lagsäsonger',data,backgroundColor:data.map(p=>p.color),borderColor:data.map(p=>p.color),pointRadius:5,pointHoverRadius:7,pointHitRadius:5,pointBorderWidth:1,clip:false,showLine:false};
+ const dataset={label:comparison?'B – slutpunkt':'Lagsäsonger',data,backgroundColor:data.map(p=>p.color),borderColor:data.map(p=>p.color),pointRadius:5,pointHoverRadius:7,pointHitRadius:5,pointBorderWidth:1,clip:false,showLine:false};
+ const datasets=[dataset];
+ if(comparison)datasets.push({label:'A – startpunkt',data:result.starts,backgroundColor:'rgba(255,255,255,.92)',borderColor:result.starts.map(p=>p.color),pointRadius:6,pointHoverRadius:8,pointHitRadius:5,pointBorderWidth:2,clip:false,showLine:false});
  const scales={x:scatterGridScale(x,rows),y:scatterGridScale(y,rows)};
  const q=instance.settings.quadrants,referenceModel=scatterReferenceModel(q,data,scales);
+ if(comparison&&referenceModel.complete)for(const p of result.starts){
+  const a=scatterReferenceSide(p.x,referenceModel.refs.x),b=scatterReferenceSide(p.y,referenceModel.refs.y);
+  p.quadrant=a===0||b===0?'boundary':(b>0?'n':'s')+(a>0?'e':'w');
+ }
  instance.runtime.scatterReferences=referenceModel;updateScatterReferenceStatus(instance,referenceModel);
  if(!instance.ui.visual.open)return;
- const tooltip={mode:'point',intersect:true,callbacks:{
+ const tooltip={mode:'point',intersect:true,...(comparison?{filter:(item,index,items)=>items.findIndex(other=>other.raw?.key===item.raw?.key)===index}:{}),callbacks:{
   title:()=>'',label(item){
    const p=item.raw;
+   if(comparison)return scatterComparisonTooltip(instance,p,x,y);
    return [p.label+(p.league?' ('+p.league+')':''),'X: '+scatterMetricLabel(x)+': '+scatterFormatValue(p.x,x),...(p.xWindow?['  '+p.xWindow]:[]),'Y: '+scatterMetricLabel(y)+': '+scatterFormatValue(p.y,y),...(p.yWindow?['  '+p.yWindow]:[]),'Spelade matcher: '+p.games,...(p.quadrant?[p.quadrant==='boundary'?'På en referenslinje':'Kvadrant: '+scatterQuadrantName(q,p.quadrant)]:[]),...(p.stopped?['⛔ Vald tidpunkt ligger efter sista spelade matchen.']:[])];
   }
  }};
  if(!instance.chart){
   instance.chart=new Chart(chartControl(instance,'scatter-canvas').getContext('2d'),{
-   type:'scatter',data:{datasets:[dataset]},plugins:[scatterReferencePlugin(instance),scatterStopPlugin()],
+   type:'scatter',data:{datasets},plugins:[scatterReferencePlugin(instance),scatterChangePlugin(instance),scatterStopPlugin()],
    options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:8,right:12,bottom:3,left:6}},interaction:{mode:'point',intersect:true},scales,plugins:{legend:{display:false},tooltip}}
   });
  }else{
-  instance.chart.data.datasets=[dataset];instance.chart.options.scales=scales;instance.chart.options.plugins.tooltip=tooltip;
+  instance.chart.data.datasets=datasets;instance.chart.options.scales=scales;instance.chart.options.plugins.tooltip=tooltip;
   instance.chart.update('none');
  }
 }
@@ -18056,8 +18273,10 @@ function copyChartSettings(source,target,duplicate){
    for(const key of ['metrics','calcs','windows'])config[key]={...source.settings[key]};
    const q=source.settings.quadrants;
    config.quadrants={...q,refs:{x:{...q.refs.x},y:{...q.refs.y}},labels:{...q.labels}};
+   const c=source.settings.change;
+   config.change={...c,positions:{matches:{...c.positions.matches},date:{...c.positions.date}}};
   }
-  syncScatterControls(target);syncScatterQuadrantControls(target);
+  syncScatterControls(target);syncScatterQuadrantControls(target);syncScatterChangeControls(target,true);
   return;
  }
  // New instances use factory settings, never the current or locally saved appearance.
