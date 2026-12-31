@@ -3278,10 +3278,49 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    </div>
    <p class="bar-axis-note">Inställningarna för punktdiagrammet ingår ännu inte i textredigeraren eller delbara länkar.</p>
   </div>
+  <details class="diagram-setting-section" id="scatter-quadrant-section">
+   <summary>Kvadranter och referenslinjer</summary>
+   <div style="display:flex;flex-direction:column;gap:8px;margin:6px 0">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+     <label><input id="scatter-quad-enabled" type="checkbox"> Visa kvadranter/referenslinjer</label>
+     <label><input id="scatter-quad-diagonal" type="checkbox"> Visa diagonal (Y = X)</label>
+    </div>
+    <div id="scatter-quad-options" hidden>
+     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <label>X-gräns <select id="scatter-quad-x-mode"><option value="mean" selected>Medelvärde vid vald tidpunkt</option><option value="median">Median vid vald tidpunkt</option><option value="fixed">Fast värde</option><option value="zero">Noll</option><option value="midpoint">Mitt på skalan</option><option value="none">Ingen</option></select></label>
+      <label id="scatter-quad-x-wrap" hidden>Värde <input id="scatter-quad-x-value" type="text" inputmode="decimal" value="0" style="width:85px" aria-label="Fast värde för X-gränsen"></label>
+      <label>Y-gräns <select id="scatter-quad-y-mode"><option value="mean" selected>Medelvärde vid vald tidpunkt</option><option value="median">Median vid vald tidpunkt</option><option value="fixed">Fast värde</option><option value="zero">Noll</option><option value="midpoint">Mitt på skalan</option><option value="none">Ingen</option></select></label>
+      <label id="scatter-quad-y-wrap" hidden>Värde <input id="scatter-quad-y-value" type="text" inputmode="decimal" value="0" style="width:85px" aria-label="Fast värde för Y-gränsen"></label>
+      <button type="button" id="scatter-quad-freeze">Lås vid aktuella gränsvärden</button>
+     </div>
+     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <label><input id="scatter-quad-shade" type="checkbox" checked> Färga kvadranterna</label>
+      <label><input id="scatter-quad-names" type="checkbox" checked> Visa områdesnamn</label>
+      <label><input id="scatter-quad-counts" type="checkbox" checked> Visa antal lagbrickor</label>
+     </div>
+     <p class="bar-axis-note" style="margin:6px 0">Medelvärde och median beräknas på de punkter som faktiskt visas vid vald tidpunkt. Punkter på en gräns räknas separat.</p>
+     <details id="scatter-quad-labels" style="margin-top:8px">
+      <summary>Egna områdesnamn</summary>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;max-width:640px">
+       <label>Övre vänster <input id="scatter-quad-nw" type="text" maxlength="80" placeholder="Lägre X · högre Y" style="display:block;width:100%;box-sizing:border-box"></label>
+       <label>Övre höger <input id="scatter-quad-ne" type="text" maxlength="80" placeholder="Högre X · högre Y" style="display:block;width:100%;box-sizing:border-box"></label>
+       <label>Nedre vänster <input id="scatter-quad-sw" type="text" maxlength="80" placeholder="Lägre X · lägre Y" style="display:block;width:100%;box-sizing:border-box"></label>
+       <label>Nedre höger <input id="scatter-quad-se" type="text" maxlength="80" placeholder="Högre X · lägre Y" style="display:block;width:100%;box-sizing:border-box"></label>
+      </div>
+     </details>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+     <button id="scatter-quad-reset" type="button">Återställ referenslinjer</button>
+     <span id="scatter-quad-error" class="bar-axis-note" role="status" hidden></span>
+    </div>
+    <div id="scatter-quad-control-status" class="bar-axis-note"></div>
+   </div>
+  </details>
  </details>
  <div id="scatter-canvas-wrap" style="position:relative;height:460px"><canvas id="scatter-canvas"></canvas></div>
  <div id="scatter-status" class="bar-axis-note" aria-live="polite"></div>
- <span id="scatter-axis-alert" hidden></span>
+ <div id="scatter-reference-status" class="bar-axis-note" hidden></div>
+ <span id="scatter-axis-alert" class="bar-axis-alert" role="status" hidden></span>
 </details>
         <div class="slider-wrapper">
             <div class="slider-display">
@@ -3541,10 +3580,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             }).catch(error=>console.warn('Inter kunde inte laddas:',error));
         }
         const chartHeadingDefaults = Object.freeze(['Ja','','','Vänsterställd']);
+function scatterQuadrantDefaults(){
+ return {enabled:false,diagonal:false,shade:true,names:true,counts:true,refs:{x:{mode:'mean',value:0},y:{mode:'mean',value:0}},labels:{nw:'',ne:'',sw:'',se:''}};
+}
         function createDeluxeChartState(id, kind, canvasId) {
             if (deluxeCharts.has(id)) throw new Error('Diagram-ID finns redan: ' + id);
             const settings={opacity:chartOpacityDefaults[kind],heading:[...chartHeadingDefaults],axes:{},design:{...chartControlDefaults[kind+'Design']}};
-            if(kind==='scatter')Object.assign(settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5}});
+            if(kind==='scatter')Object.assign(settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5},quadrants:scatterQuadrantDefaults()});
             if(kind==='line')Object.assign(settings,{
                 view:{...chartControlDefaults.lineView},
                 look:{...chartControlDefaults.lineLook},
@@ -4176,7 +4218,13 @@ function headingCanvasLines(instance,ctx,width,ratio=1){
  if(instance.kind==='scatter'){
   const size=15*ratio,font='500 '+size+'px Arial, sans-serif';ctx.font=font;
   const title=scatterHeading(instance),wrapped=canvasWrapText(ctx,title,width);
-  return wrapped.lines.map(text=>({text,font,size,color:'#333333',align:'left'}));
+  const titleLines=wrapped.lines.map(text=>({text,font,size,color:'#333333',align:'left'}));
+  const subtitle=scatterReferenceExportCaption(instance);
+  if(subtitle){
+   const subSize=12*ratio,subFont='400 '+subSize+'px Arial, sans-serif';ctx.font=subFont;
+   for(const text of canvasWrapText(ctx,subtitle,width).lines)titleLines.push({text,font:subFont,size:subSize,color:'#475569',align:'left'});
+  }
+  return titleLines;
  }
  for(const part of ['title','body']){
   const node=headingControl(instance,part);if(node.hidden)continue;
@@ -17533,6 +17581,136 @@ document.getElementById('deluxe-reset-storage').addEventListener('click', () => 
 // cumulative snapshots as the other diagrams; scatter never mutates them.
 // Each axis owns its metric, calculation and trailing-window size. The
 // underlying history is the shared season (or rebased season part) history.
+function scatterQuadrantNames(){return {nw:'Lägre X · högre Y',ne:'Högre X · högre Y',sw:'Lägre X · lägre Y',se:'Högre X · lägre Y'};}
+function scatterQuadrantName(settings,key){return settings.labels[key].trim()||scatterQuadrantNames()[key];}
+function scatterReferenceNumber(value){
+ if(!Number.isFinite(value))return '–';
+ // Show smaller differences when necessary without rounding away an entire value.
+ return value.toLocaleString('sv-SE',{maximumSignificantDigits:10,useGrouping:false});
+}
+function scatterReferenceValue(ref,data,axis,scale){
+ if(ref.mode==='none')return null;
+ if(ref.mode==='fixed')return Number.isFinite(ref.value)?ref.value:null;
+ if(ref.mode==='zero')return 0;
+ if(ref.mode==='midpoint')return scale.min/2+scale.max/2;
+ const values=data.map(p=>p[axis]).filter(Number.isFinite);
+ if(!values.length)return null;
+ if(ref.mode==='median'){
+  values.sort((a,b)=>a-b);
+  const mid=Math.floor(values.length/2);
+  return values.length%2?values[mid]:values[mid-1]/2+values[mid]/2;
+ }
+ return values.reduce((sum,v)=>sum+v/values.length,0);
+}
+function scatterReferenceSide(value,threshold){
+ const tolerance=Number.EPSILON*8*Math.max(1,Math.abs(value),Math.abs(threshold));
+ return Math.abs(value-threshold)<=tolerance?0:value>threshold?1:-1;
+}
+function scatterReferenceModel(settings,data,scales){
+ const refs={x:null,y:null},counts={nw:0,ne:0,sw:0,se:0,boundary:0};
+ if(settings.enabled)for(const axis of ['x','y'])refs[axis]=scatterReferenceValue(settings.refs[axis],data,axis,scales[axis]);
+ const complete=Number.isFinite(refs.x)&&Number.isFinite(refs.y);
+ if(complete)for(const p of data){
+  const x=scatterReferenceSide(p.x,refs.x),y=scatterReferenceSide(p.y,refs.y);
+  p.quadrant=x===0||y===0?'boundary':(y>0?'n':'s')+(x>0?'e':'w');
+  counts[p.quadrant]++;
+ }else for(const p of data)delete p.quadrant;
+ const warnings=[];
+ if(settings.enabled)for(const axis of ['x','y']){
+  const ref=refs[axis],scale=scales[axis],label=axis.toUpperCase();
+  if(settings.refs[axis].mode!=='none'&&!Number.isFinite(ref))warnings.push(label+': referensvärde saknas vid vald tidpunkt.');
+  else if(Number.isFinite(ref)&&(ref<scale.min||ref>scale.max))warnings.push(label+': referensvärdet ligger utanför axelskalan.');
+ }
+ const diagonalMin=Math.max(scales.x.min,scales.y.min),diagonalMax=Math.min(scales.x.max,scales.y.max);
+ const diagonal=settings.diagonal&&diagonalMin<diagonalMax?{min:diagonalMin,max:diagonalMax}:null;
+ if(settings.diagonal&&!diagonal)warnings.push('Diagonalen Y = X ryms inte i diagrammets skalor.');
+ return {refs,complete,counts,diagonal,warnings};
+}
+function syncScatterQuadrantControls(instance){
+ const q=instance.settings.quadrants,el=k=>chartControl(instance,'scatter-quad-'+k);
+ for(const key of ['enabled','diagonal','shade','names','counts'])el(key).checked=q[key];
+ el('options').hidden=!q.enabled;
+ for(const axis of ['x','y']){
+  const ref=q.refs[axis];
+  el(axis+'-mode').value=ref.mode;
+  el(axis+'-value').value=String(ref.value).replace('.',',');
+  el(axis+'-wrap').hidden=ref.mode!=='fixed';
+  el(axis+'-value').disabled=ref.mode!=='fixed';
+  el(axis+'-value').setAttribute('aria-invalid',String(!!instance.runtime.quadErrors?.[axis]));
+ }
+ for(const key of Object.keys(q.labels))el(key).value=q.labels[key];
+ const errors=Object.values(instance.runtime.quadErrors||{}).filter(Boolean);
+ el('error').textContent=errors.join(' ');el('error').hidden=!errors.length;
+}
+function scatterReferenceExportCaption(instance){
+ const q=instance.settings.quadrants,m=instance.runtime.scatterReferences;
+ if(!m||(!q.enabled&&!q.diagonal))return '';
+ const parts=[],modes={mean:'medelvärde',median:'median',fixed:'fast',zero:'noll',midpoint:'skalans mitt'};
+ if(q.enabled){
+  for(const axis of ['x','y'])if(q.refs[axis].mode!=='none')parts.push(axis.toUpperCase()+' = '+scatterReferenceNumber(m.refs[axis])+' ('+modes[q.refs[axis].mode]+')');
+  if(m.complete&&q.counts&&m.counts.boundary)parts.push('På en gräns: '+m.counts.boundary);
+ }
+ if(m.warnings.length)parts.push(m.warnings.join(' '));
+ return parts.join(' · ');
+}
+function updateScatterReferenceStatus(instance,model){
+ const q=instance.settings.quadrants,el=k=>chartControl(instance,'scatter-quad-'+k),parts=[];
+ if(q.enabled){
+  const modes={mean:'medelvärde',median:'median',fixed:'fast',zero:'noll',midpoint:'skalans mitt'};
+  for(const axis of ['x','y'])if(q.refs[axis].mode!=='none')parts.push(axis.toUpperCase()+' = '+scatterReferenceNumber(model.refs[axis])+' ('+modes[q.refs[axis].mode]+')');
+  if(model.complete&&q.counts){
+   const counts=Object.keys(scatterQuadrantNames()).map(k=>scatterQuadrantName(q,k)+': '+model.counts[k]);
+   if(model.counts.boundary)counts.push('På en gräns: '+model.counts.boundary);
+   parts.push(counts.join(' · '));
+  }
+ }
+ if(q.diagonal)parts.push('Diagonal: Y = X');
+ if(model.warnings.length)parts.push(model.warnings.join(' '));
+ const status=parts.join(' | '),display=chartControl(instance,'scatter-reference-status'),alert=chartControl(instance,'scatter-axis-alert');
+ display.textContent=status;display.hidden=!status;
+ el('control-status').textContent=status;
+ el('freeze').disabled=!q.enabled||!['x','y'].some(axis=>Number.isFinite(model.refs[axis])&&q.refs[axis].mode!=='fixed');
+ alert.hidden=!model.warnings.length;alert.textContent=model.warnings.length?'⚠ Referenslinjer':'';
+ alert.title=model.warnings.join(' ');
+}
+function bindScatterQuadrantControls(instance){
+ const el=k=>chartControl(instance,'scatter-quad-'+k),q=()=>instance.settings.quadrants;
+ instance.runtime.quadErrors={x:'',y:''};
+ const changed=()=>{syncScatterQuadrantControls(instance);renderScatterChart(instance);};
+ for(const key of ['enabled','diagonal','shade','names','counts'])el(key).addEventListener('change',()=>{q()[key]=el(key).checked;changed();});
+ for(const axis of ['x','y']){
+  el(axis+'-mode').addEventListener('change',()=>{
+   const mode=el(axis+'-mode').value,prior=q().refs[axis].mode;
+   if(!['mean','median','fixed','zero','midpoint','none'].includes(mode))return;
+   if(mode==='fixed'&&prior!=='fixed'){
+    // Start manual editing at the current reference rather than jumping to zero.
+    const rows=chartDataByKey||[],data=scatterData(instance,rows),cfg=scatterAxisConfig(instance,axis);
+    const value=scatterReferenceValue(q().refs[axis],data,axis,scatterGridScale(cfg,rows));
+    if(Number.isFinite(value))q().refs[axis].value=value;
+   }
+   q().refs[axis].mode=mode;instance.runtime.quadErrors[axis]='';changed();
+  });
+  const input=el(axis+'-value');
+  input.addEventListener('change',()=>{
+   const parsed=parseNumericAxisLimit(input.value);
+   if(parsed.valid&&parsed.value!==null){q().refs[axis].value=parsed.value;instance.runtime.quadErrors[axis]='';}
+   else instance.runtime.quadErrors[axis]=axis.toUpperCase()+': Ange ett giltigt tal. Föregående värde används.';
+   changed();
+  });
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();input.blur();}});
+ }
+ for(const key of ['nw','ne','sw','se'])el(key).addEventListener('change',()=>{q().labels[key]=el(key).value.trim().slice(0,80);changed();});
+ el('freeze').onclick=()=>{
+  const rows=chartDataByKey||[],data=scatterData(instance,rows);
+  for(const axis of ['x','y']){
+   const ref=q().refs[axis],value=scatterReferenceValue(ref,data,axis,scatterGridScale(scatterAxisConfig(instance,axis),rows));
+   if(Number.isFinite(value))q().refs[axis]={mode:'fixed',value};
+  }
+  instance.runtime.quadErrors={x:'',y:''};changed();
+ };
+ el('reset').onclick=()=>{instance.settings.quadrants=scatterQuadrantDefaults();instance.runtime.quadErrors={x:'',y:''};changed();};
+ syncScatterQuadrantControls(instance);
+}
 function scatterCalcChoices(metric){
  // A rate is already normalized by its actual denominator. Do not divide
  // it one more time. The labels adapt but the period selection stays intact.
@@ -17584,15 +17762,19 @@ function bindScatterControls(instance,nodes){
   for(const key of ['metrics','calcs','windows']){
    const {x,y}=instance.settings[key];instance.settings[key]={x:y,y:x};
   }
-  instance.runtime.windowErrors={x:'',y:''};
-  syncScatterControls(instance);renderScatterChart(instance);
+  const q=instance.settings.quadrants;
+  [q.refs.x,q.refs.y]=[q.refs.y,q.refs.x];
+  [q.labels.nw,q.labels.se]=[q.labels.se,q.labels.nw];
+  instance.runtime.windowErrors={x:'',y:''};instance.runtime.quadErrors={x:'',y:''};
+  syncScatterControls(instance);syncScatterQuadrantControls(instance);renderScatterChart(instance);
  };
  nodes['scatter-reset'].onclick=()=>{
-  Object.assign(instance.settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5}});
-  instance.runtime.windowErrors={x:'',y:''};
-  syncScatterControls(instance);renderScatterChart(instance);
+  Object.assign(instance.settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5},quadrants:scatterQuadrantDefaults()});
+  instance.runtime.windowErrors={x:'',y:''};instance.runtime.quadErrors={x:'',y:''};
+  syncScatterControls(instance);syncScatterQuadrantControls(instance);renderScatterChart(instance);
  };
  syncScatterControls(instance);
+ bindScatterQuadrantControls(instance);
 }
 function syncScatterControls(instance){
  for(const axis of ['x','y']){
@@ -17620,7 +17802,9 @@ function scatterMetricLabel(config){
 function scatterHeading(instance){
  const x=scatterAxisConfig(instance,'x'),y=scatterAxisConfig(instance,'y');
  const position=document.getElementById('current-step-display').textContent.trim();
- return 'X: '+scatterMetricLabel(x)+' · Y: '+scatterMetricLabel(y)+(position?' – '+position:'');
+ const q=instance.settings.quadrants;
+ const features=(q.enabled&&[q.refs.x.mode,q.refs.y.mode].some(mode=>mode!=='none')?' · '+(q.refs.x.mode!=='none'&&q.refs.y.mode!=='none'?'Kvadranter':'Referenslinjer'):'')+(q.diagonal?' · Y = X':'');
+ return 'X: '+scatterMetricLabel(x)+' · Y: '+scatterMetricLabel(y)+features+(position?' – '+position:'');
 }
 function refreshScatterHeading(instance){
  if(instance.summaryTitle)instance.summaryTitle.textContent=' – '+scatterHeading(instance);
@@ -17711,6 +17895,76 @@ function scatterData(instance,rows){
 function scatterGridScale(config,rows){
  return {type:'linear',...scatterMetricBounds(config,rows),title:{display:true,text:scatterMetricLabel(config)+(barPercentMetrics.has(config.metric)?' (%)':'')},grid:{color:'rgba(0,0,0,.09)'},ticks:{maxTicksLimit:11,...(!scatterFractional(config)?{precision:0}:{})}};
 }
+function scatterReferencePlugin(instance){
+ const colors={nw:'rgba(112,139,210,.13)',ne:'rgba(54,155,161,.12)',sw:'rgba(145,154,168,.10)',se:'rgba(219,169,88,.13)'};
+ function plot(chart){
+  const a=chart.chartArea,sx=chart.scales?.x,sy=chart.scales?.y,model=instance.runtime.scatterReferences;
+  if(!a||!sx||!sy||!model||!(a.right>a.left&&a.bottom>a.top))return null;
+  const px=Number.isFinite(model.refs.x)?sx.getPixelForValue(model.refs.x):null,py=Number.isFinite(model.refs.y)?sy.getPixelForValue(model.refs.y):null;
+  const x=px===null?null:Math.max(a.left,Math.min(a.right,px)),y=py===null?null:Math.max(a.top,Math.min(a.bottom,py));
+  const rects=model.complete?{nw:[a.left,a.top,x-a.left,y-a.top],ne:[x,a.top,a.right-x,y-a.top],sw:[a.left,y,x-a.left,a.bottom-y],se:[x,y,a.right-x,a.bottom-y]}:{};
+  return {a,sx,sy,model,px,py,rects};
+ }
+ function clip(ctx,a){ctx.beginPath();ctx.rect(a.left,a.top,a.right-a.left,a.bottom-a.top);ctx.clip();}
+ function stroke(ctx,x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+ function fitText(ctx,text,width){
+  if(ctx.measureText(text).width<=width)return text;
+  if(width<ctx.measureText('…').width)return '';
+  let lo=0,hi=text.length;
+  while(lo<hi){const m=Math.ceil((lo+hi)/2);if(ctx.measureText(text.slice(0,m)+'…').width<=width)lo=m;else hi=m-1;}
+  return text.slice(0,lo)+'…';
+ }
+ function tag(ctx,text,x,y,a,align='left'){
+  ctx.font='11px Arial, sans-serif';ctx.textBaseline='top';ctx.textAlign='left';
+  const w=Math.min(a.right-a.left,ctx.measureText(text).width+8),h=17;
+  const left=Math.max(a.left,Math.min(a.right-w,align==='right'?x-w:x)),top=Math.max(a.top,Math.min(a.bottom-h,y));
+  if(w<=8||a.bottom-a.top<h)return;
+  ctx.fillStyle='rgba(255,255,255,.92)';ctx.fillRect(left,top,w,h);
+  ctx.fillStyle='#475569';ctx.fillText(fitText(ctx,text,w-8),left+4,top+2);
+ }
+ return {id:'scatterReferences',
+  beforeDraw(chart){
+   const q=instance.settings.quadrants,p=plot(chart);
+   if(!q.enabled||!q.shade||!p?.model.complete)return;
+   const ctx=chart.ctx;ctx.save();clip(ctx,p.a);
+   for(const [key,r] of Object.entries(p.rects))if(r[2]>0&&r[3]>0){ctx.fillStyle=colors[key];ctx.fillRect(...r);}
+   ctx.restore();
+  },
+  beforeDatasetsDraw(chart){
+   const q=instance.settings.quadrants,p=plot(chart);
+   if(!p||(!q.enabled&&!q.diagonal))return;
+   const {a,sx,sy,model,px,py,rects}=p,ctx=chart.ctx;
+   ctx.save();clip(ctx,a);
+   if(q.enabled){
+    ctx.strokeStyle='#64748b';ctx.lineWidth=1.3;ctx.setLineDash([5,4]);
+    if(px!==null&&px>=a.left&&px<=a.right)stroke(ctx,px,a.top,px,a.bottom);
+    if(py!==null&&py>=a.top&&py<=a.bottom)stroke(ctx,a.left,py,a.right,py);
+    ctx.setLineDash([]);
+    if(model.complete&&(q.names||q.counts)){
+     ctx.font='11px Arial, sans-serif';ctx.textBaseline='top';ctx.textAlign='left';ctx.fillStyle='#475569';
+     for(const [key,[x,y,w,h]] of Object.entries(rects)){
+      if(w<28||h<19)continue;
+      const name=q.names?scatterQuadrantName(q,key):'',count=q.counts?'n = '+model.counts[key]:'';
+      const text=fitText(ctx,name,w-12-(count&&name?ctx.measureText('  '+count).width:0));
+      const label=[text,count].filter(Boolean).join('  ');
+      if(label&&ctx.measureText(label).width<=w-10)ctx.fillText(label,x+6,y+5);
+     }
+    }
+    // Reference values must also be visible in saved images.
+    if(px!==null&&px>=a.left&&px<=a.right)tag(ctx,'X = '+scatterReferenceNumber(model.refs.x),px+3,a.bottom-18,a);
+    if(py!==null&&py>=a.top&&py<=a.bottom)tag(ctx,'Y = '+scatterReferenceNumber(model.refs.y),a.right-3,py-18,a,'right');
+   }
+   if(model.diagonal){
+    const {min,max}=model.diagonal;
+    ctx.strokeStyle='#775a9e';ctx.lineWidth=1.4;ctx.setLineDash([3,5]);
+    stroke(ctx,sx.getPixelForValue(min),sy.getPixelForValue(min),sx.getPixelForValue(max),sy.getPixelForValue(max));
+    ctx.setLineDash([]);
+    tag(ctx,'Y = X',sx.getPixelForValue(max)-4,sy.getPixelForValue(max)+3,a,'right');
+   }
+   ctx.restore();
+  }
+ };
+}
 function scatterStopPlugin(){
  return {id:'scatterStops',afterDatasetsDraw(chart){
   const area=chart.chartArea;if(!area)return;
@@ -17726,7 +17980,8 @@ function scatterStopPlugin(){
 }
 function renderScatterChart(instance){
  refreshScatterHeading(instance);
- if(!instance.ui?.visual.open||!window.Chart||!defaultBarChart.chart)return;
+ if(!instance.ui||!window.Chart||!defaultBarChart.chart)return;
+ if(!instance.ui.visual.open&&instance.ui.panel.hidden){chartControl(instance,'scatter-axis-alert').hidden=true;return;}
  const rows=chartDataByKey||[],x=scatterAxisConfig(instance,'x'),y=scatterAxisConfig(instance,'y');
  const data=scatterData(instance,rows);
  instance.runtime.renderData=data;
@@ -17737,15 +17992,18 @@ function renderScatterChart(instance){
   ((missing.x&&x.calc.startsWith('rolling'))||(missing.y&&y.calc.startsWith('rolling'))?' Rullande beräkningar kräver ett fullständigt matchintervall.':'');
  const dataset={label:'Lagsäsonger',data,backgroundColor:data.map(p=>p.color),borderColor:data.map(p=>p.color),pointRadius:5,pointHoverRadius:7,pointHitRadius:5,pointBorderWidth:1,clip:false,showLine:false};
  const scales={x:scatterGridScale(x,rows),y:scatterGridScale(y,rows)};
+ const q=instance.settings.quadrants,referenceModel=scatterReferenceModel(q,data,scales);
+ instance.runtime.scatterReferences=referenceModel;updateScatterReferenceStatus(instance,referenceModel);
+ if(!instance.ui.visual.open)return;
  const tooltip={mode:'point',intersect:true,callbacks:{
   title:()=>'',label(item){
    const p=item.raw;
-   return [p.label+(p.league?' ('+p.league+')':''),'X: '+scatterMetricLabel(x)+': '+scatterFormatValue(p.x,x),...(p.xWindow?['  '+p.xWindow]:[]),'Y: '+scatterMetricLabel(y)+': '+scatterFormatValue(p.y,y),...(p.yWindow?['  '+p.yWindow]:[]),'Spelade matcher: '+p.games,...(p.stopped?['⛔ Vald tidpunkt ligger efter sista spelade matchen.']:[])];
+   return [p.label+(p.league?' ('+p.league+')':''),'X: '+scatterMetricLabel(x)+': '+scatterFormatValue(p.x,x),...(p.xWindow?['  '+p.xWindow]:[]),'Y: '+scatterMetricLabel(y)+': '+scatterFormatValue(p.y,y),...(p.yWindow?['  '+p.yWindow]:[]),'Spelade matcher: '+p.games,...(p.quadrant?[p.quadrant==='boundary'?'På en referenslinje':'Kvadrant: '+scatterQuadrantName(q,p.quadrant)]:[]),...(p.stopped?['⛔ Vald tidpunkt ligger efter sista spelade matchen.']:[])];
   }
  }};
  if(!instance.chart){
   instance.chart=new Chart(chartControl(instance,'scatter-canvas').getContext('2d'),{
-   type:'scatter',data:{datasets:[dataset]},plugins:[scatterStopPlugin()],
+   type:'scatter',data:{datasets:[dataset]},plugins:[scatterReferencePlugin(instance),scatterStopPlugin()],
    options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:8,right:12,bottom:3,left:6}},interaction:{mode:'point',intersect:true},scales,plugins:{legend:{display:false},tooltip}}
   });
  }else{
@@ -17794,8 +18052,12 @@ function writeChartControlGroup(instance,group,values){
 function copyChartSettings(source,target,duplicate){
  const config=target.settings;
  if(target.kind==='scatter'){
-  if(duplicate)for(const key of ['metrics','calcs','windows'])config[key]={...source.settings[key]};
-  syncScatterControls(target);
+  if(duplicate){
+   for(const key of ['metrics','calcs','windows'])config[key]={...source.settings[key]};
+   const q=source.settings.quadrants;
+   config.quadrants={...q,refs:{x:{...q.refs.x},y:{...q.refs.y}},labels:{...q.labels}};
+  }
+  syncScatterControls(target);syncScatterQuadrantControls(target);
   return;
  }
  // New instances use factory settings, never the current or locally saved appearance.
@@ -17906,7 +18168,7 @@ function setupDiagramShell(instance,visual,nodes,sortRow=null){
  for(const [selector,open] of [['.diagram-expand-all',true],['.diagram-collapse-all',false]]){const button=panel.querySelector(selector);if(button)button.onclick=()=>{for(const section of panel.querySelectorAll(':scope > .diagram-setting-section'))section.open=open;for(const section of panel.querySelectorAll('details'))if(section.classList.contains('diagram-setting-sub'))section.open=open;};}
  if(kind==='bar')shell.append(nodes['bar-film-dialog']);
  gear.setAttribute('aria-controls',panel.id);gear.setAttribute('aria-expanded','false');
- gear.onclick=()=>{panel.hidden=!panel.hidden;gear.setAttribute('aria-pressed',String(!panel.hidden));gear.setAttribute('aria-expanded',String(!panel.hidden));if(kind==='line'&&!panel.hidden&&!visual.open)renderLineChart(instance);};
+ gear.onclick=()=>{panel.hidden=!panel.hidden;gear.setAttribute('aria-pressed',String(!panel.hidden));gear.setAttribute('aria-expanded',String(!panel.hidden));if(kind==='line'&&!panel.hidden&&!visual.open)renderLineChart(instance);if(kind==='scatter'&&!panel.hidden)renderScatterChart(instance);};
  if(kind==='line'){const note=visual.querySelector(':scope > small');if(note)panel.append(note);}
  const sync=()=>{const open=visual.open&&!visual.classList.contains('export-offscreen');arrow.textContent=open?'▾ ':'▸ ';toggle.setAttribute('aria-expanded',String(open));};
  toggle.onclick=()=>{if(instance.runtime.exportBusy)return;visual.open=!visual.open;sync();};visual.addEventListener('toggle',()=>{sync();if(kind==='scatter'&&visual.open&&instance.ui)renderScatterChart(instance);});sync();
