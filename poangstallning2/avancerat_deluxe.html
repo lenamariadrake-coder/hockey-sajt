@@ -2338,7 +2338,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 <!--a href="faq.html" class="title-icon faq-icon faq-large"><span class="faq-icon-symbol">?</span></a-->
             </div>
             <div class="deluxe-page-actions">
-            <button type="button" id="deluxe-reset-storage" title="Radera lokalt sparade inställningar för Avancerat Deluxe och ladda om sidan">↻ Återställ allt</button>
+            <button type="button" id="deluxe-reset-storage" title="Radera Avancerat Deluxes sparade inställningar i den här fliken och ladda om sidan">↻ Återställ allt</button>
             <button type="button" id="deluxe-text-open" aria-haspopup="dialog">✎ Redigera urval som text</button>
             </div>
         </div>
@@ -3692,12 +3692,12 @@ function scatterWalkDefaults(){
             get muted(){return defaultLineChart.settings.mutedOpacity;}, set muted(v){defaultLineChart.settings.mutedOpacity=v;}
         };
         try {
-            const saved = JSON.parse(localStorage.getItem(opacityStorageKey) || '{}');
+            const saved = JSON.parse(sessionStorage.getItem(opacityStorageKey) || '{}');
             for (const key of Object.keys(diagramOpacity)) {
                 if (Number.isFinite(saved?.[key])) diagramOpacity[key] = Math.max(0, Math.min(100, Math.round(saved[key])));
             }
         } catch (_) {}
-        function saveDiagramOpacity() { try { localStorage.setItem(opacityStorageKey, JSON.stringify(diagramOpacity)); } catch (_) {} }
+        function saveDiagramOpacity() { try { sessionStorage.setItem(opacityStorageKey, JSON.stringify(diagramOpacity)); } catch (_) {} }
         const PALETTE_PREVIEW_OPACITY = 0.7;
 
         function renderPaletteColor(hex, opacity = PALETTE_PREVIEW_OPACITY) {
@@ -3706,7 +3706,7 @@ function scatterWalkDefaults(){
             return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${opacity})`;
         }
 
-        /* Gemensam palett: standardfärger + egna färger i localStorage. */
+        /* Gemensam palett: standardfärger + egna färger i sessionStorage. */
         const deluxePalette = (() => {
             const STORAGE = 'DELUXE_CUSTOM_PALETTE_V1';
             const names = ['blå','röd','grön','orange','lila','gul','turkos','rosa','brun','lime','grå','svart'];
@@ -3719,11 +3719,11 @@ function scatterWalkDefaults(){
             };
             let custom = [];
             try {
-                const saved = JSON.parse(localStorage.getItem(STORAGE) || '[]');
+                const saved = JSON.parse(sessionStorage.getItem(STORAGE) || '[]');
                 if (Array.isArray(saved)) custom = [...new Set(saved.filter(validHex).map(x => x.toLowerCase()).filter(x => !PALETTE_COLORS.includes(x)))];
             } catch (_) {}
             const colors = () => [...PALETTE_COLORS, ...custom.filter(c => !PALETTE_COLORS.includes(c))];
-            const save = () => { try { localStorage.setItem(STORAGE, JSON.stringify(custom)); } catch (_) {} };
+            const save = () => { try { sessionStorage.setItem(STORAGE, JSON.stringify(custom)); } catch (_) {} };
             const changed = () => document.dispatchEvent(new CustomEvent('deluxe-palette-changed'));
             const add = hex => {
                 if (!validHex(hex)) return null;
@@ -3897,8 +3897,8 @@ function normalizeBarLook(raw){
  out.resultMinSize=Math.min(out.resultMatchLabel?out.label:out.result,out.resultMinSize);
  return out;
 }
-try{defaultBarChart.settings.look=normalizeBarLook(JSON.parse(localStorage.getItem('DELUXE_BAR_LOOK_V2')));}catch(_){}
-function saveBarLook(instance=defaultBarChart){if(instance===defaultBarChart)try{localStorage.setItem('DELUXE_BAR_LOOK_V2',JSON.stringify(instance.settings.look));}catch(_){}}
+try{defaultBarChart.settings.look=normalizeBarLook(JSON.parse(sessionStorage.getItem('DELUXE_BAR_LOOK_V2')));}catch(_){}
+function saveBarLook(instance=defaultBarChart){if(instance===defaultBarChart)try{sessionStorage.setItem('DELUXE_BAR_LOOK_V2',JSON.stringify(instance.settings.look));}catch(_){}}
 // Shared vertical reservations keep x-axis tick changes from altering bar heights.
 const BAR_X_AXIS_HEIGHT=54, BAR_PLOT_TOP=8, BAR_PLOT_BOTTOM=4;
 const BAR_VERTICAL_RESERVE=BAR_X_AXIS_HEIGHT+BAR_PLOT_TOP+BAR_PLOT_BOTTOM;
@@ -4562,8 +4562,17 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){return deluxe
                 one:prev.one+ +(points===1),zero:prev.zero+ +(points===0),
                 possible:prev.possible+possible};
         }
+        // Loaded histories are immutable during timeline playback. Reuse a
+        // rebased season part while the source history and interval match.
+        const deluxeSegmentHistoryCache=new WeakMap();
         function deluxeSegmentHistory(item) {
             const source = TEAM_SEASON_HISTORY[item.key] || [];
+            let cache=deluxeSegmentHistoryCache.get(source);
+            if(!cache||cache.length!==source.length||cache.last!==source.at(-1)){
+                cache={length:source.length,last:source.at(-1),intervals:new Map()};
+                deluxeSegmentHistoryCache.set(source,cache);
+            }
+            if(cache.intervals.has(item.interval))return cache.intervals.get(item.interval);
             const fields = deluxeCumulativeFields;
             const history = [emptyDeluxeGameSnapshot()];
             for (const n of deluxePeriodNumbers(item.interval,source.slice(1))) {
@@ -4573,6 +4582,9 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){return deluxe
                 for(const f of fields) next[f]=(prev[f]||0)+(a[f]||0)-(b[f]||0);
                 history.push(next);
             }
+            // Bound retained interval variants per base season.
+            if(cache.intervals.size>=16)cache.intervals.delete(cache.intervals.keys().next().value);
+            cache.intervals.set(item.interval,history);
             return history;
         }
         function deluxeChartHistory(key) { return deluxeSegmentHistories.get(key) || TEAM_SEASON_HISTORY[key]; }
@@ -14786,29 +14798,29 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){return deluxe
                 /* Endast uttryckligen avmarkerade färger sparas. Nya färger är valda som standard. */
                 let excludedColors = new Set();
                 try {
-                    const savedAdvanced = JSON.parse(localStorage.getItem(ADVANCED_KEY) || '[]');
+                    const savedAdvanced = JSON.parse(sessionStorage.getItem(ADVANCED_KEY) || '[]');
                     if (Array.isArray(savedAdvanced)) excludedColors = new Set(savedAdvanced.filter(x => typeof x === 'string'));
                 } catch (_) {}
                 const saveAdvanced = () => {
-                    try { localStorage.setItem(ADVANCED_KEY, JSON.stringify([...excludedColors])); } catch (_) {}
+                    try { sessionStorage.setItem(ADVANCED_KEY, JSON.stringify([...excludedColors])); } catch (_) {}
                 };
                 /* Ofärgat har en egen stabil nyckel; nya färger tillåts automatiskt. */
                 window.deluxeAdvancedColorAllowed = color =>
                     !excludedColors.has(color || '__uncolored__');
                 let mode = 'simple';
                 try {
-                    mode = localStorage.getItem(STORAGE_KEY) === 'advanced' ? 'advanced' : 'simple';
-                    const saved = JSON.parse(localStorage.getItem(SIMPLE_KEY) || 'null');
+                    mode = sessionStorage.getItem(STORAGE_KEY) === 'advanced' ? 'advanced' : 'simple';
+                    const saved = JSON.parse(sessionStorage.getItem(SIMPLE_KEY) || 'null');
                     if (saved && typeof saved === 'object') {
                         if (typeof saved.colored === 'boolean') colored.checked = saved.colored;
                         if (typeof saved.uncolored === 'boolean') uncolored.checked = saved.uncolored;
                     }
                 } catch (_) {}
                 const saveMode = () => {
-                    try { localStorage.setItem(STORAGE_KEY, mode); } catch (_) {}
+                    try { sessionStorage.setItem(STORAGE_KEY, mode); } catch (_) {}
                 };
                 const saveSimple = () => {
-                    try { localStorage.setItem(SIMPLE_KEY, JSON.stringify({colored: colored.checked, uncolored: uncolored.checked})); } catch (_) {}
+                    try { sessionStorage.setItem(SIMPLE_KEY, JSON.stringify({colored: colored.checked, uncolored: uncolored.checked})); } catch (_) {}
                 };
                 const update = () => {
                     options.hidden = !enabled.checked;
@@ -14824,23 +14836,23 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){return deluxe
                 /* Snabbvalet slår enbart av färgfiltret och bevarar alla färgval. */
                 const confirmationView = document.getElementById('deluxe-confirmation-view');
                 try {
-                    const saved = localStorage.getItem('DELUXE_CONFIRMATION_VIEW_V1');
+                    const saved = sessionStorage.getItem('DELUXE_CONFIRMATION_VIEW_V1');
                     if (['all', 'confirmed', 'unconfirmed'].includes(saved)) confirmationView.value = saved;
                 } catch (_) {}
                 confirmationView?.addEventListener('change', () => {
-                    try { localStorage.setItem('DELUXE_CONFIRMATION_VIEW_V1', confirmationView.value); } catch (_) {}
+                    try { sessionStorage.setItem('DELUXE_CONFIRMATION_VIEW_V1', confirmationView.value); } catch (_) {}
                     applyTableFilters();
                 });
                 window.resetDeluxeConfirmationView = () => {
                     if (confirmationView) confirmationView.value = 'all';
-                    try { localStorage.setItem('DELUXE_CONFIRMATION_VIEW_V1', 'all'); } catch (_) {}
+                    try { sessionStorage.setItem('DELUXE_CONFIRMATION_VIEW_V1', 'all'); } catch (_) {}
                 };
                 document.querySelectorAll('[data-disable-extra-filters]').forEach(button => {
                     button.addEventListener('click', () => {
                         const prefixInput = document.getElementById('deluxe-team-prefix');
                         if (prefixInput) prefixInput.value = '';
                         if (confirmationView) confirmationView.value = 'all';
-                        try { localStorage.setItem('DELUXE_CONFIRMATION_VIEW_V1', 'all'); } catch (_) {}
+                        try { sessionStorage.setItem('DELUXE_CONFIRMATION_VIEW_V1', 'all'); } catch (_) {}
                         if (enabled.checked) {
                             enabled.checked = false;
                             enabled.dispatchEvent(new Event('change', { bubbles: true }));
@@ -15005,7 +15017,7 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){return deluxe
         /* ============================================================
          * MASSFÄRGLÄGGNING – ISOLERAT TILLÄGG (FÖRSTA TESTVERSIONEN)
          * Använder samma teamSeasonColors och PALETTE_COLORS som diagrammet.
-         * Egna färger sparas i localStorage. Ingen befintlig funktion ersätts.
+         * Egna färger sparas i sessionStorage. Ingen befintlig funktion ersätts.
          * ============================================================ */
         (function setupBatchPaletteAddon() {
             const ONLY_BLANK_STORAGE = 'DELUXE_BATCH_PALETTE_ONLY_BLANK_V1';
@@ -15031,7 +15043,7 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){return deluxe
                 </div>`;
                 document.body.append(dialog);
                 const $=id=>dialog.querySelector('#'+id);
-                try { $('batch-palette-only-blank').checked = localStorage.getItem(ONLY_BLANK_STORAGE) === 'true'; } catch (_) {}
+                try { $('batch-palette-only-blank').checked = sessionStorage.getItem(ONLY_BLANK_STORAGE) === 'true'; } catch (_) {}
                 let chosen=PALETTE_COLORS[0];
                 const message = t => $('batch-palette-message').textContent=t;
                 const activeColor = key => teamSeasonColors[key] || null;
@@ -15065,7 +15077,7 @@ function deluxeBarExtra(entry,endText='',instance=defaultBarChart){return deluxe
                 }
                 btn.addEventListener('click',()=>{if(!selected().length)return;message('');render();impact();dialog.showModal();});
                 $('batch-palette-only-blank').addEventListener('change',()=>{
-                    try { localStorage.setItem(ONLY_BLANK_STORAGE, String($('batch-palette-only-blank').checked)); } catch (_) {}
+                    try { sessionStorage.setItem(ONLY_BLANK_STORAGE, String($('batch-palette-only-blank').checked)); } catch (_) {}
                     impact();
                 });
                 $('batch-palette-cancel').addEventListener('click',()=>dialog.close());
@@ -15833,9 +15845,9 @@ function bindChartHeadingEvents(instance){
 }
 for(const instance of [defaultBarChart,defaultLineChart])bindChartHeadingEvents(instance);
 function saveLineDisplayMode(instance=defaultLineChart){
- if(instance===defaultLineChart)try{localStorage.setItem('DELUXE_LINE_DISPLAY_MODE',chartControl(instance,'line-display-mode').value);}catch(_){}
+ if(instance===defaultLineChart)try{sessionStorage.setItem('DELUXE_LINE_DISPLAY_MODE',chartControl(instance,'line-display-mode').value);}catch(_){}
 }
-try{if(localStorage.getItem('DELUXE_LINE_DISPLAY_MODE')==='full')chartControl(defaultLineChart,'line-display-mode').value='full';}catch(_){}
+try{if(sessionStorage.getItem('DELUXE_LINE_DISPLAY_MODE')==='full')chartControl(defaultLineChart,'line-display-mode').value='full';}catch(_){}
 syncLineChartSettingsFromControls(defaultLineChart);
 // Avgränsade återställningar. De ändrar aldrig lagurval, lagbrickornas ordning eller färgpaletten.
 function resetHeadingStyle(instance){for(const f of chartDesignFields[instance.kind].filter(f=>f.group==='heading'))writeDesignControl(instance,f.id,f.default);if(instance.kind==='bar')syncBarChartSettingsFromControls(instance);else syncLineChartSettingsFromControls(instance);}
@@ -16480,7 +16492,7 @@ syncBarMarginControls();
     const storageKey = 'DELUXE_TABLE_COLUMNS_V1';
     let custom={order:ids.slice(),visible:defaults.slice()}, defaultMode=true;
     try {
-        const saved=JSON.parse(localStorage.getItem(storageKey));
+        const saved=JSON.parse(sessionStorage.getItem(storageKey));
         if(saved && Array.isArray(saved.order) && Array.isArray(saved.visible)) {
             // Migrera äldre sparade vyer: både Mästare och Uppflyttad motsvarar nu en gemensam kolumn.
             // Behåll kolumnens första position och välj den om någon av de gamla var vald.
@@ -16609,7 +16621,7 @@ syncBarMarginControls();
         return String(v);
     };
     // En tom anpassad vy är giltig och får även sparas.
-    const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify({...custom,defaultMode}));}catch(e){}};
+    const save=()=>{try{sessionStorage.setItem(storageKey,JSON.stringify({...custom,defaultMode}));}catch(e){}};
     const active=()=>defaultMode?{order:ids,visible:defaults}:custom;
     function apply() {
         const table=document.querySelector('.team-table');if(!table)return;
@@ -17626,19 +17638,19 @@ function bindDiagramFilmExport(instance,nodes){
 }
 </script>
 <script>
-// Återställ endast Avancerat Deluxes lokalt sparade inställningar.
+// Återställ endast Avancerat Deluxes sparade inställningar i den aktuella fliken.
 function isDeluxeStorageKey(key) {
  return typeof key === 'string' && /^(SHL_DELUXE_|DELUXE_|avancerat-deluxe-)/.test(key);
 }
 document.getElementById('deluxe-reset-storage').addEventListener('click', () => {
- if (!window.confirm('Återställa Avancerat Deluxe?\n\nAlla lokalt sparade inställningar för Avancerat Deluxe, inklusive egna färger, raderas. Sidan laddas sedan om.')) return;
+ if (!window.confirm('Återställa Avancerat Deluxe?\n\nAlla sparade inställningar för Avancerat Deluxe i den här fliken, inklusive egna färger, raderas. Sidan laddas sedan om. Andra flikar påverkas inte.')) return;
  try {
   const keys = [];
-  for (let i = 0; i < localStorage.length; i++) {
-   const key = localStorage.key(i);
+  for (let i = 0; i < sessionStorage.length; i++) {
+   const key = sessionStorage.key(i);
    if (isDeluxeStorageKey(key)) keys.push(key);
   }
-  for (const key of keys) localStorage.removeItem(key);
+  for (const key of keys) sessionStorage.removeItem(key);
  } catch (error) {
   window.alert('Kunde inte återställa alla sparade inställningar: ' + error.message);
   return;
@@ -18026,6 +18038,31 @@ function scatterFormatValue(value,config){
  if(barFractionalMetrics.has(config.metric)||!config.calc.includes('avg'))return formatBarMetricValue(value,config.metric);
  return (barSignedMetrics.has(config.metric)&&value>0?'+':'')+value.toLocaleString('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
+// Full-history extrema do not depend on the timeline position. Share the
+// cache between point, change, walk and radar charts; keep current-value
+// inclusion and outward rounding in scatterMetricBounds unchanged.
+const scatterHistoryExtremaCache=new WeakMap();
+function scatterHistoryExtrema(history,config){
+ if(!Array.isArray(history)||!history.length)return {min:0,max:0};
+ let cache=scatterHistoryExtremaCache.get(history);
+ if(!cache||cache.length!==history.length||cache.last!==history.at(-1)){
+  cache={length:history.length,last:history.at(-1),ranges:new Map()};
+  scatterHistoryExtremaCache.set(history,cache);
+ }
+ const key=JSON.stringify([config.metric,config.calc,config.windowSize]);
+ if(cache.ranges.has(key))return cache.ranges.get(key);
+ let min=0,max=0;
+ const w=config.windowSize;
+ for(let i=w;i<history.length;i++){
+  const snapshot=w?deluxeWindowSnapshot(history,i,w):history[i];
+  const value=scatterValueFromSnapshot(snapshot,config);
+  if(Number.isFinite(value)){min=Math.min(min,value);max=Math.max(max,value);}
+ }
+ const range={min,max};
+ if(cache.ranges.size>=32)cache.ranges.delete(cache.ranges.keys().next().value);
+ cache.ranges.set(key,range);
+ return range;
+}
 function scatterMetricBounds(config,rows){
  const {metric,calc,windowSize}=config,average=calc.includes('avg');
  if(metric==='avg')return {min:0,max:3};
@@ -18044,11 +18081,8 @@ function scatterMetricBounds(config,rows){
  const include=v=>{if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);}};
  for(const row of rows){
   include(scatterAxisResult(row,config).value);
-  const history=deluxeChartHistory(row.key)||[];
-  for(let i=windowSize;i<history.length;i++){
-   const snapshot=windowSize?deluxeWindowSnapshot(history,i,windowSize):history[i];
-   include(scatterValueFromSnapshot(snapshot,config));
-  }
+  const range=scatterHistoryExtrema(deluxeChartHistory(row.key),config);
+  include(range.min);include(range.max);
  }
  if(!barSignedMetrics.has(metric))lo=0;
  // Round outwards; keep a positive span even for empty/all-zero histories.
@@ -18471,10 +18505,12 @@ function radarNormalize(value,bounds){
  if(!Number.isFinite(value)||!Number.isFinite(bounds.min)||!Number.isFinite(bounds.max)||bounds.max<=bounds.min)return null;
  return (value-bounds.min)/(bounds.max-bounds.min);
 }
-function radarSeries(row,axes){
- const raw=axes.map(axis=>scatterAxisResult(row,axis).value);
+function radarSeries(row,axes,color=lineColor({key:row.key,team:row.team,interval:row.seasonLabel?true:null})){
+ // All axes share the same current snapshot. Only rolling axes construct
+ // their own window, using the existing shared calculation function.
+ const current=scatterSnapshot(row),history=deluxeChartHistory(row.key);
+ const raw=axes.map(axis=>scatterValueFromSnapshot(current&&axis.windowSize?deluxeWindowSnapshot(history,current.games,axis.windowSize):current,axis));
  const points=raw.map((value,i)=>radarNormalize(value,axes[i].bounds));
- const color=lineColor({key:row.key,team:row.team,interval:row.seasonLabel?true:null});
  return {key:row.key,label:row.label,league:row.league,games:row.games,color,raw,points,stopped:deluxeBarStop(row)};
 }
 function radarVisibleFocusEntries(instance){
@@ -18532,10 +18568,10 @@ function radarDataset(instance,series,hasFocus){
  const s=instance.settings,focused=s.focusKeys.has(series.key);
  const opacity=s.onlyFocus&&!focused?0:hasFocus&&!focused?s.mutedOpacity:s.opacity;
  const alpha=opacity/100;
+ const ink=Chart.helpers.color(series.color).alpha(alpha).rgbString();
+ const fill=Chart.helpers.color(series.color).alpha(alpha*.15).rgbString();
  return {label:series.label+(series.league?' ('+series.league+')':'')+(series.stopped?' ⛔':''),radarSeries:series,seriesKey:series.key,data:series.points,
-  borderColor:Chart.helpers.color(series.color).alpha(alpha).rgbString(),
-  backgroundColor:Chart.helpers.color(series.color).alpha(alpha*.15).rgbString(),
-  pointBackgroundColor:Chart.helpers.color(series.color).alpha(alpha).rgbString(),pointBorderColor:Chart.helpers.color(series.color).alpha(alpha).rgbString(),
+  borderColor:ink,backgroundColor:fill,pointBackgroundColor:ink,pointBorderColor:ink,
   borderWidth:focused?3:1.8,pointRadius:focused?3.5:2.5,pointHoverRadius:5,pointHitRadius:5,
   hidden:opacity===0,spanGaps:false,fill:series.points.every(Number.isFinite)?'origin':false,tension:0};
 }
@@ -18550,12 +18586,16 @@ function renderRadarChart(instance){
  if(!instance.ui.visual.open)return;
  const axes=radarDefaultAxes.map(axis=>({...axis,bounds:radarAxisBounds(axis,rows)}));
  instance.runtime.radarAxes=axes;
- const series=rows.map(row=>radarSeries(row,axes));
+ const series=rows.map((row,i)=>radarSeries(row,axes,instance.runtime.focusEntries[i].color));
  const hasFocus=series.some(row=>s.focusKeys.has(row.key));
  // Draw muted series first, highlighted series above them. Legend uses
  // the same ordering and can serve as a quick focus toggle.
  const ordered=series.slice().sort((a,b)=>Number(s.focusKeys.has(b.key))-Number(s.focusKeys.has(a.key)));
- const datasets=ordered.map(row=>radarDataset(instance,row,hasFocus));
+ // Keeping dataset objects tied to the exact lagbricka avoids throwing
+ // away Chart.js radar controllers on every playback step. New selections
+ // still get new objects; no stale datasets survive a selection change.
+ const previousByKey=new Map((instance.chart?.data.datasets||[]).map(dataset=>[dataset.seriesKey,dataset]));
+ const datasets=ordered.map(row=>Object.assign(previousByKey.get(row.key)||{},radarDataset(instance,row,hasFocus)));
  instance.runtime.renderData=series;
  const missing=series.filter(row=>row.points.some(v=>!Number.isFinite(v))).length;
  const complete=series.filter(row=>row.points.every(Number.isFinite)).length;
