@@ -18236,6 +18236,34 @@ function scatterChangePlugin(instance){
 function scatterGridScale(config,rows){
  return {type:'linear',...scatterMetricBounds(config,rows),title:{display:true,text:scatterMetricLabel(config)+(barPercentMetrics.has(config.metric)?' (%)':'')},grid:{color:'rgba(0,0,0,.09)'},ticks:{maxTicksLimit:11,...(!scatterFractional(config)?{precision:0}:{})}};
 }
+// Keep the plot (not the canvas) square when both reference lines bisect it.
+function scatterSquareQuadrantsPlugin(instance){
+ const base={top:8,right:12,bottom:3,left:6};
+ return {id:'scatterSquareQuadrants',beforeLayout(chart){
+  const q=instance.settings.quadrants;
+  chart.options.layout.padding={...base};
+  if(!q.enabled||q.refs.x.mode!=='midpoint'||q.refs.y.mode!=='midpoint'||!chart.width||!chart.height)return;
+  // Measure the real plot including tick labels and axis titles. Chart.js
+  // then performs its normal final layout with the adjusted padding.
+  const layout=Chart.layouts;
+  if(!layout||typeof layout.update!=='function')return;
+  const padding={...base};
+  for(let i=0;i<8;i++){
+   chart.options.layout.padding={...padding};
+   layout.update(chart,chart.width,chart.height,chart._minPadding||0);
+   const area=chart.chartArea;
+   if(!area)break;
+   const w=area.right-area.left,h=area.bottom-area.top;
+   if(!(w>0&&h>0))break;
+   const diff=w-h;
+   if(Math.abs(diff)<0.5)break;
+   // Symmetric padding centres the plot and preserves room for axis labels.
+   if(diff>0){padding.left+=diff/2;padding.right+=diff/2;}
+   else{padding.top-=diff/2;padding.bottom-=diff/2;}
+  }
+  chart.options.layout.padding={...padding};
+ }};
+}
 function scatterReferencePlugin(instance){
  const colors={nw:'rgba(112,139,210,.13)',ne:'rgba(54,155,161,.12)',sw:'rgba(145,154,168,.10)',se:'rgba(219,169,88,.13)'};
  function plot(chart){
@@ -18371,7 +18399,7 @@ function renderScatterChart(instance){
  }};
  if(!instance.chart){
   instance.chart=new Chart(chartControl(instance,'scatter-canvas').getContext('2d'),{
-   type:'scatter',data:{datasets},plugins:[scatterReferencePlugin(instance),scatterChangePlugin(instance),scatterWalkPlugin(instance),scatterStopPlugin()],
+   type:'scatter',data:{datasets},plugins:[scatterSquareQuadrantsPlugin(instance),scatterReferencePlugin(instance),scatterChangePlugin(instance),scatterWalkPlugin(instance),scatterStopPlugin()],
    options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:8,right:12,bottom:3,left:6}},interaction:{mode:'point',intersect:true},scales,plugins:{legend:{display:false},tooltip}}
   });
  }else{
