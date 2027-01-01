@@ -2349,7 +2349,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <p>Ett lag och en säsong per rad. Färg är valfri. Textens ordning blir manuell ordning. Du kan även klistra in tidsaxel, låsning av stapelordning och position i samma text. Exempel: <code>Djurgården 2024/2025 [gul];</code></p>
             <div id="deluxe-text-nav" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-text-section="Tidsaxel">Tidsaxel</button><button type="button" data-text-section="Stapeldiagram">Staplar</button><button type="button" data-text-section="Stapeltext">Stapeltext</button><button type="button" data-text-section="Linjediagram">Linjer</button><button type="button" data-text-section="Rubriker och beskrivningar">Rubriker</button><button type="button" data-text-section="Egna färger">Egna färger</button><button type="button" data-text-section="Lagsäsonger">Lagsäsonger</button></div>
             <p>Avsnittet Egna färger anger palettens ordning. Färger som fortfarande används läggs tillbaka automatiskt. Utelämnade inställningar återställs till standardvärden. Saknade eller tomma avsnitt återställs. Tom text återställer hela textkonfigurationen.</p>
-            <p class="bar-axis-note">Individuella manuella axelskalor och punktdiagrammens inställningar ingår ännu inte i textredigeraren eller delbara länkar.</p><p id="deluxe-multiple-chart-text-note" hidden>Textredigeraren och delbara länkar hanterar tills vidare gemensamma inställningar samt det första stapel- och linjediagrammet. Extra diagram och deras egna inställningar ingår ännu inte.</p>
+            <p class="bar-axis-note">Individuella manuella axelskalor samt punktdiagrammens och formfingeravtryckens inställningar ingår ännu inte i textredigeraren eller delbara länkar.</p><p id="deluxe-multiple-chart-text-note" hidden>Textredigeraren och delbara länkar hanterar tills vidare gemensamma inställningar samt det första stapel- och linjediagrammet. Extra diagram och deras egna inställningar ingår ännu inte.</p>
             <textarea id="deluxe-text-input" spellcheck="false" aria-label="Lagurval som text"></textarea>
             <p>Färger: blå, röd, grön, orange, lila, gul, turkos, rosa, brun, lime, grå, svart. Skriv <code>HA:</code> eller <code>SHL:</code> före lagnamnet om samma lag och säsong finns i båda ligorna. En tom ruta innebär inget valt lag.</p>
             <p class="deluxe-text-directive-hint">Texten visar alltid diagrammets aktuella tidsaxel, låsning och position (även 0). Exempel: <code>Tidsaxel: Matcher;</code>, <code>Låst vid: 52;</code>, <code>Position: 13;</code>. <code>Låst vid: Nej;</code> betyder olåst stapelordning. Om en inställningsrad tas bort återställs standardvärdet. Lagsäsongsrader kan avslutas med <code>{Ikryssad, Framhävd}</code> eller <code>{Avkryssad}</code>. Utan kryssmarkering är laget ikryssat som vid tidigare textimport. I datumläge används stegnummer.</p>
@@ -3349,6 +3349,33 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div id="scatter-reference-status" class="bar-axis-note" hidden></div>
  <span id="scatter-axis-alert" class="bar-axis-alert" role="status" hidden></span>
 </details>
+<details id="radar-visual" style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px">
+ <summary><span class="diagram-summary-label">Formfingeravtryck <span id="radar-summary-title" class="diagram-summary-title"></span></span><span class="diagram-photo-row"><button type="button" class="title-icon title-icon-button" id="export-radar-image" title="Spara formfingeravtrycket som bild" aria-label="Spara formfingeravtrycket som bild">📷</button></span></summary>
+ <details class="local-diagram-settings"><summary>Inställningar</summary>
+  <div class="diagram-setting-section">
+   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+    <label>Opacitet <input type="range" id="radar-opacity" min="0" max="100" step="1" value="100"> <span id="radar-opacity-value">100 %</span></label>
+    <label>Övriga vid framhävning <input type="range" id="radar-muted-opacity" min="0" max="100" step="1" value="20"> <span id="radar-muted-opacity-value">20 %</span></label>
+    <label><input id="radar-only-focus" type="checkbox"> Visa endast framhävda</label>
+   </div>
+   <p class="bar-axis-note">Sex förvalda statistikmått. Egna axlar och skalor tillkommer i nästa etapp.</p>
+  </div>
+  <details class="diagram-setting-section" id="radar-focus-panel">
+   <summary>Framhäv lagsäsonger (<span id="radar-focus-count">0</span>)</summary>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+    <input id="radar-focus-search" placeholder="Sök lagsäsong" aria-label="Sök lagsäsong att framhäva">
+    <button type="button" id="radar-focus-all">Markera synliga</button>
+    <button type="button" id="radar-focus-invert">Invertera synliga</button>
+    <button type="button" id="radar-focus-clear">Rensa framhävning</button>
+   </div>
+   <div id="radar-focus-list" class="line-focus-list"></div>
+  </details>
+ </details>
+ <div id="radar-canvas-wrap" style="position:relative;height:460px;max-width:760px;margin:0 auto"><canvas id="radar-canvas" aria-label="Formfingeravtryck för valda lagsäsonger" role="img"></canvas></div>
+ <div id="radar-status" class="bar-axis-note" aria-live="polite"></div>
+ <div class="bar-axis-note">Skalorna är gemensamma för visade lag. Högre värde ligger längre ut på varje axel, även för insläppta mål. Skalintervallen anges vid axelrubrikerna. Klicka på en lagsäsong i teckenförklaringen för att framhäva den.</div>
+ <span id="radar-axis-alert" class="bar-axis-alert" role="status" hidden></span>
+</details>
         <div class="slider-wrapper">
             <div class="slider-display">
                 <div class="slider-info"> <label for="timeline-slider" id="slider-label">Välj tidpunkt eller klicka på
@@ -3567,7 +3594,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             return Number.isFinite(value)&&((bounds.manualMin&&value<bounds.min)||(bounds.manualMax&&value>bounds.max));
         }
         const sharedDiagramDefaults = Object.freeze({timelineMode:'matches', axisScale:'currentLeader', lineColors:'bars',barAlignPlots:'shared',barMarginWidth:'220'});
-        const chartOpacityDefaults = Object.freeze({bar:70,line:100,scatter:100,muted:20});
+        const chartOpacityDefaults = Object.freeze({bar:70,line:100,scatter:100,radar:100,muted:20});
         const chartDesignFields = {"bar":[{"id":"bar-design-h-show","key":"h-show","label":"Vågräta stödlinjer synliga","name":"Staplar – Vågräta stödlinjer synliga","default":false,"group":"grid","ui":"Visa"},{"id":"bar-design-h-width","key":"h-width","label":"Vågräta stödlinjer tjocklek","name":"Staplar – Vågräta stödlinjer tjocklek","default":1,"group":"grid","ui":"Tjocklek (px)","min":0.5,"max":8,"step":0.5},{"id":"bar-design-h-opacity","key":"h-opacity","label":"Vågräta stödlinjer opacitet","name":"Staplar – Vågräta stödlinjer opacitet","default":10,"group":"grid","ui":"Opacitet (%)","min":0,"max":100,"step":1},{"id":"bar-design-h-color","key":"h-color","label":"Vågräta stödlinjer färg","name":"Staplar – Vågräta stödlinjer färg","default":"#000000","group":"grid","ui":"Färg","color":true},{"id":"bar-design-h-style","key":"h-style","label":"Vågräta stödlinjer linjetyp","name":"Staplar – Vågräta stödlinjer linjetyp","default":"solid","group":"grid","ui":"Linjetyp","choices":{"solid":"Heldragen","dash":"Streckad","dot":"Prickad"}},{"id":"bar-design-v-show","key":"v-show","label":"Lodräta stödlinjer synliga","name":"Staplar – Lodräta stödlinjer synliga","default":true,"group":"grid","ui":"Visa"},{"id":"bar-design-v-width","key":"v-width","label":"Lodräta stödlinjer tjocklek","name":"Staplar – Lodräta stödlinjer tjocklek","default":1,"group":"grid","ui":"Tjocklek (px)","min":0.5,"max":8,"step":0.5},{"id":"bar-design-v-opacity","key":"v-opacity","label":"Lodräta stödlinjer opacitet","name":"Staplar – Lodräta stödlinjer opacitet","default":10,"group":"grid","ui":"Opacitet (%)","min":0,"max":100,"step":1},{"id":"bar-design-v-color","key":"v-color","label":"Lodräta stödlinjer färg","name":"Staplar – Lodräta stödlinjer färg","default":"#000000","group":"grid","ui":"Färg","color":true},{"id":"bar-design-v-style","key":"v-style","label":"Lodräta stödlinjer linjetyp","name":"Staplar – Lodräta stödlinjer linjetyp","default":"solid","group":"grid","ui":"Linjetyp","choices":{"solid":"Heldragen","dash":"Streckad","dot":"Prickad"}},{"id":"bar-design-zero-show","key":"zero-show","label":"Nollinje synliga","name":"Staplar – Nollinje synliga","default":true,"group":"grid","ui":"Visa"},{"id":"bar-design-zero-width","key":"zero-width","label":"Nollinje tjocklek","name":"Staplar – Nollinje tjocklek","default":1,"group":"grid","ui":"Tjocklek (px)","min":0.5,"max":8,"step":0.5},{"id":"bar-design-zero-opacity","key":"zero-opacity","label":"Nollinje opacitet","name":"Staplar – Nollinje opacitet","default":25,"group":"grid","ui":"Opacitet (%)","min":0,"max":100,"step":1},{"id":"bar-design-zero-color","key":"zero-color","label":"Nollinje färg","name":"Staplar – Nollinje färg","default":"#000000","group":"grid","ui":"Färg","color":true},{"id":"bar-design-zero-style","key":"zero-style","label":"Nollinje linjetyp","name":"Staplar – Nollinje linjetyp","default":"solid","group":"grid","ui":"Linjetyp","choices":{"solid":"Heldragen","dash":"Streckad","dot":"Prickad"}},{"id":"bar-design-x-title-show","key":"x-title-show","label":"X-axel rubrik synlig","name":"Staplar – X-axel rubrik synlig","default":true,"group":"axis","ui":"Visa axelrubrik"},{"id":"bar-design-x-title","key":"x-title","label":"X-axel egen rubrik","name":"Staplar – X-axel egen rubrik","default":"","group":"axis","ui":"Egen rubrik (tom = auto)","text":true},{"id":"bar-design-x-title-size","key":"x-title-size","label":"X-axel rubrikstorlek","name":"Staplar – X-axel rubrikstorlek","default":12,"group":"axis","ui":"Rubrikstorlek","min":8,"max":32,"step":1},{"id":"bar-design-x-title-color","key":"x-title-color","label":"X-axel rubrikfärg","name":"Staplar – X-axel rubrikfärg","default":"#666666","group":"axis","ui":"Rubrikfärg","color":true},{"id":"bar-design-x-title-bold","key":"x-title-bold","label":"X-axel fet rubrik","name":"Staplar – X-axel fet rubrik","default":false,"group":"axis","ui":"Fet rubrik"},{"id":"bar-design-x-tick-show","key":"x-tick-show","label":"X-axel skaltext synlig","name":"Staplar – X-axel skaltext synlig","default":true,"group":"axis","ui":"Visa skaltext"},{"id":"bar-design-x-tick-size","key":"x-tick-size","label":"X-axel skaltextstorlek","name":"Staplar – X-axel skaltextstorlek","default":12,"group":"axis","ui":"Textstorlek","min":8,"max":32,"step":1},{"id":"bar-design-x-tick-color","key":"x-tick-color","label":"X-axel skaltextfärg","name":"Staplar – X-axel skaltextfärg","default":"#666666","group":"axis","ui":"Textfärg","color":true},{"id":"bar-design-x-tick-bold","key":"x-tick-bold","label":"X-axel fet skaltext","name":"Staplar – X-axel fet skaltext","default":false,"group":"axis","ui":"Fet text"},{"id":"bar-design-x-decimals","key":"x-decimals","label":"X-axel decimaler","name":"Staplar – X-axel decimaler","default":"auto","group":"axis","ui":"Decimaler","choices":{"auto":"Auto","0":"0","1":"1","2":"2","3":"3","4":"4","5":"5","6":"6"}},{"id":"bar-design-x-border-width","key":"x-border-width","label":"X-axel axellinjetjocklek","name":"Staplar – X-axel axellinjetjocklek","default":1,"group":"axis","ui":"Axellinje (px)","min":0,"max":8,"step":0.5},{"id":"bar-design-x-border-color","key":"x-border-color","label":"X-axel axellinjefärg","name":"Staplar – X-axel axellinjefärg","default":"#cccccc","group":"axis","ui":"Axellinjefärg","color":true},{"id":"bar-design-y-title-show","key":"y-title-show","label":"Y-axel rubrik synlig","name":"Staplar – Y-axel rubrik synlig","default":false,"group":"axis","ui":"Visa axelrubrik"},{"id":"bar-design-y-title","key":"y-title","label":"Y-axel egen rubrik","name":"Staplar – Y-axel egen rubrik","default":"","group":"axis","ui":"Egen rubrik (tom = auto)","text":true},{"id":"bar-design-y-title-size","key":"y-title-size","label":"Y-axel rubrikstorlek","name":"Staplar – Y-axel rubrikstorlek","default":12,"group":"axis","ui":"Rubrikstorlek","min":8,"max":32,"step":1},{"id":"bar-design-y-title-color","key":"y-title-color","label":"Y-axel rubrikfärg","name":"Staplar – Y-axel rubrikfärg","default":"#666666","group":"axis","ui":"Rubrikfärg","color":true},{"id":"bar-design-y-title-bold","key":"y-title-bold","label":"Y-axel fet rubrik","name":"Staplar – Y-axel fet rubrik","default":false,"group":"axis","ui":"Fet rubrik"},{"id":"bar-design-y-tick-show","key":"y-tick-show","label":"Y-axel skaltext synlig","name":"Staplar – Y-axel skaltext synlig","default":true,"group":"axis","ui":"Visa lagsäsongstext"},{"id":"bar-design-y-tick-color","key":"y-tick-color","label":"Y-axel skaltextfärg","name":"Staplar – Y-axel skaltextfärg","default":"#666666","group":"axis","ui":"Textfärg","color":true},{"id":"bar-design-y-border-width","key":"y-border-width","label":"Y-axel axellinjetjocklek","name":"Staplar – Y-axel axellinjetjocklek","default":1,"group":"axis","ui":"Axellinje (px)","min":0,"max":8,"step":0.5},{"id":"bar-design-y-border-color","key":"y-border-color","label":"Y-axel axellinjefärg","name":"Staplar – Y-axel axellinjefärg","default":"#cccccc","group":"axis","ui":"Axellinjefärg","color":true},{"id":"bar-design-heading-title-font","key":"heading-title-font","label":"Rubrik Typsnitt","name":"Staplar – Rubrik Typsnitt","default":"inter","group":"heading","ui":"Typsnitt","choices":{"inter":"Inter (fyra vikter)","system":"Systemsans","arial":"Arial","verdana":"Verdana","georgia":"Georgia","mono":"Monospace"}},{"id":"bar-design-heading-title-size","key":"heading-title-size","label":"Rubrik Storlek (px)","name":"Staplar – Rubrik Storlek (px)","default":17,"group":"heading","ui":"Storlek (px)","min":9,"max":42,"step":1},{"id":"bar-design-heading-title-weight","key":"heading-title-weight","label":"Rubrik Vikt","name":"Staplar – Rubrik Vikt","default":"600","group":"heading","ui":"Vikt","choices":{"400":"Normal","500":"Medium","600":"Halvfet","700":"Fet"}},{"id":"bar-design-heading-title-italic","key":"heading-title-italic","label":"Rubrik Kursiv","name":"Staplar – Rubrik Kursiv","default":false,"group":"heading","ui":"Kursiv"},{"id":"bar-design-heading-title-color","key":"heading-title-color","label":"Rubrik Färg","name":"Staplar – Rubrik Färg","default":"#263344","group":"heading","ui":"Färg","color":true},{"id":"bar-design-heading-body-font","key":"heading-body-font","label":"Beskrivning Typsnitt","name":"Staplar – Beskrivning Typsnitt","default":"inter","group":"heading","ui":"Typsnitt","choices":{"inter":"Inter (fyra vikter)","system":"Systemsans","arial":"Arial","verdana":"Verdana","georgia":"Georgia","mono":"Monospace"}},{"id":"bar-design-heading-body-size","key":"heading-body-size","label":"Beskrivning Storlek (px)","name":"Staplar – Beskrivning Storlek (px)","default":14,"group":"heading","ui":"Storlek (px)","min":9,"max":42,"step":1},{"id":"bar-design-heading-body-weight","key":"heading-body-weight","label":"Beskrivning Vikt","name":"Staplar – Beskrivning Vikt","default":"400","group":"heading","ui":"Vikt","choices":{"400":"Normal","500":"Medium","600":"Halvfet","700":"Fet"}},{"id":"bar-design-heading-body-italic","key":"heading-body-italic","label":"Beskrivning Kursiv","name":"Staplar – Beskrivning Kursiv","default":false,"group":"heading","ui":"Kursiv"},{"id":"bar-design-heading-body-color","key":"heading-body-color","label":"Beskrivning Färg","name":"Staplar – Beskrivning Färg","default":"#263344","group":"heading","ui":"Färg","color":true},{"id":"bar-design-heading-body-align","key":"heading-body-align","label":"Beskrivning Justering","name":"Staplar – Beskrivning Justering","default":"left","group":"heading","ui":"Justering","choices":{"left":"Vänsterställd","center":"Centrerad","right":"Högerställd"}},{"id":"bar-design-heading-title-header-size","key":"heading-title-header-size","label":"Rubrik storlek i rubrikrad","name":"Staplar – Rubrik storlek i rubrikrad","default":14,"group":"heading","ui":"Storlek i rubrikrad","min":9,"max":42,"step":1}],"line":[{"id":"line-design-h-show","key":"h-show","label":"Vågräta stödlinjer synliga","name":"Linjer – Vågräta stödlinjer synliga","default":true,"group":"grid","ui":"Visa"},{"id":"line-design-h-width","key":"h-width","label":"Vågräta stödlinjer tjocklek","name":"Linjer – Vågräta stödlinjer tjocklek","default":1,"group":"grid","ui":"Tjocklek (px)","min":0.5,"max":8,"step":0.5},{"id":"line-design-h-opacity","key":"h-opacity","label":"Vågräta stödlinjer opacitet","name":"Linjer – Vågräta stödlinjer opacitet","default":10,"group":"grid","ui":"Opacitet (%)","min":0,"max":100,"step":1},{"id":"line-design-h-color","key":"h-color","label":"Vågräta stödlinjer färg","name":"Linjer – Vågräta stödlinjer färg","default":"#000000","group":"grid","ui":"Färg","color":true},{"id":"line-design-h-style","key":"h-style","label":"Vågräta stödlinjer linjetyp","name":"Linjer – Vågräta stödlinjer linjetyp","default":"solid","group":"grid","ui":"Linjetyp","choices":{"solid":"Heldragen","dash":"Streckad","dot":"Prickad"}},{"id":"line-design-v-show","key":"v-show","label":"Lodräta stödlinjer synliga","name":"Linjer – Lodräta stödlinjer synliga","default":true,"group":"grid","ui":"Visa"},{"id":"line-design-v-width","key":"v-width","label":"Lodräta stödlinjer tjocklek","name":"Linjer – Lodräta stödlinjer tjocklek","default":1,"group":"grid","ui":"Tjocklek (px)","min":0.5,"max":8,"step":0.5},{"id":"line-design-v-opacity","key":"v-opacity","label":"Lodräta stödlinjer opacitet","name":"Linjer – Lodräta stödlinjer opacitet","default":10,"group":"grid","ui":"Opacitet (%)","min":0,"max":100,"step":1},{"id":"line-design-v-color","key":"v-color","label":"Lodräta stödlinjer färg","name":"Linjer – Lodräta stödlinjer färg","default":"#000000","group":"grid","ui":"Färg","color":true},{"id":"line-design-v-style","key":"v-style","label":"Lodräta stödlinjer linjetyp","name":"Linjer – Lodräta stödlinjer linjetyp","default":"solid","group":"grid","ui":"Linjetyp","choices":{"solid":"Heldragen","dash":"Streckad","dot":"Prickad"}},{"id":"line-design-zero-show","key":"zero-show","label":"Nollinje synliga","name":"Linjer – Nollinje synliga","default":true,"group":"grid","ui":"Visa"},{"id":"line-design-zero-width","key":"zero-width","label":"Nollinje tjocklek","name":"Linjer – Nollinje tjocklek","default":1,"group":"grid","ui":"Tjocklek (px)","min":0.5,"max":8,"step":0.5},{"id":"line-design-zero-opacity","key":"zero-opacity","label":"Nollinje opacitet","name":"Linjer – Nollinje opacitet","default":25,"group":"grid","ui":"Opacitet (%)","min":0,"max":100,"step":1},{"id":"line-design-zero-color","key":"zero-color","label":"Nollinje färg","name":"Linjer – Nollinje färg","default":"#000000","group":"grid","ui":"Färg","color":true},{"id":"line-design-zero-style","key":"zero-style","label":"Nollinje linjetyp","name":"Linjer – Nollinje linjetyp","default":"solid","group":"grid","ui":"Linjetyp","choices":{"solid":"Heldragen","dash":"Streckad","dot":"Prickad"}},{"id":"line-design-x-title-show","key":"x-title-show","label":"X-axel rubrik synlig","name":"Linjer – X-axel rubrik synlig","default":true,"group":"axis","ui":"Visa axelrubrik"},{"id":"line-design-x-title","key":"x-title","label":"X-axel egen rubrik","name":"Linjer – X-axel egen rubrik","default":"","group":"axis","ui":"Egen rubrik (tom = auto)","text":true},{"id":"line-design-x-title-size","key":"x-title-size","label":"X-axel rubrikstorlek","name":"Linjer – X-axel rubrikstorlek","default":12,"group":"axis","ui":"Rubrikstorlek","min":8,"max":32,"step":1},{"id":"line-design-x-title-color","key":"x-title-color","label":"X-axel rubrikfärg","name":"Linjer – X-axel rubrikfärg","default":"#666666","group":"axis","ui":"Rubrikfärg","color":true},{"id":"line-design-x-title-bold","key":"x-title-bold","label":"X-axel fet rubrik","name":"Linjer – X-axel fet rubrik","default":false,"group":"axis","ui":"Fet rubrik"},{"id":"line-design-x-tick-show","key":"x-tick-show","label":"X-axel skaltext synlig","name":"Linjer – X-axel skaltext synlig","default":true,"group":"axis","ui":"Visa skaltext"},{"id":"line-design-x-tick-size","key":"x-tick-size","label":"X-axel skaltextstorlek","name":"Linjer – X-axel skaltextstorlek","default":12,"group":"axis","ui":"Textstorlek","min":8,"max":32,"step":1},{"id":"line-design-x-tick-color","key":"x-tick-color","label":"X-axel skaltextfärg","name":"Linjer – X-axel skaltextfärg","default":"#666666","group":"axis","ui":"Textfärg","color":true},{"id":"line-design-x-tick-bold","key":"x-tick-bold","label":"X-axel fet skaltext","name":"Linjer – X-axel fet skaltext","default":false,"group":"axis","ui":"Fet text"},{"id":"line-design-x-decimals","key":"x-decimals","label":"X-axel decimaler","name":"Linjer – X-axel decimaler","default":"auto","group":"axis","ui":"Decimaler","choices":{"auto":"Auto","0":"0","1":"1","2":"2","3":"3","4":"4","5":"5","6":"6"}},{"id":"line-design-x-border-width","key":"x-border-width","label":"X-axel axellinjetjocklek","name":"Linjer – X-axel axellinjetjocklek","default":1,"group":"axis","ui":"Axellinje (px)","min":0,"max":8,"step":0.5},{"id":"line-design-x-border-color","key":"x-border-color","label":"X-axel axellinjefärg","name":"Linjer – X-axel axellinjefärg","default":"#cccccc","group":"axis","ui":"Axellinjefärg","color":true},{"id":"line-design-y-title-show","key":"y-title-show","label":"Y-axel rubrik synlig","name":"Linjer – Y-axel rubrik synlig","default":true,"group":"axis","ui":"Visa axelrubrik"},{"id":"line-design-y-title","key":"y-title","label":"Y-axel egen rubrik","name":"Linjer – Y-axel egen rubrik","default":"","group":"axis","ui":"Egen rubrik (tom = auto)","text":true},{"id":"line-design-y-title-size","key":"y-title-size","label":"Y-axel rubrikstorlek","name":"Linjer – Y-axel rubrikstorlek","default":12,"group":"axis","ui":"Rubrikstorlek","min":8,"max":32,"step":1},{"id":"line-design-y-title-color","key":"y-title-color","label":"Y-axel rubrikfärg","name":"Linjer – Y-axel rubrikfärg","default":"#666666","group":"axis","ui":"Rubrikfärg","color":true},{"id":"line-design-y-title-bold","key":"y-title-bold","label":"Y-axel fet rubrik","name":"Linjer – Y-axel fet rubrik","default":false,"group":"axis","ui":"Fet rubrik"},{"id":"line-design-y-tick-show","key":"y-tick-show","label":"Y-axel skaltext synlig","name":"Linjer – Y-axel skaltext synlig","default":true,"group":"axis","ui":"Visa skaltext"},{"id":"line-design-y-tick-size","key":"y-tick-size","label":"Y-axel skaltextstorlek","name":"Linjer – Y-axel skaltextstorlek","default":12,"group":"axis","ui":"Textstorlek","min":8,"max":32,"step":1},{"id":"line-design-y-tick-color","key":"y-tick-color","label":"Y-axel skaltextfärg","name":"Linjer – Y-axel skaltextfärg","default":"#666666","group":"axis","ui":"Textfärg","color":true},{"id":"line-design-y-tick-bold","key":"y-tick-bold","label":"Y-axel fet skaltext","name":"Linjer – Y-axel fet skaltext","default":false,"group":"axis","ui":"Fet text"},{"id":"line-design-y-decimals","key":"y-decimals","label":"Y-axel decimaler","name":"Linjer – Y-axel decimaler","default":"auto","group":"axis","ui":"Decimaler","choices":{"auto":"Auto","0":"0","1":"1","2":"2","3":"3","4":"4","5":"5","6":"6"}},{"id":"line-design-y-border-width","key":"y-border-width","label":"Y-axel axellinjetjocklek","name":"Linjer – Y-axel axellinjetjocklek","default":1,"group":"axis","ui":"Axellinje (px)","min":0,"max":8,"step":0.5},{"id":"line-design-y-border-color","key":"y-border-color","label":"Y-axel axellinjefärg","name":"Linjer – Y-axel axellinjefärg","default":"#cccccc","group":"axis","ui":"Axellinjefärg","color":true},{"id":"line-design-margin","key":"margin","label":"Y-axelns utrymme","name":"Linjer – Y-axelns utrymme","default":90,"group":"axis","ui":"Y-axelns utrymme (px)","min":40,"max":400,"step":1},{"id":"line-design-heading-title-font","key":"heading-title-font","label":"Rubrik Typsnitt","name":"Linjer – Rubrik Typsnitt","default":"inter","group":"heading","ui":"Typsnitt","choices":{"inter":"Inter (fyra vikter)","system":"Systemsans","arial":"Arial","verdana":"Verdana","georgia":"Georgia","mono":"Monospace"}},{"id":"line-design-heading-title-size","key":"heading-title-size","label":"Rubrik Storlek (px)","name":"Linjer – Rubrik Storlek (px)","default":17,"group":"heading","ui":"Storlek (px)","min":9,"max":42,"step":1},{"id":"line-design-heading-title-weight","key":"heading-title-weight","label":"Rubrik Vikt","name":"Linjer – Rubrik Vikt","default":"600","group":"heading","ui":"Vikt","choices":{"400":"Normal","500":"Medium","600":"Halvfet","700":"Fet"}},{"id":"line-design-heading-title-italic","key":"heading-title-italic","label":"Rubrik Kursiv","name":"Linjer – Rubrik Kursiv","default":false,"group":"heading","ui":"Kursiv"},{"id":"line-design-heading-title-color","key":"heading-title-color","label":"Rubrik Färg","name":"Linjer – Rubrik Färg","default":"#263344","group":"heading","ui":"Färg","color":true},{"id":"line-design-heading-body-font","key":"heading-body-font","label":"Beskrivning Typsnitt","name":"Linjer – Beskrivning Typsnitt","default":"inter","group":"heading","ui":"Typsnitt","choices":{"inter":"Inter (fyra vikter)","system":"Systemsans","arial":"Arial","verdana":"Verdana","georgia":"Georgia","mono":"Monospace"}},{"id":"line-design-heading-body-size","key":"heading-body-size","label":"Beskrivning Storlek (px)","name":"Linjer – Beskrivning Storlek (px)","default":14,"group":"heading","ui":"Storlek (px)","min":9,"max":42,"step":1},{"id":"line-design-heading-body-weight","key":"heading-body-weight","label":"Beskrivning Vikt","name":"Linjer – Beskrivning Vikt","default":"400","group":"heading","ui":"Vikt","choices":{"400":"Normal","500":"Medium","600":"Halvfet","700":"Fet"}},{"id":"line-design-heading-body-italic","key":"heading-body-italic","label":"Beskrivning Kursiv","name":"Linjer – Beskrivning Kursiv","default":false,"group":"heading","ui":"Kursiv"},{"id":"line-design-heading-body-color","key":"heading-body-color","label":"Beskrivning Färg","name":"Linjer – Beskrivning Färg","default":"#263344","group":"heading","ui":"Färg","color":true},{"id":"line-design-heading-body-align","key":"heading-body-align","label":"Beskrivning Justering","name":"Linjer – Beskrivning Justering","default":"left","group":"heading","ui":"Justering","choices":{"left":"Vänsterställd","center":"Centrerad","right":"Högerställd"}},{"id":"line-design-heading-title-header-size","key":"heading-title-header-size","label":"Rubrik storlek i rubrikrad","name":"Linjer – Rubrik storlek i rubrikrad","default":14,"group":"heading","ui":"Storlek i rubrikrad","min":9,"max":42,"step":1}]};
         function designDefaults(kind){return Object.freeze(Object.fromEntries(chartDesignFields[kind].map(f=>[f.id,f.default])));}
         const chartControlDefaults = Object.freeze({
@@ -3620,6 +3647,7 @@ function scatterWalkDefaults(){
             if (deluxeCharts.has(id)) throw new Error('Diagram-ID finns redan: ' + id);
             const settings={opacity:chartOpacityDefaults[kind],heading:[...chartHeadingDefaults],axes:{},design:{...chartControlDefaults[kind+'Design']}};
             if(kind==='scatter')Object.assign(settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5},quadrants:scatterQuadrantDefaults(),change:scatterChangeDefaults(),walk:scatterWalkDefaults()});
+            if(kind==='radar')Object.assign(settings,{focusKeys:new Set(),mutedOpacity:chartOpacityDefaults.muted,onlyFocus:false});
             if(kind==='line')Object.assign(settings,{
                 view:{...chartControlDefaults.lineView},
                 look:{...chartControlDefaults.lineLook},
@@ -3641,17 +3669,19 @@ function scatterWalkDefaults(){
         const defaultBarChart = createDeluxeChartState('bar-1', 'bar', 'points-chart');
         const defaultLineChart = createDeluxeChartState('line-1', 'line', 'rank-canvas');
         const defaultScatterChart = createDeluxeChartState('scatter-1', 'scatter', 'scatter-canvas');
+        const defaultRadarChart = createDeluxeChartState('radar-1', 'radar', 'radar-canvas');
         const deluxeChartTemplates = {
             bar: document.getElementById('bar-visual').cloneNode(true),
             line: document.getElementById('rank-visual').cloneNode(true),
             scatter: document.getElementById('scatter-visual').cloneNode(true),
+            radar: document.getElementById('radar-visual').cloneNode(true),
             sort: document.querySelector('.deluxe-sort-row').cloneNode(true)
         };
         // Loading notification belongs only to the initial chart.
         deluxeChartTemplates.bar.querySelector('#loading-indicator')?.remove();
-        const deluxeChartCounters={bar:1,line:1,scatter:1};
+        const deluxeChartCounters={bar:1,line:1,scatter:1,radar:1};
         function diagramDisplayName(instance){
-            const name=instance.kind==='bar'?'Stapeldiagram':instance.kind==='line'?'Linjediagram':instance.settings.walk?.enabled?'Vandringsdiagram':instance.settings.change?.enabled?'Förändringsdiagram':'Punktdiagram';
+            const name=instance.kind==='bar'?'Stapeldiagram':instance.kind==='line'?'Linjediagram':instance.kind==='radar'?'Formfingeravtryck':instance.settings.walk?.enabled?'Vandringsdiagram':instance.settings.change?.enabled?'Förändringsdiagram':'Punktdiagram';
             const count=[...deluxeCharts.values()].filter(c=>c.kind===instance.kind).length;
             return count>1||instance.id!==instance.kind+'-1'?name+' '+instance.id.split('-').at(-1):name;
         }
@@ -4201,7 +4231,7 @@ const barMetricNames = Object.freeze({"points": "Poäng", "avg": "Poäng/match",
 function headingOrdinal(n){return n+([1,2].includes(n%10)&&![11,12].includes(n%100)?':a':':e');}
 function headingOrdinalWord(n){const small=['nollte','första','andra','tredje','fjärde','femte','sjätte','sjunde','åttonde','nionde','tionde','elfte','tolfte','trettonde','fjortonde','femtonde','sextonde','sjuttonde','artonde','nittonde'];const tens=['','','tjugo','trettio','fyrtio','femtio','sextio','sjuttio','åttio','nittio'];if(n<20)return small[n];if(n<100)return tens[Math.floor(n/10)]+(n%10?small[n%10]:'nde');return headingOrdinal(n);}
 function diagramInstance(kindOrInstance){
- return typeof kindOrInstance==='string'?(kindOrInstance==='scatter'?defaultScatterChart:kindOrInstance==='bar'?defaultBarChart:defaultLineChart):kindOrInstance;
+ return typeof kindOrInstance==='string'?(kindOrInstance==='scatter'?defaultScatterChart:kindOrInstance==='radar'?defaultRadarChart:kindOrInstance==='bar'?defaultBarChart:defaultLineChart):kindOrInstance;
 }
 function headingControl(instance,key) {
  const control=instance.headingControls?.[key];
@@ -4248,6 +4278,10 @@ function headingVisualStyle(instance,part){
 function applyHeadingNodeStyle(node,style){Object.assign(node.style,{fontFamily:style.family,fontSize:style.size+'px',fontWeight:style.weight,fontStyle:style.italic?'italic':'normal',color:style.color,textAlign:style.align,lineHeight:'1.5',fontSynthesis:style.family.includes('Deluxe Inter')?'none':'auto'});}
 function headingCanvasLines(instance,ctx,width,ratio=1){
  const lines=[];
+ if(instance.kind==='radar'){
+  const size=15*ratio,font='500 '+size+'px Arial, sans-serif';ctx.font=font;
+  return canvasWrapText(ctx,diagramDisplayName(instance)+radarHeading(instance),width).lines.map(text=>({text,font,size,color:'#333333',align:'left'}));
+ }
  if(instance.kind==='scatter'){
   const size=15*ratio,font='500 '+size+'px Arial, sans-serif';ctx.font=font;
   const title=scatterHeading(instance),wrapped=canvasWrapText(ctx,title,width);
@@ -4274,6 +4308,7 @@ function paintHeadingCanvas(ctx,lines,padding,width,y){
 function refreshDiagramHeading(kindOrInstance){
  const instance=diagramInstance(kindOrInstance), k=instance.kind;
  if(k==='scatter'){refreshScatterHeading(instance);return;}
+ if(k==='radar'){refreshRadarHeading(instance);return;}
  const get=key=>headingControl(instance,key),context=headingContext(instance),missing=new Set();
  const [enabled,own,description,align]=diagramHeadingText(instance);
  const standard=diagramStandardHeading(instance,context);
@@ -15481,6 +15516,9 @@ function visibleLineSegment(x0,y0,x1,y1,a){
 // Gemensamma tids- och urvalsändringar uppdaterar alla registrerade linjediagram.
 function refreshRankVisual(){
  for(const instance of deluxeCharts.values())if(instance.kind==='line'&&instance.controls)renderLineChart(instance);
+ for(const instance of deluxeCharts.values())if(instance.kind==='radar'&&instance.ui){
+  try{renderRadarChart(instance);}catch(error){console.error('Kunde inte uppdatera formfingeravtrycket:',error);chartControl(instance,'radar-status').textContent='Formfingeravtrycket kunde inte uppdateras.';}
+ }
  for(const instance of deluxeCharts.values())if(instance.kind==='scatter'&&instance.ui){
   // A rendering problem in an additional visualization must not interrupt
   // the existing table, bar/line updates or shared timeline playback.
@@ -16010,7 +16048,7 @@ syncBarMarginControls();
                     const link = document.createElement('a');
                     const datePart = new Date().toLocaleDateString('sv-SE');
                     const suffix=instance.id.endsWith('-1')?'':'-'+instance.id.split('-').at(-1);
-                    link.download = instance.kind==='scatter' ? `avancerat-deluxe-${instance.settings.walk.enabled?'vandringsdiagram':instance.settings.change.enabled?'forandringsdiagram':'punktdiagram'}${suffix}-${datePart}.png` : isLine ? `avancerat-deluxe-linjediagram${suffix}-${datePart}.png` : `avancerat-deluxe${suffix}-${datePart}.png`;
+                    link.download = instance.kind==='radar' ? `avancerat-deluxe-formfingeravtryck${suffix}-${datePart}.png` : instance.kind==='scatter' ? `avancerat-deluxe-${instance.settings.walk.enabled?'vandringsdiagram':instance.settings.change.enabled?'forandringsdiagram':'punktdiagram'}${suffix}-${datePart}.png` : isLine ? `avancerat-deluxe-linjediagram${suffix}-${datePart}.png` : `avancerat-deluxe${suffix}-${datePart}.png`;
                     link.href = result.toDataURL('image/png');
                     document.body.appendChild(link);
                     link.click();
@@ -18408,7 +18446,147 @@ function renderScatterChart(instance){
  }
 }
 
-const defaultChartByKind={bar:defaultBarChart,line:defaultLineChart,scatter:defaultScatterChart};
+// Etapp 6e.1 – formfingeravtryck. Raw metrics share scatter's snapshot and
+// window logic; a common 0–1 drawing scale maps independent metric ranges.
+const radarDefaultAxes=Object.freeze([
+ {metric:'avg',label:'Poäng/match',calc:'sum',windowSize:0,min:0,max:3},
+ {metric:'gfa',label:'Gjorda mål/match',calc:'sum',windowSize:0},
+ {metric:'gaa',label:'Insläppta mål/match',calc:'sum',windowSize:0},
+ {metric:'gda',label:'Målskillnad/match',calc:'sum',windowSize:0},
+ {metric:'winpct',label:'Vinstprocent',calc:'sum',windowSize:0,min:0,max:100},
+ {metric:'avg',label:'P/match · senaste 5',calc:'rollingavg',windowSize:5,min:0,max:3}
+].map(Object.freeze));
+function radarHeading(instance){
+ const position=document.getElementById('current-step-display').textContent.trim();
+ return position?' – '+position:'';
+}
+function refreshRadarHeading(instance){
+ if(instance.summaryTitle)instance.summaryTitle.textContent=radarHeading(instance);
+ if(instance.ui?.name)instance.ui.name.textContent=diagramDisplayName(instance);
+}
+function radarAxisBounds(axis,rows){
+ return Number.isFinite(axis.min)&&Number.isFinite(axis.max)?{min:axis.min,max:axis.max}:scatterMetricBounds(axis,rows);
+}
+function radarNormalize(value,bounds){
+ if(!Number.isFinite(value)||!Number.isFinite(bounds.min)||!Number.isFinite(bounds.max)||bounds.max<=bounds.min)return null;
+ return (value-bounds.min)/(bounds.max-bounds.min);
+}
+function radarSeries(row,axes){
+ const raw=axes.map(axis=>scatterAxisResult(row,axis).value);
+ const points=raw.map((value,i)=>radarNormalize(value,axes[i].bounds));
+ const color=lineColor({key:row.key,team:row.team,interval:row.seasonLabel?true:null});
+ return {key:row.key,label:row.label,league:row.league,games:row.games,color,raw,points,stopped:deluxeBarStop(row)};
+}
+function radarVisibleFocusEntries(instance){
+ const query=chartControl(instance,'radar-focus-search').value.trim().toLocaleLowerCase('sv-SE');
+ return instance.runtime.focusEntries.filter(row=>(row.label+' '+(row.league||'')).toLocaleLowerCase('sv-SE').includes(query));
+}
+function syncRadarControls(instance){
+ const el=id=>chartControl(instance,id),s=instance.settings;
+ el('radar-opacity').value=s.opacity;el('radar-opacity-value').textContent=s.opacity+' %';
+ el('radar-muted-opacity').value=s.mutedOpacity;el('radar-muted-opacity-value').textContent=s.mutedOpacity+' %';
+ el('radar-only-focus').checked=s.onlyFocus;
+}
+function renderRadarFocus(instance,force=false){
+ const el=id=>chartControl(instance,id),keys=instance.settings.focusKeys,entries=instance.runtime.focusEntries;
+ el('radar-focus-count').textContent=entries.filter(row=>keys.has(row.key)).length;
+ const visible=radarVisibleFocusEntries(instance);
+ const signature=JSON.stringify(visible.map(row=>[row.key,row.label,row.league,row.color,keys.has(row.key)]));
+ if(!force&&signature===instance.runtime.radarFocusSignature)return;
+ instance.runtime.radarFocusSignature=signature;
+ const list=el('radar-focus-list');list.replaceChildren();
+ for(const row of visible){
+  const label=document.createElement('label'),check=document.createElement('input'),swatch=document.createElement('span');
+  check.type='checkbox';check.checked=keys.has(row.key);
+  swatch.style.cssText='display:inline-block;width:14px;height:7px;margin:0 6px;vertical-align:middle;background:'+row.color;
+  label.append(check,swatch,document.createTextNode(row.label+(row.league?' ('+row.league+')':'')));list.append(label);
+  check.addEventListener('change',()=>{if(check.checked)keys.add(row.key);else keys.delete(row.key);el('radar-focus-count').textContent=entries.filter(r=>keys.has(r.key)).length;renderRadarChart(instance);});
+ }
+}
+function bindRadarControls(instance,nodes){
+ instance.controls={...nodes};instance.summaryTitle=nodes['radar-summary-title'];
+ const el=id=>chartControl(instance,id),s=instance.settings,keys=()=>s.focusKeys;
+ syncRadarControls(instance);
+ for(const [id,key] of [['radar-opacity','opacity'],['radar-muted-opacity','mutedOpacity']])el(id).addEventListener('input',()=>{
+  s[key]=Number(el(id).value);el(id+'-value').textContent=s[key]+' %';renderRadarChart(instance);
+ });
+ el('radar-only-focus').addEventListener('change',()=>{s.onlyFocus=el('radar-only-focus').checked;renderRadarChart(instance);});
+ el('radar-focus-search').addEventListener('input',()=>renderRadarFocus(instance,true));
+ for(const [id,action] of [
+  ['radar-focus-all',()=>radarVisibleFocusEntries(instance).forEach(r=>keys().add(r.key))],
+  ['radar-focus-invert',()=>radarVisibleFocusEntries(instance).forEach(r=>keys().has(r.key)?keys().delete(r.key):keys().add(r.key))],
+  ['radar-focus-clear',()=>keys().clear()]
+ ])el(id).addEventListener('click',()=>{action();renderRadarChart(instance);});
+}
+function radarRangeLabel(axis){
+ const fmt=v=>v.toLocaleString('sv-SE',{maximumFractionDigits:2});
+ return fmt(axis.bounds.min)+'–'+fmt(axis.bounds.max)+(barPercentMetrics.has(axis.metric)?' %':'');
+}
+function radarTooltip(instance,item){
+ const axis=instance.runtime.radarAxes?.[item.dataIndex],series=item.dataset.radarSeries;
+ if(!axis||!series)return '';
+ const raw=series.raw[item.dataIndex];
+ return [axis.label+': '+scatterFormatValue(raw,axis),'Skala: '+radarRangeLabel(axis),'Spelade matcher: '+series.games,...(series.stopped?['⛔ Vald tidpunkt ligger efter sista spelade matchen.']:[])];
+}
+function radarDataset(instance,series,hasFocus){
+ const s=instance.settings,focused=s.focusKeys.has(series.key);
+ const opacity=s.onlyFocus&&!focused?0:hasFocus&&!focused?s.mutedOpacity:s.opacity;
+ const alpha=opacity/100;
+ return {label:series.label+(series.league?' ('+series.league+')':'')+(series.stopped?' ⛔':''),radarSeries:series,seriesKey:series.key,data:series.points,
+  borderColor:Chart.helpers.color(series.color).alpha(alpha).rgbString(),
+  backgroundColor:Chart.helpers.color(series.color).alpha(alpha*.15).rgbString(),
+  pointBackgroundColor:Chart.helpers.color(series.color).alpha(alpha).rgbString(),pointBorderColor:Chart.helpers.color(series.color).alpha(alpha).rgbString(),
+  borderWidth:focused?3:1.8,pointRadius:focused?3.5:2.5,pointHoverRadius:5,pointHitRadius:5,
+  hidden:opacity===0,spanGaps:false,fill:series.points.every(Number.isFinite)?'origin':false,tension:0};
+}
+function renderRadarChart(instance){
+ refreshRadarHeading(instance);
+ if(!instance.ui||!window.Chart||!defaultBarChart.chart)return;
+ if(!instance.ui.visual.open&&instance.ui.panel.hidden)return;
+ const rows=chartDataByKey||[],el=id=>chartControl(instance,id),s=instance.settings;
+ // Focus states are keyed by exact lagbricka, including distinct intervals.
+ instance.runtime.focusEntries=rows.map(row=>({key:row.key,label:row.label,league:row.league,color:lineColor({key:row.key,team:row.team,interval:row.seasonLabel?true:null})}));
+ renderRadarFocus(instance);
+ if(!instance.ui.visual.open)return;
+ const axes=radarDefaultAxes.map(axis=>({...axis,bounds:radarAxisBounds(axis,rows)}));
+ instance.runtime.radarAxes=axes;
+ const series=rows.map(row=>radarSeries(row,axes));
+ const hasFocus=series.some(row=>s.focusKeys.has(row.key));
+ // Draw muted series first, highlighted series above them. Legend uses
+ // the same ordering and can serve as a quick focus toggle.
+ const ordered=series.slice().sort((a,b)=>Number(s.focusKeys.has(b.key))-Number(s.focusKeys.has(a.key)));
+ const datasets=ordered.map(row=>radarDataset(instance,row,hasFocus));
+ instance.runtime.renderData=series;
+ const missing=series.filter(row=>row.points.some(v=>!Number.isFinite(v))).length;
+ const complete=series.filter(row=>row.points.every(Number.isFinite)).length;
+ const parts=[];
+ if(!rows.length)parts.push('Välj lagsäsonger för att visa diagrammet.');
+ else{
+  if(missing)parts.push(missing+' av '+rows.length+' lagbrickor saknar minst ett värde. Luckor visas utan fyllning; femmatchersvärdet kräver fem matcher.');
+  if(!complete&&series.every(row=>row.points.every(v=>!Number.isFinite(v))))parts.push('Inga statistikvärden finns vid vald tidpunkt.');
+  if(s.onlyFocus&&!hasFocus)parts.push('Ingen synlig lagsäsong är framhävd.');
+  if(series.some(row=>row.stopped))parts.push('⛔ Minst en lagbricka saknar fler spelade matcher vid vald tidpunkt.');
+ }
+ el('radar-status').textContent=parts.join(' ');
+ const labels=axes.map(axis=>[axis.label,radarRangeLabel(axis)]);
+ const scale={min:0,max:1,ticks:{stepSize:.25,display:false},angleLines:{color:'rgba(0,0,0,.15)'},grid:{color:'rgba(0,0,0,.14)',circular:false},
+  pointLabels:{display:true,font:{size:11},color:'#475569',padding:10}};
+ if(!instance.chart){
+  instance.chart=new Chart(el('radar-canvas').getContext('2d'),{
+   type:'radar',data:{labels,datasets},
+   options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:8},locale:'sv-SE',
+    scales:{r:scale},interaction:{mode:'nearest',intersect:true},
+    plugins:{legend:{display:true,position:'bottom',maxHeight:115,labels:{boxWidth:12,font:{size:11}},
+     onClick(event,item,legend){const ds=legend.chart.data.datasets[item.datasetIndex];if(!ds)return;const key=ds.seriesKey;if(s.focusKeys.has(key))s.focusKeys.delete(key);else s.focusKeys.add(key);renderRadarChart(instance);}},
+     tooltip:{filter:item=>Number.isFinite(item.dataset.radarSeries?.raw[item.dataIndex]),callbacks:{title:items=>items[0]?.dataset.label||'',label:item=>radarTooltip(instance,item)}}}}
+  });
+ }else{
+  instance.chart.data.labels=labels;instance.chart.data.datasets=datasets;
+  instance.chart.update('none');
+ }
+}
+
+const defaultChartByKind={bar:defaultBarChart,line:defaultLineChart,scatter:defaultScatterChart,radar:defaultRadarChart};
 const sortRows=document.createElement('div');sortRows.className='deluxe-sort-rows';
 const firstSortRow=document.querySelector('.deluxe-sort-row');
 firstSortRow.before(sortRows);sortRows.append(firstSortRow);
@@ -18447,6 +18625,10 @@ function writeChartControlGroup(instance,group,values){
 }
 function copyChartSettings(source,target,duplicate){
  const config=target.settings;
+ if(target.kind==='radar'){
+  if(duplicate){config.opacity=source.settings.opacity;config.mutedOpacity=source.settings.mutedOpacity;config.onlyFocus=source.settings.onlyFocus;config.focusKeys=new Set(source.settings.focusKeys);}
+  syncRadarControls(target);return;
+ }
  if(target.kind==='scatter'){
   if(duplicate){
    for(const key of ['metrics','calcs','windows'])config[key]={...source.settings[key]};
@@ -18540,7 +18722,7 @@ function updateDiagramNames(){
   instance.ui.name.textContent=name;
   refreshDiagramHeading(instance);
  }
- document.getElementById('deluxe-multiple-chart-text-note').hidden=deluxeCharts.size<=3;
+ document.getElementById('deluxe-multiple-chart-text-note').hidden=deluxeCharts.size<=4;
 }
 function chartAction(text,title){
  const b=document.createElement('button');b.type='button';b.className='title-icon title-icon-button';
@@ -18567,16 +18749,16 @@ function setupDiagramShell(instance,visual,nodes,sortRow=null){
  for(const [selector,open] of [['.diagram-expand-all',true],['.diagram-collapse-all',false]]){const button=panel.querySelector(selector);if(button)button.onclick=()=>{for(const section of panel.querySelectorAll(':scope > .diagram-setting-section'))section.open=open;for(const section of panel.querySelectorAll('details'))if(section.classList.contains('diagram-setting-sub'))section.open=open;};}
  if(kind==='bar')shell.append(nodes['bar-film-dialog']);
  gear.setAttribute('aria-controls',panel.id);gear.setAttribute('aria-expanded','false');
- gear.onclick=()=>{panel.hidden=!panel.hidden;gear.setAttribute('aria-pressed',String(!panel.hidden));gear.setAttribute('aria-expanded',String(!panel.hidden));if(kind==='line'&&!panel.hidden&&!visual.open)renderLineChart(instance);if(kind==='scatter'&&!panel.hidden)renderScatterChart(instance);};
+ gear.onclick=()=>{panel.hidden=!panel.hidden;gear.setAttribute('aria-pressed',String(!panel.hidden));gear.setAttribute('aria-expanded',String(!panel.hidden));if(kind==='line'&&!panel.hidden&&!visual.open)renderLineChart(instance);if(kind==='scatter'&&!panel.hidden)renderScatterChart(instance);if(kind==='radar'&&!panel.hidden)renderRadarChart(instance);};
  if(kind==='line'){const note=visual.querySelector(':scope > small');if(note)panel.append(note);}
  const sync=()=>{const open=visual.open&&!visual.classList.contains('export-offscreen');arrow.textContent=open?'▾ ':'▸ ';toggle.setAttribute('aria-expanded',String(open));};
- toggle.onclick=()=>{if(instance.runtime.exportBusy)return;visual.open=!visual.open;sync();};visual.addEventListener('toggle',()=>{sync();if(kind==='scatter'&&visual.open&&instance.ui)renderScatterChart(instance);});sync();
+ toggle.onclick=()=>{if(instance.runtime.exportBusy)return;visual.open=!visual.open;sync();};visual.addEventListener('toggle',()=>{sync();if(kind==='scatter'&&visual.open&&instance.ui)renderScatterChart(instance);if(kind==='radar'&&visual.open&&instance.ui)renderRadarChart(instance);});sync();
 
  const addWrap=document.createElement('span');addWrap.className='diagram-add-wrap';
- const addButton=chartAction('+',kind==='bar'?'Lägg till stapeldiagram':kind==='line'?'Lägg till linjediagram':'Lägg till punktdiagram');
+ const addButton=chartAction('+',kind==='bar'?'Lägg till stapeldiagram':kind==='line'?'Lägg till linjediagram':kind==='radar'?'Lägg till formfingeravtryck':'Lägg till punktdiagram');
  addButton.setAttribute('aria-expanded','false');addButton.setAttribute('aria-haspopup','true');
  const addMenu=document.createElement('div');addMenu.className='diagram-add-menu';addMenu.hidden=true;addMenu.id=instance.id+'--add-menu';addButton.setAttribute('aria-controls',addMenu.id);
- for(const [duplicate,text] of [[false,kind==='bar'?'Nytt stapeldiagram':kind==='line'?'Nytt linjediagram':'Nytt punktdiagram'],[true,'Duplicera detta diagram']]){
+ for(const [duplicate,text] of [[false,kind==='bar'?'Nytt stapeldiagram':kind==='line'?'Nytt linjediagram':kind==='radar'?'Nytt formfingeravtryck':'Nytt punktdiagram'],[true,'Duplicera detta diagram']]){
   const item=document.createElement('button');item.type='button';item.textContent=text;
   item.dataset.chartAction=duplicate?'duplicate':'new';
   item.onclick=()=>{closeChartMenus();createAdditionalDiagram(instance,duplicate);};
@@ -18589,7 +18771,7 @@ function setupDiagramShell(instance,visual,nodes,sortRow=null){
   removeButton=chartAction('×','Ta bort diagrammet');removeButton.classList.add('diagram-remove');removeButton.onclick=()=>removeAdditionalDiagram(instance);actions.append(removeButton);
  }
  instance.ui={visual,shell,sync,name,panel,gear,toggle,addMenu,addButton,removeButton,sortRow,nodes};
- bindDiagramImageExport(instance,nodes[kind==='bar'?'export-chart-image':kind==='line'?'export-line-image':'export-scatter-image']);
+ bindDiagramImageExport(instance,nodes[kind==='bar'?'export-chart-image':kind==='line'?'export-line-image':kind==='radar'?'export-radar-image':'export-scatter-image']);
  if(kind==='bar'){bindDiagramFilmExport(instance,nodes);bindBarCanvasInteraction(instance);}
  return instance.ui;
 }
@@ -18598,7 +18780,7 @@ function createAdditionalDiagram(source,duplicate){
  if(source.runtime.exportBusy)return null;
  const kind=source.kind,id=kind+'-'+(++deluxeChartCounters[kind]);
  const {visual,sortRow,nodes}=cloneDiagramNodes(kind,id);
- const instance=createDeluxeChartState(id,kind,nodes[kind==='bar'?'points-chart':kind==='line'?'rank-canvas':'scatter-canvas'].id);
+ const instance=createDeluxeChartState(id,kind,nodes[kind==='bar'?'points-chart':kind==='line'?'rank-canvas':kind==='radar'?'radar-canvas':'scatter-canvas'].id);
  try{
   // Insert at the end of the relevant diagram type, preserving the groups.
   const siblings=[...deluxeCharts.values()].filter(c=>c!==instance&&c.kind===kind&&c.ui);
@@ -18608,18 +18790,20 @@ function createAdditionalDiagram(source,duplicate){
    sortRows.append(sortRow);
    bindBarChartControls(instance,{...nodes,'chart-container':nodes['points-chart'].parentElement});
   }else if(kind==='line')bindLineChartControls(instance,nodes);
+  else if(kind==='radar')bindRadarControls(instance,nodes);
   else bindScatterControls(instance,nodes);
-  if(kind!=='scatter')bindChartHeadingControls(instance,Object.fromEntries(Object.keys(source.headingControls).map(key=>[key,nodes[kind+'-heading-'+key]])),nodes[kind+'-summary-title']);
+  if(kind==='bar'||kind==='line')bindChartHeadingControls(instance,Object.fromEntries(Object.keys(source.headingControls).map(key=>[key,nodes[kind+'-heading-'+key]])),nodes[kind+'-summary-title']);
   copyChartSettings(source,instance,duplicate);
   setupDiagramShell(instance,visual,nodes,sortRow);
   if(duplicate){const before=source.ui.panel.querySelectorAll(':scope > .diagram-setting-section');instance.ui.panel.querySelectorAll(':scope > .diagram-setting-section').forEach((section,i)=>section.open=!!before[i]?.open);}
-  if(kind!=='scatter')bindChartHeadingEvents(instance);
+  if(kind==='bar'||kind==='line')bindChartHeadingEvents(instance);
   if(kind==='bar'){
    initializeChart(instance);bindBarChartEvents(instance);
    syncPlacementLockUI();renderBarChart(instance);
   }else if(kind==='line'){
    bindLineChartEvents(instance);renderLineChart(instance);
-  }else renderScatterChart(instance);
+  }else if(kind==='radar')renderRadarChart(instance);
+  else renderScatterChart(instance);
   updateDiagramNames();
   instance.ui.toggle.focus({preventScroll:true});
   instance.ui.shell.scrollIntoView({block:'nearest'});
@@ -18638,12 +18822,14 @@ function removeAdditionalDiagram(instance){
  // The global reference belongs to the remaining charts, not to the deleted one.
  syncPlacementLockUI();updateDiagramNames();if(instance.kind==='bar')syncBarPlotAlignment();defaultChartByKind[instance.kind].ui.addButton.focus({preventScroll:true});
 }
-for(const [kind,id] of [['bar','bar-visual'],['line','rank-visual'],['scatter','scatter-visual']]){
+for(const [kind,id] of [['bar','bar-visual'],['line','rank-visual'],['scatter','scatter-visual'],['radar','radar-visual']]){
  const instance=defaultChartByKind[kind],visual=document.getElementById(id);
  const nodes=chartNodes(visual,kind==='bar'?firstSortRow:null);
  if(kind==='scatter')bindScatterControls(instance,nodes);
+ if(kind==='radar')bindRadarControls(instance,nodes);
  setupDiagramShell(instance,visual,nodes,kind==='bar'?firstSortRow:null);
  if(kind==='scatter')refreshScatterHeading(instance);
+ if(kind==='radar')refreshRadarHeading(instance);
 }
 document.addEventListener('click',event=>{if(!event.target.closest('.diagram-add-wrap'))closeChartMenus();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeChartMenus();});
@@ -18663,6 +18849,7 @@ async function prepareDiagramExport(kindOrInstance){
   if(hidden){visual.style.width=getComputedStyle(shell).width;visual.classList.add('export-offscreen');visual.open=true;sync();}
   if(kind==='bar'){updateChart();if(instance.chart){instance.chart.resize();instance.chart.stop();instance.chart.update('none');}}
   else if(kind==='line')renderLineChart(instance);
+  else if(kind==='radar')renderRadarChart(instance);
   else renderScatterChart(instance);
   await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
   const chart=instance.chart;if(chart){chart.resize();chart.stop();chart.update('none');}
