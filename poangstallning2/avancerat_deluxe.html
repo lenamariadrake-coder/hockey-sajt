@@ -2182,6 +2182,19 @@
 .diagram-layout-warning {color:#925300;font-size:.85em;flex-basis:100%;}
 .line-focus-list {display:flex;flex-wrap:wrap;gap:5px 16px;max-height:220px;overflow:auto;align-items:center;}
 .line-focus-list > label {white-space:nowrap;display:inline-flex;align-items:center;flex:none;}
+.radar-axis-list {display:flex;flex-direction:column;gap:6px;margin:6px 0;}
+.radar-axis-editor-row {display:flex;gap:7px;align-items:flex-end;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #e3e7ed;}
+.radar-axis-editor-row .radar-axis-number {font-weight:600;min-width:24px;padding-bottom:5px;}
+.radar-axis-editor-row label {display:flex;flex-direction:column;gap:3px;font-size:.85em;min-width:0;}
+.radar-axis-editor-row label.radar-axis-metric {flex:1.2 1 155px;}
+.radar-axis-editor-row label.radar-axis-calc {flex:1.2 1 155px;}
+.radar-axis-editor-row label.radar-axis-window {flex:0 0 74px;}
+.radar-axis-editor-row label.radar-axis-title {flex:1 1 155px;}
+.radar-axis-editor-row select,.radar-axis-editor-row input {width:100%;box-sizing:border-box;min-width:0;}
+.radar-axis-editor-row .radar-axis-actions {display:flex;gap:4px;flex-shrink:0;}
+.radar-axis-editor-row .radar-axis-actions button {min-width:30px;}
+.radar-axis-editor-row .radar-axis-window[hidden],.radar-axis-editor-row .radar-axis-error[hidden] {display:none!important;}
+.radar-axis-editor-row .radar-axis-error {flex-basis:100%;color:#925300;font-size:.85em;}
 #team-selection {min-width:0;overflow-x:auto;}
 #team-selection .team-item-wrapper {white-space:nowrap;flex:0 0 auto;}
 #team-selection .team-label {white-space:nowrap;}
@@ -3352,13 +3365,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <details id="radar-visual" style="margin:1rem 0;border:1px solid #ccd3db;border-radius:8px;padding:12px">
  <summary><span class="diagram-summary-label">Formfingeravtryck <span id="radar-summary-title" class="diagram-summary-title"></span></span><span class="diagram-photo-row"><button type="button" class="title-icon title-icon-button" id="export-radar-image" title="Spara formfingeravtrycket som bild" aria-label="Spara formfingeravtrycket som bild">📷</button></span></summary>
  <details class="local-diagram-settings"><summary>Inställningar</summary>
+  <details class="diagram-setting-section" id="radar-axes-panel" open data-default-open>
+   <summary>Axlar (<span id="radar-axis-count">6</span>)</summary>
+   <div id="radar-axis-list" class="radar-axis-list"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+    <button type="button" id="radar-axis-add">+ Lägg till axel</button>
+    <button type="button" id="radar-axis-reset">Återställ sex standardaxlar</button>
+   </div>
+   <p class="bar-axis-note">Minst tre axlar. Samma statistikmått kan användas flera gånger, med olika beräkningar och intervall. Tom egen rubrik = automatisk rubrik.</p>
+  </details>
   <div class="diagram-setting-section">
    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
     <label>Opacitet <input type="range" id="radar-opacity" min="0" max="100" step="1" value="100"> <span id="radar-opacity-value">100 %</span></label>
     <label>Övriga vid framhävning <input type="range" id="radar-muted-opacity" min="0" max="100" step="1" value="20"> <span id="radar-muted-opacity-value">20 %</span></label>
     <label><input id="radar-only-focus" type="checkbox"> Visa endast framhävda</label>
    </div>
-   <p class="bar-axis-note">Sex förvalda statistikmått. Egna axlar och skalor tillkommer i nästa etapp.</p>
+
   </div>
   <details class="diagram-setting-section" id="radar-focus-panel">
    <summary>Framhäv lagsäsonger (<span id="radar-focus-count">0</span>)</summary>
@@ -3643,11 +3665,18 @@ function scatterChangeDefaults(){
 function scatterWalkDefaults(){
  return {enabled:false,length:'all',count:10,dots:true,fade:true,arrow:true};
 }
+        // The editor's model is per instance; this factory is available
+        // before any default diagram instance is created.
+        function radarDefaultAxisList(){
+            return [
+                ['avg','sum'],['gfa','sum'],['gaa','sum'],['gda','sum'],['winpct','sum'],['avg','rolling']
+            ].map(([metric,calc],i)=>({id:i+1,metric,calc,w:5,title:''}));
+        }
         function createDeluxeChartState(id, kind, canvasId) {
             if (deluxeCharts.has(id)) throw new Error('Diagram-ID finns redan: ' + id);
             const settings={opacity:chartOpacityDefaults[kind],heading:[...chartHeadingDefaults],axes:{},design:{...chartControlDefaults[kind+'Design']}};
             if(kind==='scatter')Object.assign(settings,{metrics:{x:'gfa',y:'gaa'},calcs:{x:'sum',y:'sum'},windows:{x:5,y:5},quadrants:scatterQuadrantDefaults(),change:scatterChangeDefaults(),walk:scatterWalkDefaults()});
-            if(kind==='radar')Object.assign(settings,{focusKeys:new Set(),mutedOpacity:chartOpacityDefaults.muted,onlyFocus:false});
+            if(kind==='radar')Object.assign(settings,{focusKeys:new Set(),mutedOpacity:chartOpacityDefaults.muted,onlyFocus:false,axisList:radarDefaultAxisList(),nextAxisId:7});
             if(kind==='line')Object.assign(settings,{
                 view:{...chartControlDefaults.lineView},
                 look:{...chartControlDefaults.lineLook},
@@ -18480,16 +18509,120 @@ function renderScatterChart(instance){
  }
 }
 
-// Etapp 6e.1 – formfingeravtryck. Raw metrics share scatter's snapshot and
-// window logic; a common 0–1 drawing scale maps independent metric ranges.
-const radarDefaultAxes=Object.freeze([
- {metric:'avg',label:'Poäng/match',calc:'sum',windowSize:0,min:0,max:3},
- {metric:'gfa',label:'Gjorda mål/match',calc:'sum',windowSize:0},
- {metric:'gaa',label:'Insläppta mål/match',calc:'sum',windowSize:0},
- {metric:'gda',label:'Målskillnad/match',calc:'sum',windowSize:0},
- {metric:'winpct',label:'Vinstprocent',calc:'sum',windowSize:0,min:0,max:100},
- {metric:'avg',label:'P/match · senaste 5',calc:'rollingavg',windowSize:5,min:0,max:3}
-].map(Object.freeze));
+// Etapp 6e.2 – individually configurable axes, using the existing shared
+// scatter metric, calculation and full-window rules.
+function radarAxisConfig(axis){
+ const metric=Object.hasOwn(barMetricNames,axis.metric)?axis.metric:'avg';
+ const calc=scatterNormalizeCalc(metric,axis.calc),w=validDeluxeWindowSize(axis.w)||5;
+ const windowSize=calc==='single'?1:calc.startsWith('rolling')?w:0;
+ const name=barMetricNames[metric],title=String(axis.title||'').trim();
+ const rate=barFractionalMetrics.has(metric);
+ let detail='';
+ if(calc==='avg')detail='Genomsnitt hittills';
+ else if(calc==='rolling')detail=rate?'Senaste '+w+(w===1?' match':' matcher'):'Rullande summa · '+w+' m';
+ else if(calc==='rollingavg')detail='Rullande genomsnitt · '+w+' m';
+ else if(calc==='single')detail='Enskild match';
+ // Preserve the familiar compact standard P/M label.
+ const standardLines=metric==='avg'&&calc==='rolling'?['P/match · senaste '+w]:detail?[name,detail]:[name];
+ const labelLines=title?[title]:standardLines;
+ const description=name+' – '+(calc==='sum'?scatterCalcChoices(metric).sum:detail);
+ return {...axis,metric,calc,w,windowSize,title,label:labelLines.join(' · '),labelLines,description};
+}
+function radarAxisAction(instance,action,id){
+ const s=instance.settings,list=s.axisList,i=list.findIndex(axis=>axis.id===id);
+ if(action==='reset'){
+  s.axisList=radarDefaultAxisList();s.nextAxisId=7;return s.axisList[0].id;
+ }
+ if(action==='add'){
+  const axis={id:s.nextAxisId++,metric:'avg',calc:'sum',w:5,title:''};
+  list.push(axis);return axis.id;
+ }
+ if(i<0)return null;
+ if(action==='duplicate'){
+  const axis={...list[i],id:s.nextAxisId++};list.splice(i+1,0,axis);return axis.id;
+ }
+ if(action==='remove'){
+  if(list.length<=3)return null;
+  list.splice(i,1);return list[Math.min(i,list.length-1)].id;
+ }
+ if(action==='up'||action==='down'){
+  const j=i+(action==='up'?-1:1);
+  if(j<0||j>=list.length)return null;
+  [list[i],list[j]]=[list[j],list[i]];return id;
+ }
+ return null;
+}
+function radarEditAxes(instance,action,id){
+ const focusId=radarAxisAction(instance,action,id);
+ if(focusId===null)return;
+ renderRadarAxesEditor(instance);
+ renderRadarChart(instance);
+ // Keep keyboard focus near the edited row, without moving the page.
+ const row=chartControl(instance,'radar-axis-list').querySelector('[data-axis-id="'+focusId+'"]');
+ row?.querySelector(action==='up'||action==='down'?'button[data-axis-action="'+action+'"]:not([disabled])':'select')?.focus({preventScroll:true});
+}
+function renderRadarAxesEditor(instance){
+ const list=chartControl(instance,'radar-axis-list'),axes=instance.settings.axisList;
+ chartControl(instance,'radar-axis-count').textContent=String(axes.length);
+ list.replaceChildren();
+ axes.forEach((axis,index)=>{
+  const row=document.createElement('div');row.className='radar-axis-editor-row';row.dataset.axisId=String(axis.id);
+  const number=document.createElement('span');number.className='radar-axis-number';number.textContent=(index+1)+'.';row.append(number);
+  const makeField=(name,cls,control)=>{
+   const label=document.createElement('label');label.className=cls;label.append(document.createTextNode(name),control);row.append(label);
+   control.setAttribute('aria-label','Axel '+(index+1)+' – '+name);
+   return label;
+  };
+  const metric=document.createElement('select');
+  metric.replaceChildren(...Object.entries(barMetricNames).map(([v,label])=>new Option(label,v)));
+  metric.value=axis.metric;makeField('Statistikmått','radar-axis-metric',metric);
+  const calc=document.createElement('select');makeField('Beräkning','radar-axis-calc',calc);
+  const windowInput=document.createElement('input');windowInput.type='number';windowInput.min='1';windowInput.step='1';
+  const windowLabel=makeField('Matcher','radar-axis-window',windowInput);
+  const title=document.createElement('input');title.type='text';title.placeholder='Automatisk';title.value=axis.title;
+  makeField('Egen axelrubrik','radar-axis-title',title);
+  const actions=document.createElement('div');actions.className='radar-axis-actions';row.append(actions);
+  for(const [action,symbol,label,disabled] of [
+   ['up','↑','Flytta axeln uppåt',index===0],
+   ['down','↓','Flytta axeln nedåt',index===axes.length-1],
+   ['duplicate','⧉','Duplicera axeln',false],
+   ['remove','×','Ta bort axeln',axes.length<=3]
+  ]){
+   const b=document.createElement('button');b.type='button';b.textContent=symbol;b.title=label;b.setAttribute('aria-label',label+' '+(index+1));b.dataset.axisAction=action;b.disabled=disabled;
+   b.addEventListener('click',()=>radarEditAxes(instance,action,axis.id));actions.append(b);
+  }
+  const error=document.createElement('span');error.className='radar-axis-error';error.setAttribute('role','status');error.hidden=true;row.append(error);
+  const clearError=()=>{error.textContent='';error.hidden=true;windowInput.setAttribute('aria-invalid','false');};
+  const syncCalc=()=>{
+   axis.calc=scatterNormalizeCalc(axis.metric,axis.calc);
+   calc.replaceChildren(...Object.entries(scatterCalcChoices(axis.metric)).map(([v,label])=>new Option(label,v)));
+   calc.value=axis.calc;
+   const rolling=axis.calc.startsWith('rolling');
+   windowLabel.hidden=!rolling;windowInput.disabled=!rolling;windowInput.value=String(axis.w);
+   clearError();
+  };
+  syncCalc();
+  metric.addEventListener('change',()=>{
+   if(!Object.hasOwn(barMetricNames,metric.value))return;
+   axis.metric=metric.value;syncCalc();renderRadarChart(instance);
+  });
+  calc.addEventListener('change',()=>{
+   axis.calc=scatterNormalizeCalc(axis.metric,calc.value);syncCalc();renderRadarChart(instance);
+  });
+  windowInput.addEventListener('change',()=>{
+   const w=validDeluxeWindowSize(windowInput.value);
+   if(!w){
+    windowInput.value=String(axis.w);windowInput.setAttribute('aria-invalid','true');
+    error.textContent='Ange ett positivt heltal. Föregående antal matcher används.';error.hidden=false;return;
+   }
+   axis.w=w;clearError();renderRadarChart(instance);
+  });
+  title.addEventListener('change',()=>{axis.title=title.value.trim();title.value=axis.title;renderRadarChart(instance);});
+  for(const input of [windowInput,title])input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();input.blur();}});
+  list.append(row);
+ });
+}
+
 function radarHeading(instance){
  const position=document.getElementById('current-step-display').textContent.trim();
  return position?' – '+position:'';
@@ -18543,6 +18676,9 @@ function bindRadarControls(instance,nodes){
  instance.controls={...nodes};instance.summaryTitle=nodes['radar-summary-title'];
  const el=id=>chartControl(instance,id),s=instance.settings,keys=()=>s.focusKeys;
  syncRadarControls(instance);
+ renderRadarAxesEditor(instance);
+ el('radar-axis-add').addEventListener('click',()=>radarEditAxes(instance,'add'));
+ el('radar-axis-reset').addEventListener('click',()=>radarEditAxes(instance,'reset'));
  for(const [id,key] of [['radar-opacity','opacity'],['radar-muted-opacity','mutedOpacity']])el(id).addEventListener('input',()=>{
   s[key]=Number(el(id).value);el(id+'-value').textContent=s[key]+' %';renderRadarChart(instance);
  });
@@ -18562,7 +18698,7 @@ function radarTooltip(instance,item){
  const axis=instance.runtime.radarAxes?.[item.dataIndex],series=item.dataset.radarSeries;
  if(!axis||!series)return '';
  const raw=series.raw[item.dataIndex];
- return [axis.label+': '+scatterFormatValue(raw,axis),'Skala: '+radarRangeLabel(axis),'Spelade matcher: '+series.games,...(series.stopped?['⛔ Vald tidpunkt ligger efter sista spelade matchen.']:[])];
+ return [axis.label+': '+scatterFormatValue(raw,axis),...(axis.title.trim()?['Statistik: '+axis.description]:[]),'Skala: '+radarRangeLabel(axis),'Spelade matcher: '+series.games,...(series.stopped?['⛔ Vald tidpunkt ligger efter sista spelade matchen.']:[])];
 }
 function radarDataset(instance,series,hasFocus){
  const s=instance.settings,focused=s.focusKeys.has(series.key);
@@ -18584,7 +18720,7 @@ function renderRadarChart(instance){
  instance.runtime.focusEntries=rows.map(row=>({key:row.key,label:row.label,league:row.league,color:lineColor({key:row.key,team:row.team,interval:row.seasonLabel?true:null})}));
  renderRadarFocus(instance);
  if(!instance.ui.visual.open)return;
- const axes=radarDefaultAxes.map(axis=>({...axis,bounds:radarAxisBounds(axis,rows)}));
+ const axes=s.axisList.map(radarAxisConfig).map(axis=>({...axis,bounds:radarAxisBounds(axis,rows)}));
  instance.runtime.radarAxes=axes;
  const series=rows.map((row,i)=>radarSeries(row,axes,instance.runtime.focusEntries[i].color));
  const hasFocus=series.some(row=>s.focusKeys.has(row.key));
@@ -18602,13 +18738,17 @@ function renderRadarChart(instance){
  const parts=[];
  if(!rows.length)parts.push('Välj lagsäsonger för att visa diagrammet.');
  else{
-  if(missing)parts.push(missing+' av '+rows.length+' lagbrickor saknar minst ett värde. Luckor visas utan fyllning; femmatchersvärdet kräver fem matcher.');
+  if(missing){
+   parts.push(missing+' av '+rows.length+' lagbrickor saknar minst ett värde. Luckor visas utan fyllning.');
+   const needed=[...new Set(axes.filter((axis,i)=>axis.windowSize>0&&series.some(row=>!Number.isFinite(row.raw[i]))).map(axis=>axis.windowSize))].sort((a,b)=>a-b);
+   if(needed.length)parts.push('Matchintervall ('+needed.join(', ')+' '+(needed.length===1&&needed[0]===1?'match':'matcher')+') kräver fullständiga fönster.');
+  }
   if(!complete&&series.every(row=>row.points.every(v=>!Number.isFinite(v))))parts.push('Inga statistikvärden finns vid vald tidpunkt.');
   if(s.onlyFocus&&!hasFocus)parts.push('Ingen synlig lagsäsong är framhävd.');
   if(series.some(row=>row.stopped))parts.push('⛔ Minst en lagbricka saknar fler spelade matcher vid vald tidpunkt.');
  }
  el('radar-status').textContent=parts.join(' ');
- const labels=axes.map(axis=>[axis.label,radarRangeLabel(axis)]);
+ const labels=axes.map(axis=>[...axis.labelLines,radarRangeLabel(axis)]);
  const scale={min:0,max:1,ticks:{stepSize:.25,display:false},angleLines:{color:'rgba(0,0,0,.15)'},grid:{color:'rgba(0,0,0,.14)',circular:false},
   pointLabels:{display:true,font:{size:11},color:'#475569',padding:10}};
  if(!instance.chart){
@@ -18666,8 +18806,8 @@ function writeChartControlGroup(instance,group,values){
 function copyChartSettings(source,target,duplicate){
  const config=target.settings;
  if(target.kind==='radar'){
-  if(duplicate){config.opacity=source.settings.opacity;config.mutedOpacity=source.settings.mutedOpacity;config.onlyFocus=source.settings.onlyFocus;config.focusKeys=new Set(source.settings.focusKeys);}
-  syncRadarControls(target);return;
+  if(duplicate){config.opacity=source.settings.opacity;config.mutedOpacity=source.settings.mutedOpacity;config.onlyFocus=source.settings.onlyFocus;config.focusKeys=new Set(source.settings.focusKeys);config.axisList=source.settings.axisList.map(axis=>({...axis}));config.nextAxisId=source.settings.nextAxisId;}
+  syncRadarControls(target);renderRadarAxesEditor(target);return;
  }
  if(target.kind==='scatter'){
   if(duplicate){
